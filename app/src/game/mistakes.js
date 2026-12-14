@@ -1,16 +1,21 @@
 // Mistake log: state.mistakes[problemKey] = { entries: [{ id, cause, note, at, u, deleted? }], u }.
 // Entries merge by id across devices (see store.js mergeMistakes); removal leaves a tombstone.
+import { tr } from '../lib/i18n.js';
+
 export const CAUSES = [
-  { id: 'edge-case', ar: 'حالة حدّية' },
-  { id: 'wrong-pattern', ar: 'نمط غلط' },
-  { id: 'complexity', ar: 'التعقيد' },
-  { id: 'off-by-one', ar: 'خطأ بواحد' },
-  { id: 'misread', ar: 'قرأت السؤال غلط' },
-  { id: 'implementation', ar: 'خطأ في التنفيذ' },
-  { id: 'other', ar: 'سبب تاني' },
+  { id: 'edge-case', en: 'Edge case', ar: 'حالة حدّية', get t() { return tr(this.en, this.ar); } },
+  { id: 'wrong-pattern', en: 'Wrong pattern', ar: 'نمط غلط', get t() { return tr(this.en, this.ar); } },
+  { id: 'complexity', en: 'Complexity', ar: 'التعقيد', get t() { return tr(this.en, this.ar); } },
+  { id: 'off-by-one', en: 'Off-by-one', ar: 'خطأ بواحد', get t() { return tr(this.en, this.ar); } },
+  { id: 'misread', en: 'Misread prompt', ar: 'قرأت السؤال غلط', get t() { return tr(this.en, this.ar); } },
+  { id: 'implementation', en: 'Implementation bug', ar: 'خطأ في التنفيذ', get t() { return tr(this.en, this.ar); } },
+  { id: 'other', en: 'Other', ar: 'سبب تاني', get t() { return tr(this.en, this.ar); } },
 ];
 export const CAUSE_IDS = CAUSES.map(c => c.id);
-export const causeLabel = id => (CAUSES.find(c => c.id === id) || CAUSES.at(-1)).ar;
+export const causeLabel = id => {
+  const c = CAUSES.find(x => x.id === id) || CAUSES.at(-1);
+  return tr(c.en, c.ar);
+};
 export const mistakeKey = k => (String(k).startsWith('lc:') ? String(k).toLowerCase() : String(k));
 
 const uid = now => globalThis.crypto?.randomUUID?.() || `${now}-${Math.random().toString(36).slice(2)}`;

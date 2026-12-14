@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { PLAN } from '../lib/game.js';
 import { AR, Bx, Icon, mmss } from '../lib/ui.jsx';
+import { tr } from '../lib/i18n.js';
 import { toggleTimer, stopTimer, extendTimer, timerActive, timerLeft } from './timer.js';
 import { focusTarget } from './focus.js';
 import '../ui/focus-mode.css';
@@ -30,18 +31,18 @@ export function Focus({ day, step, state, onClose }) {
   useEffect(() => { if (!timerActive(t)) onClose(); }, [t]);
   if (!timerActive(t)) return null;
   const left = timerLeft(t), over = left < 0, target = focusTarget(day, state.days[day.day], step, PLAN.books);
-  return <div ref={root} class={'focus' + (t.running ? '' : ' paused') + (over ? ' over' : '')} role="dialog" aria-modal="true" aria-label="وضع التركيز" tabIndex={-1} data-testid="focus-mode">
-    <button class="focus-close" onClick={onClose} aria-label="اقفل وضع التركيز"><Icon name="close" size={22} /></button>
+  return <div ref={root} class={'focus' + (t.running ? '' : ' paused') + (over ? ' over' : '')} role="dialog" aria-modal="true" aria-label={tr('Focus mode', 'وضع التركيز')} tabIndex={-1} data-testid="focus-mode">
+    <button class="focus-close" onClick={onClose} aria-label={tr('Close focus mode', 'اقفل وضع التركيز')}><Icon name="close" size={22} /></button>
     <div class="focus-body">
-      <p class="focus-step">{step.label}{!t.running && ' · واقف'}</p>
-      <div class="focus-clock num" role="timer" aria-label={`الوقت المتبقي ${mmss(Math.abs(left))}`}>{over ? '+' : ''}{mmss(Math.abs(left))}</div>
+      <p class="focus-step">{step.label}{!t.running && tr(' · Paused', ' · واقف')}</p>
+      <div class="focus-clock num" role="timer" aria-label={tr(`Time remaining ${mmss(Math.abs(left))}`, `الوقت المتبقي ${mmss(Math.abs(left))}`)}>{over ? '+' : ''}{mmss(Math.abs(left))}</div>
       <p class="focus-target"><Bx t={target.title} /></p>
     </div>
     <div class="focus-actions">
-      <button class="focus-btn" onClick={toggleTimer}><Icon name={t.running ? 'pause' : 'play'} size={20} /><span>{t.running ? 'إيقاف مؤقت' : 'كمّل'}</span></button>
-      <button class="focus-btn" onClick={() => extendTimer(10)}><span>+{AR(10)} د</span></button>
-      <button class="focus-btn stop" onClick={() => { stopTimer(); onClose(); }}><Icon name="close" size={18} /><span>إنهاء</span></button>
+      <button class="focus-btn" onClick={toggleTimer}><Icon name={t.running ? 'pause' : 'play'} size={20} /><span>{t.running ? tr('Pause', 'إيقاف مؤقت') : tr('Resume', 'كمّل')}</span></button>
+      <button class="focus-btn" onClick={() => extendTimer(10)}><span>{tr(`+${AR(10)}m`, `+${AR(10)} د`)}</span></button>
+      <button class="focus-btn stop" onClick={() => { stopTimer(); onClose(); }}><Icon name="close" size={18} /><span>{tr('Finish', 'إنهاء')}</span></button>
     </div>
-    <p class="focus-hint">Esc أو اسحب لتحت للخروج</p>
+    <p class="focus-hint">{tr('Esc or swipe down to exit', 'Esc أو اسحب لتحت للخروج')}</p>
   </div>;
 }

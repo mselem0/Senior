@@ -1,5 +1,6 @@
-// Design review rules over a graph (and optionally a finished sim's metrics). Messages are Arabic.
+// Design review rules over a graph (and optionally a finished sim's metrics).
 import { NODE_TYPES } from './model.js';
+import { tr } from '../../lib/i18n.js';
 
 const prm = n => ({ ...NODE_TYPES[n.type]?.params, ...(n.params || {}) });
 const of = (g, t) => g.nodes.filter(n => n.type === t);
@@ -7,25 +8,42 @@ const reach = (g, from) => { const seen = new Set([from]), q = [from]; while (q.
 
 /** @returns {{nodeId: string|null, kind: 'spof'|'bottleneck'|'missing'|'consistency', ar: string}[]} */
 export function checkDesign(graph, sim = null, { surge = false } = {}) {
-  const out = [], add = (nodeId, kind, ar) => out.push({ nodeId, kind, ar });
+  const out = [], add = (nodeId, kind, en, ar) => out.push({ nodeId, kind, ar: tr(en, ar) });
   const apps = of(graph, 'app'), dbs = of(graph, 'db'), clients = of(graph, 'client');
-  if (apps.reduce((s, a) => s + Math.max(1, prm(a).instances || 1), 0) > 1 && !of(graph, 'lb').length) add(null, 'missing', 'عندك أكتر من سيرفر تطبيق من غير موزّع أحمال (LB) يوزّع عليهم.');
+  if (apps.reduce((s, a) => s + Math.max(1, prm(a).instances || 1), 0) > 1 && !of(graph, 'lb').length) {
+    add(null, 'missing', 'Multiple app servers with no load balancer (LB) to distribute traffic.', 'عندك أكتر من سيرفر تطبيق من غير موزّع أحمال (LB) يوزّع عليهم.');
+  }
   const primaries = dbs.filter(d => prm(d).role !== 'replica'), replicas = dbs.filter(d => prm(d).role === 'replica');
-  if (primaries.length && !replicas.length) for (const d of primaries) add(d.id, 'spof', 'قاعدة البيانات نقطة فشل واحدة (SPOF): ضيف replica.');
+  if (primaries.length && !replicas.length) {
+    for (const d of primaries) add(d.id, 'spof', 'Database is a single point of failure (SPOF): add a replica.', 'قاعدة البيانات نقطة فشل واحدة (SPOF): ضيف replica.');
+  }
   for (const c of clients) {
-    if (prm(c).readRatio > 0.8 && !of(graph, 'cache').length && !of(graph, 'cdn').length) { add(c.id, 'missing', 'القراءات أكتر من 80٪ ومفيش كاش: ضيف cache قدام الـ DB.'); break; }
+    if (prm(c).readRatio > 0.8 && !of(graph, 'cache').length && !of(graph, 'cdn').length) {
+      add(c.id, 'missing', 'Reads are over 80% with no cache: add a cache in front of the DB.', 'القراءات أكتر من 80٪ ومفيش كاش: ضيف cache قدام الـ DB.'); break;
+    }
   }
   if (surge) {
     for (const c of clients) {
       if (prm(c).readRatio >= 1) continue;
       const r = [...reach(graph, c.id)].map(i => graph.nodes.find(n => n.id === i)?.type);
-      if (!r.includes('queue') && r.includes('db')) { add(c.id, 'consistency', 'مسار الكتابة متزامن ومفيش queue: أي ذروة هتضغط على الـ DB مباشرة.'); break; }
+      if (!r.includes('queue') && r.includes('db')) {
+        add(c.id, 'consistency', 'Write path is synchronous with no queue: any traffic surge hits the DB directly.', 'مسار الكتابة متزامن ومفيش queue: أي ذروة هتضغط على الـ DB مباشرة.'); break;
+      }
     }
   }
-  for (const c of clients) if (prm(c).qps >= 1000 && !of(graph, 'ratelimiter').length) { add(c.id, 'missing', 'حمل عالي من غير محدد معدل (rate limiter): عرضة للإساءة والذروة.'); break; }
+  for (const c of clients) {
+    if (prm(c).qps >= 1000 && !of(graph, 'ratelimiter').length) {
+      add(c.id, 'missing', 'High traffic with no rate limiter: exposed to abuse and traffic spikes.', 'حمل عالي من غير محدد معدل (rate limiter): عرضة للإساءة والذروة.'); break;
+    }
+  }
   if (sim) {
     const m = typeof sim.metrics === 'function' ? sim.metrics() : sim;
-    for (const [id, x] of Object.entries(m.nodes || {})) if (x.util > 0.85 && graph.nodes.find(n => n.id === id)?.type !== 'client') add(id, 'bottleneck', `الاستخدام ${Math.round(x.util * 100)}٪: عنق زجاجة، زوّد السعة أو وزّع الحمل.`);
+    for (const [id, x] of Object.entries(m.nodes || {})) {
+      if (x.util > 0.85 && graph.nodes.find(n => n.id === id)?.type !== 'client') {
+        const pct = Math.round(x.util * 100);
+        add(id, 'bottleneck', `Utilization ${pct}%: bottleneck—increase capacity or distribute load.`, `الاستخدام ${pct}٪: عنق زجاجة، زوّد السعة أو وزّع الحمل.`);
+      }
+    }
   }
   return out;
 }

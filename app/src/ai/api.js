@@ -2,6 +2,7 @@
 import { getState } from '../sync/store.js';
 import { PLAN, game } from '../lib/game.js';
 import { currentDay } from '../game/plan.js';
+import { tr } from '../lib/i18n.js';
 
 export async function aiStatus() {
   try { const r = await fetch('/api/ai/status'); return r.ok ? r.json() : { configured: false }; } catch { return { configured: false, offline: true }; }
@@ -21,11 +22,11 @@ export function baseContext(extra = {}) {
 
 /**
  * Stream a chat answer. Calls onText(chunk) as text arrives; resolves with the full text.
- * Throws Error(message in Arabic) on failure.
+ * Throws Error on failure.
  */
 export async function chat({ mode = 'chat', messages, context, onText, signal }) {
   const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, messages, context, ...(mode === 'hint' && context?.level ? { level: context.level } : {}) }), signal });
-  if (!r.ok || !r.body) throw new Error(r.status === 404 ? 'السيرفر لسه مش فيه Gemini — حدّث السيرفر.' : 'مقدرتش أوصل لـ Gemini دلوقتي.');
+  if (!r.ok || !r.body) throw new Error(r.status === 404 ? tr('Server does not have Gemini yet — update the server.', 'السيرفر لسه مش فيه Gemini — حدّث السيرفر.') : tr('Could not reach Gemini right now.', 'مقدرتش أوصل لـ Gemini دلوقتي.'));
   const reader = r.body.getReader(), dec = new TextDecoder();
   let buf = '', full = '';
   for (;;) {
@@ -49,7 +50,7 @@ export async function chat({ mode = 'chat', messages, context, onText, signal })
 export async function aiJson(mode, context) {
   const r = await fetch('/api/ai/json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, context }) });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok || body.error) throw new Error(body.error || 'Gemini مردش.');
+  if (!r.ok || body.error) throw new Error(body.error || tr('Gemini did not respond.', 'Gemini مردش.'));
   return body;
 }
 

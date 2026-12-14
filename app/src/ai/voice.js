@@ -2,6 +2,7 @@
 // - On-device SpeechRecognition (Chrome/Safari Mac/iPadOS) -> sends plain text to Gemini (0 audio tokens)
 // - MediaRecorder compressed audio fallback -> sends base64 inline_data for a single turn
 // - Native speechSynthesis TTS for reading replies aloud
+import { isAr, tr } from '../lib/i18n.js';
 
 export function hasSpeechRecognition() {
   return typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -12,8 +13,10 @@ export function hasAudioRecorder() {
 }
 
 export function cleanForSpeech(md) {
-  return String(md || '')
-    .replace(/```[\s\S]*?```/g, ' الكود مكتوب قدامك في الشات. ')
+  const raw = String(md || '');
+  const codeNote = /[\u0600-\u06FF]/.test(raw) ? ' الكود مكتوب قدامك في الشات. ' : ' The code is shown in the chat. ';
+  return raw
+    .replace(/```[\s\S]*?```/g, codeNote)
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
@@ -85,7 +88,7 @@ export function speakText(text, { onStart, onEnd, onError } = {}) {
   };
 }
 
-export function createSpeechSession({ lang = 'ar-EG', continuous = true, onInterim, onFinal, onEnd, onError } = {}) {
+export function createSpeechSession({ lang = isAr() ? 'ar-EG' : 'en-US', continuous = true, onInterim, onFinal, onEnd, onError } = {}) {
   const Ctor = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   if (!Ctor) return null;
   const rec = new Ctor();
@@ -109,7 +112,7 @@ export function createSpeechSession({ lang = 'ar-EG', continuous = true, onInter
   rec.onerror = e => {
     if (stopped) return;
     if (e.error === 'no-speech' || e.error === 'aborted') return;
-    onError?.(e.error === 'not-allowed' ? 'اسمح بالمايك من إعدادات المتصفح.' : 'مشكلة في التعرف على الصوت.');
+    onError?.(e.error === 'not-allowed' ? tr('Allow microphone access in browser settings.', 'اسمح بالمايك من إعدادات المتصفح.') : tr('Speech recognition error.', 'مشكلة في التعرف على الصوت.'));
   };
 
   rec.onend = () => {
@@ -119,7 +122,7 @@ export function createSpeechSession({ lang = 'ar-EG', continuous = true, onInter
   try {
     rec.start();
   } catch {
-    onError?.('تعذر تشغيل المايك.');
+    onError?.(tr('Could not start microphone.', 'تعذر تشغيل المايك.'));
     return null;
   }
 
@@ -151,13 +154,13 @@ function blobToBase64(blob) {
       const idx = s.indexOf(',');
       resolve(idx >= 0 ? s.slice(idx + 1) : s);
     };
-    r.onerror = () => reject(new Error('فشل قراءة الملف الصوتي.'));
+    r.onerror = () => reject(new Error(tr('Failed to read audio file.', 'فشل قراءة الملف الصوتي.')));
     r.readAsDataURL(blob);
   });
 }
 
 export async function createAudioRecorder() {
-  if (!hasAudioRecorder()) throw new Error('المتصفح مش بيدعم تسجيل الصوت هنا.');
+  if (!hasAudioRecorder()) throw new Error(tr('Your browser does not support audio recording here.', 'المتصفح مش بيدعم تسجيل الصوت هنا.'));
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const mime = pickAudioMime();
   const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
@@ -185,7 +188,7 @@ export async function createAudioRecorder() {
             reject(err);
           }
         };
-        mr.onerror = () => { cleanup(); reject(new Error('حصلت مشكلة أثناء تسجيل الصوت.')); };
+        mr.onerror = () => { cleanup(); reject(new Error(tr('An error occurred while recording audio.', 'حصلت مشكلة أثناء تسجيل الصوت.'))); };
         try { mr.stop(); } catch (err) { cleanup(); reject(err); }
       });
     },

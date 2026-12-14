@@ -1,12 +1,15 @@
 // Small shared UI helpers: bidi-safe text, Latin digits, line icons, toasts, celebration, sound.
 import { render } from 'preact';
 import { Bx, bx } from '../ui/components.jsx';
+import { isAr } from './i18n.js';
 
 /** Digits stay Latin (0-9): the Arabic zero looks like a dot. Kept as a function so call sites stay uniform. */
 export const AR = n => String(n ?? '');
 export const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
-export const mins = n => !n ? `${AR(0)} د` : n >= 60 ? `${AR(Math.floor(n / 60))} س${n % 60 ? ' ' + AR(n % 60) + ' د' : ''}` : `${AR(n)} د`;
-export const fmtDate = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(s + 'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn', o);
+export const mins = n => isAr()
+  ? (!n ? `${AR(0)} د` : n >= 60 ? `${AR(Math.floor(n / 60))} س${n % 60 ? ' ' + AR(n % 60) + ' د' : ''}` : `${AR(n)} د`)
+  : (!n ? '0m' : n >= 60 ? `${Math.floor(n / 60)}h${n % 60 ? ' ' + (n % 60) + 'm' : ''}` : `${n}m`);
+export const fmtDate = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(s + 'T12:00:00').toLocaleDateString(isAr() ? 'ar-EG-u-nu-latn' : 'en-US', o);
 
 /** Text with Latin/code runs isolated so RTL keeps "C++", "'\\n'" and "*1" readable; punctuation stays in RTL flow. */
 export { Bx };

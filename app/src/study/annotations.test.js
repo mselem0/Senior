@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pageKey, roundPt, simplifyPoints, snapLine, hitStroke, detectHoldShape, extractWordAt } from './annotations.js';
+import { pageKey, roundPt, simplifyPoints, snapLine, hitStroke, detectHoldShape, extractWordAt, cleanPdfSelectionText } from './annotations.js';
 import { blank, upgrade, merge } from '../sync/store.js';
 
 describe('annotations geometry helpers', () => {
@@ -80,6 +80,12 @@ describe('annotations geometry helpers', () => {
       end: 15,
     });
     expect(extractWordAt('12345 !!!', 2)).toBeNull();
+  });
+
+  it('cleans copied PDF selection text without breaking code indentation', () => {
+    expect(cleanPdfSelectionText('algo\u00ADrithm')).toBe('algorithm');
+    expect(cleanPdfSelectionText('This is an algo-\nrithm example.  \r\nNext line.')).toBe('This is an algorithm example.\nNext line.');
+    expect(cleanPdfSelectionText('  int x = 1;\n  return x;\n')).toBe('int x = 1;\n  return x;');
   });
 });
 

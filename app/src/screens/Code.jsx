@@ -7,6 +7,7 @@ import { BackButton } from '../ui/components.jsx';
 import { Field, Menu } from '../ui/extra.jsx';
 import { goBack, openAccount } from '../ui/router.js';
 import { AR, toast } from '../lib/ui.jsx';
+import { dir, isAr, tr } from '../lib/i18n.js';
 import { Playground } from '../code/Playground.jsx';
 import { runTests } from '../code/runner.js';
 import { getProblem, hasTests, stubFor, withPrelude, preludeLines, caseEntry, runTestsOpts, formatValue } from '../code/problems/harness.js';
@@ -43,7 +44,7 @@ function Studio() {
   const create = (lang = lastLang, text = TEMPLATES[lang], name) => {
     flush();
     const id = newId(), n = files.length + 1;
-    saveCodeFile({ id, name: name || `ملف ${n}${langExt(lang)}`, lang, text, stdin: '' });
+    saveCodeFile({ id, name: name || tr(`file-${n}${langExt(lang)}`, `ملف ${n}${langExt(lang)}`), lang, text, stdin: '' });
     setCurId(id);
   };
   const setLang = lang => {
@@ -53,7 +54,7 @@ function Studio() {
     const ex = EXAMPLES.find(e => e.cpp === draft?.text || e.python === draft?.text);
     const text = swap ? (ex ? ex[lang] : TEMPLATES[lang]) : draft.text;
     const base = cur.name.replace(/\.(cpp|py)$/, '');
-    saveCodeFile({ ...cur, lang, text, name: /^ملف \d+$|^[\w-]+$/.test(base) ? base + langExt(lang) : cur.name });
+    saveCodeFile({ ...cur, lang, text, name: /^(?:ملف|file) \d+$|^[\w-]+$/.test(base) ? base + langExt(lang) : cur.name });
     setDraft(d => ({ ...d, text }));
   };
   const useExample = ex => {
@@ -61,32 +62,32 @@ function Studio() {
     if (cur && isStock(draft?.text)) { flush(); saveCodeFile({ ...cur, text: ex[lang], name: ex.id + langExt(lang) }); setDraft(d => ({ ...d, text: ex[lang] })); }
     else create(lang, ex[lang], ex.id + langExt(lang));
   };
-  const dup = () => { if (!cur) return; flush(); const id = newId(); saveCodeFile({ ...cur, id, name: cur.name.replace(/(\.\w+)?$/, ' نسخة$1') }); setCurId(id); };
+  const dup = () => { if (!cur) return; flush(); const id = newId(); saveCodeFile({ ...cur, id, name: cur.name.replace(/(\.\w+)?$/, tr(' copy$1', ' نسخة$1')) }); setCurId(id); };
   const del = () => {
-    if (!cur || !confirm('تحذف الملف ده؟')) return;
+    if (!cur || !confirm(tr('Delete this file?', 'تحذف الملف ده؟'))) return;
     clearTimeout(timer.current); pending.current = null;
     const rest = files.filter(f => f.id !== cur.id);
-    deleteCodeFile(cur.id); setCurId(rest[0]?.id || null); toast('✓', 'اتحذف الملف');
+    deleteCodeFile(cur.id); setCurId(rest[0]?.id || null); toast('✓', tr('File deleted', 'اتحذف الملف'));
   };
 
   return <>
     <div class="cs-head">
-      <div class="cs-files" role="group" aria-label="الملفات">
+      <div class="cs-files" dir={dir()} role="group" aria-label={tr('Files', 'الملفات')}>
         {files.map(f => <button key={f.id} type="button" class="cs-file" aria-pressed={f.id === curId} onClick={() => { flush(); setCurId(f.id); }}><Bx t={f.name} /></button>)}
-        <button type="button" class="cs-file" onClick={() => create()} aria-label="ملف جديد">+ جديد</button>
+        <button type="button" class="cs-file" onClick={() => create()} aria-label={tr('New file', 'ملف جديد')}>{tr('+ New', '+ جديد')}</button>
       </div>
-      {cur && <div class="cs-bar">
-        <SegmentedControl label="اللغة" items={LANGS} value={cur.lang} onChange={setLang} />
-        <Menu text="أمثلة" label="أمثلة جاهزة" items={EXAMPLES.map(e => ({ label: e.title_ar, onClick: () => useExample(e) }))} />
-        <Menu label="خيارات الملف" items={[{ label: 'إعادة تسمية', icon: 'pen', onClick: () => setRename(cur.name) }, { label: 'تكرار', icon: 'copy', onClick: dup }, { sep: true }, { label: 'حذف', icon: 'trash', onClick: del }]} />
+      {cur && <div class="cs-bar" dir={dir()}>
+        <SegmentedControl label={tr('Language', 'اللغة')} items={LANGS} value={cur.lang} onChange={setLang} />
+        <Menu text={tr('Examples', 'أمثلة')} label={tr('Ready examples', 'أمثلة جاهزة')} items={EXAMPLES.map(e => ({ label: isAr() ? e.title_ar : e.title, onClick: () => useExample(e) }))} />
+        <Menu label={tr('File options', 'خيارات الملف')} items={[{ label: tr('Rename', 'إعادة تسمية'), icon: 'pen', onClick: () => setRename(cur.name) }, { label: tr('Duplicate', 'تكرار'), icon: 'copy', onClick: dup }, { sep: true }, { label: tr('Delete', 'حذف'), icon: 'trash', onClick: del }]} />
       </div>}
     </div>
-    {!cur && <EmptyState icon="build" title="اكتب وشغّل كود" text="ابدأ بملف جديد أو جرّب مثال جاهز. بتشوف الكود وهو بيتنفّذ خطوة بخطوة." action={<div class="cs-bar"><Button onClick={() => create('cpp')}>ملف C++</Button><Button variant="tinted" onClick={() => create('python')}>ملف Python</Button></div>} />}
+    {!cur && <EmptyState icon="build" title={tr('Write & run code', 'اكتب وشغّل كود')} text={tr('Start with a new file or try a built-in example. Watch your code execute step by step.', 'ابدأ بملف جديد أو جرّب مثال جاهز. بتشوف الكود وهو بيتنفّذ خطوة بخطوة.')} action={<div class="cs-bar" dir={dir()}><Button onClick={() => create('cpp')}>{tr('C++ file', 'ملف C++')}</Button><Button variant="tinted" onClick={() => create('python')}>{tr('Python file', 'ملف Python')}</Button></div>} />}
     {cur && draft && <Playground key={cur.id} lang={cur.lang} value={draft.text} onChange={t => edit({ text: t })} stdin={draft.stdin} onStdin={s => edit({ stdin: s })} />}
-    <Sheet open={rename != null} onClose={() => setRename(null)} title="إعادة تسمية" detents={['half']}>
+    <Sheet open={rename != null} onClose={() => setRename(null)} title={tr('Rename', 'إعادة تسمية')} detents={['half']}>
       {rename != null && <form class="cs-sheet" onSubmit={e => { e.preventDefault(); const n = rename.trim().slice(0, 60); if (n && cur) saveCodeFile({ ...cur, name: n }); setRename(null); }}>
-        <Field label="اسم الملف"><input dir="ltr" value={rename} onInput={e => setRename(e.currentTarget.value)} autofocus /></Field>
-        <Button type="submit">حفظ</Button>
+        <Field label={tr('File name', 'اسم الملف')}><input dir="ltr" value={rename} onInput={e => setRename(e.currentTarget.value)} autofocus /></Field>
+        <Button type="submit">{tr('Save', 'حفظ')}</Button>
       </form>}
     </Sheet>
   </>;
@@ -114,7 +115,7 @@ function ProblemMode({ slug }) {
     flush(); lastLang = l; setLang(l); setResults(null);
     const s = getState().code?.solutions?.[slug]; setText(s?.text?.[l] ?? stubFor(slug, l));
   };
-  const reset = () => { if (!confirm('ترجّع الكود الأصلي؟ كودك الحالي هيتمسح.')) return; const t = stubFor(slug, lang); setText(t); persist({ text: { [lang]: t } }); };
+  const reset = () => { if (!confirm(tr('Reset to starter code? Your current code will be lost.', 'ترجّع الكود الأصلي؟ كودك الحالي هيتمسح.'))) return; const t = stubFor(slug, lang); setText(t); persist({ text: { [lang]: t } }); };
 
   const cases = [...(problem?.cases || []).map(c => ({ ...c, mine: false })), ...myCases.map(c => ({ ...c, mine: true }))];
   const canRun = (tested || fnName.trim()) && cases.length > 0;
@@ -136,39 +137,40 @@ function ProblemMode({ slug }) {
   const rmCase = id => persist({ myCases: myCases.filter(c => c.id !== id) });
   const back = () => goBack({ code: false, codeSlug: null });
   const title = slugTitle(slug);
+  const hint = isAr() ? problem?.hint_ar : (problem?.hint_en || problem?.hint_ar);
 
   return <>
     <Card class="cs-head">
-      <div class="cs-case-row"><b dir="ltr">{title}</b><span class="spacer" /><a class="cs-ext" href={`https://leetcode.com/problems/${encodeURIComponent(slug)}/`} target="_blank" rel="noopener noreferrer">افتح على LeetCode ↗</a></div>
-      {problem?.hint_ar && <p class="faint"><Bx t={problem.hint_ar} /></p>}
-      {!tested && <p class="faint">مفيش اختبارات جاهزة للمسألة دي. اكتب اسم الدالة وضيف اختباراتك تحت، أو شغّل الكود حر.</p>}
+      <div class="cs-case-row"><b dir="ltr">{title}</b><span class="spacer" /><a class="cs-ext" href={`https://leetcode.com/problems/${encodeURIComponent(slug)}/`} target="_blank" rel="noopener noreferrer">{tr('Open on LeetCode ↗', 'افتح على LeetCode ↗')}</a></div>
+      {hint && <p class="faint"><Bx t={hint} /></p>}
+      {!tested && <p class="faint">{tr('No built-in tests for this problem yet. Enter the function name and add your own test cases below, or run the code freely.', 'مفيش اختبارات جاهزة للمسألة دي. اكتب اسم الدالة وضيف اختباراتك تحت، أو شغّل الكود حر.')}</p>}
     </Card>
-    <div class="cs-bar"><SegmentedControl label="اللغة" items={LANGS} value={lang} onChange={switchLang} />{tested && <Button variant="plain" size="sm" onClick={reset}>رجّع الكود الأصلي</Button>}</div>
+    <div class="cs-bar" dir={dir()}><SegmentedControl label={tr('Language', 'اللغة')} items={LANGS} value={lang} onChange={switchLang} />{tested && <Button variant="plain" size="sm" onClick={reset}>{tr('Reset code', 'رجّع الكود الأصلي')}</Button>}</div>
     <Playground key={lang} lang={lang} value={text} onChange={onText} problem={pseudo} apiRef={api} hideStdin
       toolbar={<>
-        {canRun && <Button size="sm" disabled={running} onClick={runAll}>▶ شغّل الاختبارات</Button>}
+        {canRun && <Button size="sm" disabled={running} onClick={runAll}>{tr('▶ Run tests', '▶ شغّل الاختبارات')}</Button>}
       </>}>
-      {running && <p class="cs-status" role="status">{status === 'loading-python' ? 'بنحمّل Python أول مرة (حوالي 13MB)…' : 'بيشغّل الاختبارات…'}</p>}
+      {running && <p class="cs-status" dir={dir()} role="status">{status === 'loading-python' ? tr('Loading Python for the first time (~13MB)…', 'بنحمّل Python أول مرة (حوالي 13MB)…') : tr('Running tests…', 'بيشغّل الاختبارات…')}</p>}
       {results && <div class="cs-cases" data-testid="cases">
-        <b>{AR(results.filter(r => r.pass).length)} / {AR(results.length)} نجحت</b>
-        {results.map((r, i) => <div key={i} class={'cs-case ' + (r.pass ? 'pass' : 'fail')}>
-          <div class="cs-case-row"><span>{r.pass ? '✅' : '❌'}</span><b>حالة {AR(i + 1)}</b>{r.mine && <Badge>بتاعتي</Badge>}<span class="spacer" />
-            <Button size="sm" variant="tinted" onClick={() => api.current?.visualize(caseEntry(pseudo, r.c))}>👁 تخيّل الحالة دي</Button></div>
+        <b>{tr(`${results.filter(r => r.pass).length} / ${results.length} passed`, `${AR(results.filter(r => r.pass).length)} / ${AR(results.length)} نجحت`)}</b>
+        {results.map((r, i) => <div key={i} dir={dir()} class={'cs-case ' + (r.pass ? 'pass' : 'fail')}>
+          <div class="cs-case-row"><span>{r.pass ? '✅' : '❌'}</span><b>{tr(`Case ${i + 1}`, `حالة ${AR(i + 1)}`)}</b>{r.mine && <Badge>{tr('Mine', 'بتاعتي')}</Badge>}<span class="spacer" />
+            <Button size="sm" variant="tinted" onClick={() => api.current?.visualize(caseEntry(pseudo, r.c))}>{tr('👁 Visualize this case', '👁 تخيّل الحالة دي')}</Button></div>
           <div>args: <code>{r.args.map(formatValue).join(', ')}</code></div>
-          <div>المتوقع: <code>{formatValue(r.expected)}</code></div>
-          {!r.pass && <div>اللي رجع: <code>{formatValue(r.got)}</code></div>}
-          {r.error && <div class="cs-err">{r.error.message_ar || r.error.message_en}{r.error.line ? <> (سطر <bdi dir="ltr">{AR(r.error.line)}</bdi>)</> : null}</div>}
+          <div>{tr('Expected:', 'المتوقع:')} <code>{formatValue(r.expected)}</code></div>
+          {!r.pass && <div>{tr('Got:', 'اللي رجع:')} <code>{formatValue(r.got)}</code></div>}
+          {r.error && <div class="cs-err">{isAr() ? (r.error.message_ar || r.error.message_en) : (r.error.message_en || r.error.message_ar)}{r.error.line ? <> ({tr('line', 'سطر')} <bdi dir="ltr">{AR(r.error.line)}</bdi>)</> : null}</div>}
           {r.stdout && <pre dir="ltr" class="cs-out">{r.stdout}</pre>}
         </div>)}
       </div>}
-      {bundledAll && <Card class="cs-success" data-testid="solved"><b>🎉 كل الاختبارات نجحت!</b><p>سجّل المسألة من جلسة الخطة (زر «ابدأ» ثم «سجّل») عشان تتحسب في تقدمك.</p><Button variant="tinted" size="sm" onClick={back}>رجوع</Button></Card>}
-      <Card class="cs-my"><b>اختبارات بتاعتي</b>
-        {!tested && <Field label="اسم الدالة"><input dir="ltr" value={fnName} onInput={e => { setFnName(e.currentTarget.value); persist({ fn: e.currentTarget.value.trim() }); }} placeholder="twoSum" /></Field>}
-        {myCases.map(c => <div class="cs-case-row" key={c.id}><code>{c.args.map(formatValue).join(', ')} → {formatValue(c.expected)}</code><span class="spacer" /><Button variant="plain" tone="danger" size="sm" aria-label="احذف الاختبار" onClick={() => rmCase(c.id)}>احذف</Button></div>)}
+      {bundledAll && <Card class="cs-success" data-testid="solved"><b>{tr('🎉 All tests passed!', '🎉 كل الاختبارات نجحت!')}</b><p>{tr('Log this problem from your plan session ("Start" then "Log") so it counts toward your progress.', 'سجّل المسألة من جلسة الخطة (زر «ابدأ» ثم «سجّل») عشان تتحسب في تقدمك.')}</p><Button variant="tinted" size="sm" onClick={back}>{tr('Back', 'رجوع')}</Button></Card>}
+      <Card class="cs-my"><b>{tr('My test cases', 'اختبارات بتاعتي')}</b>
+        {!tested && <Field label={tr('Function name', 'اسم الدالة')}><input dir="ltr" value={fnName} onInput={e => { setFnName(e.currentTarget.value); persist({ fn: e.currentTarget.value.trim() }); }} placeholder="twoSum" /></Field>}
+        {myCases.map(c => <div class="cs-case-row" key={c.id}><code>{c.args.map(formatValue).join(', ')} → {formatValue(c.expected)}</code><span class="spacer" /><Button variant="plain" tone="danger" size="sm" aria-label={tr('Delete test case', 'احذف الاختبار')} onClick={() => rmCase(c.id)}>{tr('Delete', 'احذف')}</Button></div>)}
         <Field label="Arguments (JSON)"><input dir="ltr" value={ca} onInput={e => setCa(e.currentTarget.value)} placeholder="[2,7,11,15], 9" /></Field>
-        <Field label="المتوقع (JSON)"><input dir="ltr" value={ce} onInput={e => setCe(e.currentTarget.value)} placeholder="[0,1]" /></Field>
+        <Field label={tr('Expected (JSON)', 'المتوقع (JSON)')}><input dir="ltr" value={ce} onInput={e => setCe(e.currentTarget.value)} placeholder="[0,1]" /></Field>
         {cerr && <p class="cs-err" role="alert">{cerr}</p>}
-        <Button size="sm" variant="tinted" onClick={addCase}>ضيف اختبار</Button>
+        <Button size="sm" variant="tinted" onClick={addCase}>{tr('Add test case', 'ضيف اختبار')}</Button>
       </Card>
     </Playground>
   </>;
@@ -178,7 +180,7 @@ export function Code() {
   useStore();
   const slug = ui.codeSlug;
   const back = () => goBack({ code: false, codeSlug: null });
-  return <Page title={slug ? <Bx t={slugTitle(slug)} /> : 'محرر الكود'} wide onAvatar={openAccount} leading={<BackButton label={slug ? 'المحرر' : 'تمرّن'} onClick={slug ? () => goBack({ code: true, codeSlug: null }) : back} />} data-testid="code">
+  return <Page title={slug ? <Bx t={slugTitle(slug)} /> : tr('Code Studio', 'محرر الكود')} wide onAvatar={openAccount} leading={<BackButton label={slug ? tr('Studio', 'المحرر') : tr('Practice', 'تمرّن')} onClick={slug ? () => goBack({ code: true, codeSlug: null }) : back} />} data-testid="code">
     {slug ? <ProblemMode key={slug} slug={slug} /> : <Studio />}
   </Page>;
 }

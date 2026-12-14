@@ -3,19 +3,30 @@
 import { addDays, today as todayIso } from './dates.js';
 import { studyWeekdays, isStudyDate } from './plan.js';
 import { streakFor } from './engine.js';
+import { isAr, tr } from '../lib/i18n.js';
 
+export const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-export const monthName = date => AR_MONTHS[+date.slice(5, 7) - 1];
+export const monthName = date => (isAr() ? AR_MONTHS : EN_MONTHS)[+date.slice(5, 7) - 1];
 const dow = date => new Date(date + 'T12:00:00Z').getUTCDay();
 
 /** Minutes -> intensity 0..4 (0 = nothing; an active day with no logged minutes is still level 1). */
 export const heatLevel = (minutes, active) => (!active ? 0 : minutes < 30 ? 1 : minutes < 60 ? 2 : minutes < 120 ? 3 : 4);
 
-/** Accessible Arabic description of one cell (Latin digits). */
+/** Accessible description of one cell. */
 export function cellLabel(c) {
   const [, , d] = c.date.split('-');
-  const what = c.minutes > 0 ? `${c.minutes} دقيقة مذاكرة` : c.active ? 'نشاط بدون وقت مسجّل' : c.frozen ? 'يوم محمي بـ ❄️' : c.rest ? 'يوم راحة' : 'بدون مذاكرة';
-  return `${+d} ${monthName(c.date)}: ${what}${c.frozen && (c.minutes > 0 || c.active) ? ' · ❄️' : ''}`;
+  const what = c.minutes > 0
+    ? tr(`${c.minutes} min studied`, `${c.minutes} دقيقة مذاكرة`)
+    : c.active
+      ? tr('Activity with no logged time', 'نشاط بدون وقت مسجّل')
+      : c.frozen
+        ? tr('Protected with ❄️', 'يوم محمي بـ ❄️')
+        : c.rest
+          ? tr('Rest day', 'يوم راحة')
+          : tr('No study', 'بدون مذاكرة');
+  const dateStr = isAr() ? `${+d} ${monthName(c.date)}` : `${monthName(c.date)} ${+d}`;
+  return `${dateStr}: ${what}${c.frozen && (c.minutes > 0 || c.active) ? ' · ❄️' : ''}`;
 }
 
 export function heatmap(state, now = todayIso(), weeks = 53) {

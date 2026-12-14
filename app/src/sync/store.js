@@ -7,6 +7,7 @@ import { blankPractice } from '../game/practice.js';
 import { migrateLegacyStories } from '../game/stories.js';
 import { cardFromLegacy } from '../game/fsrs-core.js';
 import { normalizeUiPatch } from '../ui/routes.js';
+import { tr, normalizeLang } from '../lib/i18n.js';
 
 const LOCAL_KEY = 'rehlti-v6-local';
 const OLD_LOCAL = ['study-tracker-v5-local'];
@@ -14,7 +15,7 @@ const OLD_V4 = 'study-tracker-v4';
 
 export const blank = () => ({
   version: 6,
-  settings: { start: null, blocks: { ...DEFAULT_BLOCKS }, theme: 'system', themeReset: 1, sound: 'soft', muted: true, early: null, pdfMode: 'single', pdfZoom: 1, pdfFilter: 'none', u: 0 },
+  settings: { start: null, blocks: { ...DEFAULT_BLOCKS }, theme: 'system', themeReset: 1, lang: 'en', sound: 'soft', muted: true, early: null, pdfMode: 'single', pdfZoom: 1, pdfFilter: 'none', u: 0 },
   curriculumVersion: 2, assessments: {}, mistakes: {}, cards: {}, lab: { designs: {} }, code: { files: {}, solutions: {} }, timer: null, days: {}, retry: {}, activity: {}, rewards: {}, annotations: {}, practice: blankPractice(), seen: { badges: {}, level: 1, u: 0 },
 });
 
@@ -25,7 +26,12 @@ const emit = () => subs.forEach(f => f());
 
 export const getState = () => state;
 export const isOnline = () => online;
-export const syncStatus = () => storageError ? 'تعذّر الحفظ على الجهاز — صدّر نسخة' : !online ? 'محفوظ على الجهاز · أوفلاين' : syncError ? 'تعذّرت المزامنة · هنعيد المحاولة' : saving || dirty ? 'جاري المزامنة…' : 'محفوظ ومتزامن';
+export const syncStatus = () => storageError
+  ? tr('Could not save on device — export backup', 'تعذّر الحفظ على الجهاز — صدّر نسخة')
+  : !online ? tr('Saved on device · Offline', 'محفوظ على الجهاز · أوفلاين')
+  : syncError ? tr('Sync failed · Retrying', 'تعذّرت المزامنة · هنعيد المحاولة')
+  : saving || dirty ? tr('Syncing…', 'جاري المزامنة…')
+  : tr('Saved & synced', 'محفوظ ومتزامن');
 
 /** Pre-FSRS review entries get a derived card (pure, so every device migrates identically; `u` is left alone). */
 const withCard = e => (e && !e.card && e.due && !e.cleared && !e.deleted ? { ...e, card: cardFromLegacy(e) } : e);
@@ -53,6 +59,7 @@ export function upgrade(x) {
   out.settings.themeReset = 1;
   const t = out.settings.theme;
   out.settings.theme = ['night', 'ink', 'dark'].includes(t) ? 'dark' : ['paper', 'sepia', 'light'].includes(t) ? 'light' : 'system';
+  out.settings.lang = normalizeLang(x.settings?.lang);
   out.seen = { ...b.seen, ...(x.seen || {}) };
   out.annotations = { ...(x.annotations || {}) };
   out.assessments = { ...(x.assessments || {}) };

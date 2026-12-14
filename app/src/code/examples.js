@@ -1,4 +1,6 @@
 // Short, runnable Code Studio examples (C++ and Python) + language templates + pure helpers shared by Code.jsx and the notes sheet.
+import { tr } from '../lib/i18n.js';
+
 export const TEMPLATES = {
   cpp: '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 3};\n    int sum = 0;\n    for (int i = 0; i < (int)a.size(); i++) {\n        sum += a[i];\n    }\n    cout << "sum = " << sum << endl;\n    return 0;\n}\n',
   python: 'nums = [1, 2, 3]\ntotal = 0\nfor i in range(len(nums)):\n    total += nums[i]\nprint("sum =", total)\n',
@@ -36,12 +38,12 @@ export function parseArgs(text) {
   try {
     const v = JSON.parse('[' + t + ']');
     return { ok: true, args: v };
-  } catch { return { ok: false, error: 'مش JSON صحيح. اكتب الـ arguments مفصولة بفاصلة، مثال: [2,7,11,15], 9' }; }
+  } catch { return { ok: false, error: tr('Invalid JSON. Enter arguments separated by commas, e.g.: [2,7,11,15], 9', 'مش JSON صحيح. اكتب الـ arguments مفصولة بفاصلة، مثال: [2,7,11,15], 9') }; }
 }
 export function parseExpected(text) {
   const t = (text ?? '').trim();
-  if (!t) return { ok: false, error: 'اكتب النتيجة المتوقعة' };
-  try { return { ok: true, value: JSON.parse(t) }; } catch { return { ok: false, error: 'النتيجة المتوقعة لازم تكون JSON' }; }
+  if (!t) return { ok: false, error: tr('Enter the expected output', 'اكتب النتيجة المتوقعة') };
+  try { return { ok: true, value: JSON.parse(t) }; } catch { return { ok: false, error: tr('Expected output must be valid JSON', 'النتيجة المتوقعة لازم تكون JSON') }; }
 }
 
 /** Shift an error's line number by the lines a prelude added; lines inside the prelude become null. */

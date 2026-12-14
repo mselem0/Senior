@@ -15,6 +15,7 @@ import {
 } from '@codemirror/language';
 import { LANGS, highlight } from './cmShared.js';
 import { AR } from '../lib/ui.jsx';
+import { dir, tr } from '../lib/i18n.js';
 import { SegmentedControl, Button, EmptyState, Sheet } from '../ui/components.jsx';
 import { lazyView } from '../ui/lazy.jsx';
 import { normLang } from '../code/examples.js';
@@ -39,7 +40,7 @@ class RunWidget extends WidgetType {
   eq(o) { return o.idx === this.idx; }
   toDOM() {
     const w = document.createElement('span'); w.className = 'cm-run-widget'; w.contentEditable = 'false';
-    for (const [mode, label] of [['run', '▶ شغّل'], ['viz', '👁 تخيّل']]) {
+    for (const [mode, label] of [['run', tr('▶ Run', '▶ شغّل')], ['viz', tr('👁 Visualize', '👁 تخيّل')]]) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.mode = mode;
       b.addEventListener('mousedown', e => e.preventDefault());
       b.addEventListener('click', e => { e.preventDefault(); requestRun(this.idx, mode); });
@@ -232,7 +233,7 @@ function renderPreviewHtml(src, resolveImage) {
     if (i % 3 === 1) continue;
     if (i % 3 === 2) {
       const idx = blockIdx++;
-      if (normLang(parts[i - 1])) out.push(`<div class="pv-run"><button type="button" data-run="${idx}" data-mode="run">▶ شغّل</button><button type="button" data-run="${idx}" data-mode="viz">👁 تخيّل</button></div>`);
+      if (normLang(parts[i - 1])) out.push(`<div class="pv-run"><button type="button" data-run="${idx}" data-mode="run">${tr('▶ Run', '▶ شغّل')}</button><button type="button" data-run="${idx}" data-mode="viz">${tr('👁 Visualize', '👁 تخيّل')}</button></div>`);
       out.push(`<pre dir="ltr"><code>${parts[i].replace(/\n$/, '')}</code></pre>`);
       continue;
     }
@@ -260,7 +261,7 @@ function renderPreviewHtml(src, resolveImage) {
     }
     if (list) out.push(`<ul>${list.join('')}</ul>`);
   }
-  return out.join('') || '<p class="faint">لسه فاضية — اكتب أي حاجة أو اسحب صورة هنا.</p>';
+  return out.join('') || `<p class="faint">${tr('Empty so far — write anything or drop an image here.', 'لسه فاضية — اكتب أي حاجة أو اسحب صورة هنا.')}</p>`;
 }
 
 export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
@@ -272,6 +273,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
   const [status, setStatus] = useState('…');
   const [words, setWords] = useState(0);
   const [mode, setMode] = useState('edit'); // 'edit' | 'preview'
+  const [showTools, setShowTools] = useState(!compact);
   const [dirMode, setDirMode] = useState('ltr'); // 'ltr' (VS Code default) | 'rtl'
   const [dragOver, setDragOver] = useState(false);
   const [docText, setDocText] = useState('');
@@ -293,7 +295,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
   const insertFilesAt = async (files, pos) => {
     const imgs = [...(files || [])].filter(f => f.type.startsWith('image/'));
     if (!imgs.length || !view.current) return;
-    setStatus('بيرفع الصورة…');
+    setStatus(tr('Uploading image…', 'بيرفع الصورة…'));
     try {
       const md = [];
       for (const f of imgs) {
@@ -310,7 +312,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
       });
       v.focus();
     } catch {
-      setStatus('مقدرتش أرفع الصورة');
+      setStatus(tr('Could not upload image', 'مقدرتش أرفع الصورة'));
     }
   };
 
@@ -319,7 +321,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
     const save = text => {
       try { localStorage.setItem(localKey(vol, day), text); } catch { /* ignore */ }
       clearTimeout(timer.current);
-      setStatus('بيتحفظ…');
+      setStatus(tr('Saving…', 'بيتحفظ…'));
       timer.current = setTimeout(async () => {
         try {
           const r = await fetch(notesUrl(vol, day), {
@@ -329,9 +331,9 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
           });
           if (!r.ok) throw Error();
           try { localStorage.removeItem(localKey(vol, day)); } catch { /* ignore */ }
-          if (alive) setStatus('متحفظ ✓');
+          if (alive) setStatus(tr('Saved ✓', 'متحفظ ✓'));
         } catch {
-          if (alive) setStatus('متحفظ على الجهاز بس');
+          if (alive) setStatus(tr('Saved locally only', 'متحفظ على الجهاز بس'));
         }
       }, 700);
     };
@@ -374,7 +376,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
             runWidgets,
             EditorView.lineWrapping,
             EditorView.perLineTextDirection.of(true),
-            placeholder('اكتب براحتك زي VS Code… (# عنوان، ```cpp للكود، واسحب أي سكرين شوت وارميه في المكان اللي يعجبك)'),
+            placeholder(tr('Write freely like VS Code… (# heading, ```cpp for code, and drop any screenshot right where you want)', 'اكتب براحتك زي VS Code… (# عنوان، ```cpp للكود، واسحب أي سكرين شوت وارميه في المكان اللي يعجبك)')),
             keymap.of([
               { key: 'Mod-b', run: v => wrap(v, '**') },
               { key: 'Mod-i', run: v => wrap(v, '*') },
@@ -432,7 +434,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
       }
       const initial = view.current.state.doc.toString();
       report(initial, false);
-      setStatus(initial === template ? 'ملف جديد' : 'متحفظ ✓');
+      setStatus(initial === template ? tr('New file', 'ملف جديد') : tr('Saved ✓', 'متحفظ ✓'));
       // Merely previewing a lesson must not create a note or study activity.
     })();
 
@@ -455,28 +457,39 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
   return (
     <div class={'note vscode' + (compact ? ' compact' : '')}>
       <div class="note-bar">
-        <span class="mono faint" dir="ltr">day-{String(day).padStart(2, '0')}.md</span>
-        <SegmentedControl items={[{ id: 'edit', label: 'محرر' }, { id: 'preview', label: 'معاينة' }]} value={mode} onChange={setMode} label="وضع المحرر" />
+        {!compact && <span class="mono faint" dir="ltr">day-{String(day).padStart(2, '0')}.md</span>}
+        <SegmentedControl items={[{ id: 'edit', label: tr('Editor', 'محرر') }, { id: 'preview', label: tr('Preview', 'معاينة') }]} value={mode} onChange={setMode} label={tr('Editor mode', 'وضع المحرر')} />
+        {compact && mode === 'edit' && (
+          <button
+            type="button"
+            class={'nt-btn mono' + (showTools ? ' on' : '')}
+            aria-pressed={showTools}
+            onClick={() => setShowTools(s => !s)}
+            title={tr('Toggle formatting toolbar', 'إظهار/إخفاء شريط التنسيق')}
+          >
+            Aa
+          </button>
+        )}
         <span class="spacer" />
-        <span class="note-status num" role="status">{AR(words)} كلمة · {status}</span>
+        <span class="note-status num" role="status">{tr(`${AR(words)} words`, `${AR(words)} كلمة`)} · {status}</span>
       </div>
 
-      {mode === 'edit' && (
-        <div class="note-tools" role="toolbar" aria-label="أدوات المحرر">
-          <button type="button" class="nt-btn mono" onClick={() => view.current && prefixLine(view.current, '## ')} title="عنوان">H2</button>
-          <button type="button" class="nt-btn" onClick={() => view.current && wrap(view.current, '**')} title="عريض (Cmd+B)"><b>B</b></button>
-          <button type="button" class="nt-btn" onClick={() => view.current && wrap(view.current, '*')} title="مائل (Cmd+I)"><i>I</i></button>
-          <button type="button" class="nt-btn mono" onClick={() => view.current && wrap(view.current, '`')} title="كود في السطر (Cmd+E)">{'</>'}</button>
-          <button type="button" class="nt-btn mono" onClick={() => view.current && wrap(view.current, '\n```cpp\n', '\n```\n')} title="بلوك C++ (Cmd+Shift+C)"><bdi dir="ltr">C++</bdi></button>
-          <button type="button" class="nt-btn" onClick={() => view.current && formatNoteCode(view.current)} title="تنسيق الكود وإصلاح علامات التنصيص (Shift+Alt+F)">تنسيق</button>
-          <button type="button" class="nt-btn" onClick={() => view.current && prefixLine(view.current, '- ')} title="نقطة">•</button>
-          <button type="button" class="nt-btn" onClick={() => view.current && prefixLine(view.current, '- [ ] ')} title="مهمة">☑</button>
+      {mode === 'edit' && showTools && (
+        <div class="note-tools" role="toolbar" aria-label={tr('Editor toolbar', 'أدوات المحرر')}>
+          <button type="button" class="nt-btn mono" onClick={() => view.current && prefixLine(view.current, '## ')} title={tr('Heading', 'عنوان')}>H2</button>
+          <button type="button" class="nt-btn" onClick={() => view.current && wrap(view.current, '**')} title={tr('Bold (Cmd+B)', 'عريض (Cmd+B)')}><b>B</b></button>
+          <button type="button" class="nt-btn" onClick={() => view.current && wrap(view.current, '*')} title={tr('Italic (Cmd+I)', 'مائل (Cmd+I)')}><i>I</i></button>
+          <button type="button" class="nt-btn mono" onClick={() => view.current && wrap(view.current, '`')} title={tr('Inline code (Cmd+E)', 'كود في السطر (Cmd+E)')}>{'</>'}</button>
+          <button type="button" class="nt-btn mono" onClick={() => view.current && wrap(view.current, '\n```cpp\n', '\n```\n')} title={tr('C++ block (Cmd+Shift+C)', 'بلوك C++ (Cmd+Shift+C)')}><bdi dir="ltr">C++</bdi></button>
+          <button type="button" class="nt-btn" onClick={() => view.current && formatNoteCode(view.current)} title={tr('Format code & fix smart quotes (Shift+Alt+F)', 'تنسيق الكود وإصلاح علامات التنصيص (Shift+Alt+F)')}>{tr('Format', 'تنسيق')}</button>
+          <button type="button" class="nt-btn" onClick={() => view.current && prefixLine(view.current, '- ')} title={tr('Bullet', 'نقطة')}>•</button>
+          <button type="button" class="nt-btn" onClick={() => view.current && prefixLine(view.current, '- [ ] ')} title={tr('Task', 'مهمة')}>☑</button>
           <span class="spacer" />
           <button
             type="button"
             class="nt-btn mono"
             onClick={() => setDirMode(d => (d === 'ltr' ? 'rtl' : 'ltr'))}
-            title="اتجاه المحرر الأساسي (LTR للكود أو RTL للعربي)"
+            title={tr('Base editor direction (LTR for code or RTL for Arabic)', 'اتجاه المحرر الأساسي (LTR للكود أو RTL للعربي)')}
           >
             {dirMode.toUpperCase()}
           </button>
@@ -491,7 +504,7 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
               e.currentTarget.value = '';
             }}
           />
-          <Button size="sm" variant="tinted" class="nt-img" onClick={() => fileIn.current?.click()} title="ارفع سكرين شوت أو اسحبه جوا المحرر" icon="plus">صورة</Button>
+          <Button size="sm" variant="tinted" class="nt-img" onClick={() => fileIn.current?.click()} title={tr('Upload a screenshot or drag it into the editor', 'ارفع سكرين شوت أو اسحبه جوا المحرر')} icon="plus">{tr('Image', 'صورة')}</Button>
         </div>
       )}
 
@@ -504,10 +517,10 @@ export function NoteEditor({ vol, day, template, legacy, onWords, compact }) {
 
       {mode === 'preview' && (
         docText.trim()
-          ? <div class="note-preview" dir="rtl" onClick={e => { const b = e.target.closest?.('button[data-run]'); if (b) openRun(+b.dataset.run); }} dangerouslySetInnerHTML={{ __html: renderPreviewHtml(docText, resolveImage) }} />
-          : <div class="note-preview"><EmptyState icon="notes" title="النوتس فاضية" text="اكتب أي حاجة في المحرر وهتظهر هنا." action={<Button variant="tinted" size="sm" onClick={() => setMode('edit')}>ارجع للمحرر</Button>} /></div>
+          ? <div class="note-preview" dir={dir()} onClick={e => { const b = e.target.closest?.('button[data-run]'); if (b) openRun(+b.dataset.run); }} dangerouslySetInnerHTML={{ __html: renderPreviewHtml(docText, resolveImage) }} />
+          : <div class="note-preview"><EmptyState icon="notes" title={tr('Notes are empty', 'النوتس فاضية')} text={tr('Write anything in the editor and it will appear here.', 'اكتب أي حاجة في المحرر وهتظهر هنا.')} action={<Button variant="tinted" size="sm" onClick={() => setMode('edit')}>{tr('Back to editor', 'ارجع للمحرر')}</Button>} /></div>
       )}
-      <Sheet open={!!runBlk} onClose={() => setRunBlk(null)} title="شغّل الكود" detents={['full']}>
+      <Sheet open={!!runBlk} onClose={() => setRunBlk(null)} title={tr('Run code', 'شغّل الكود')} detents={['full']}>
         {runBlk && <RunSheet key={runBlk.k} lang={runBlk.lang} text={runBlk.text} onSave={saveRun} onClose={() => setRunBlk(null)} />}
       </Sheet>
     </div>

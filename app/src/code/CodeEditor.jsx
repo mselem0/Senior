@@ -6,6 +6,7 @@ import { EditorState, StateField, StateEffect, Compartment, RangeSet } from '@co
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { syntaxHighlighting, indentUnit, bracketMatching, indentOnInput } from '@codemirror/language';
 import { highlight, langSupport } from '../editor/cmShared.js';
+import { tr } from '../lib/i18n.js';
 import './code.css';
 
 const setLines = StateEffect.define();   // {active, prev}
@@ -93,5 +94,5 @@ export function SymbolBar({ getView }) {
     v.dispatch(v.state.changeByRange(r => ({ changes: { from: r.from, to: r.to, insert: text }, range: { anchor: r.from + text.length } })));
     v.focus();
   };
-  return <div class="ce-symbols" role="toolbar" aria-label="رموز">{SYMBOLS.map(s => <button key={s} type="button" class="ce-sym" onMouseDown={e => e.preventDefault()} onClick={() => ins(s)}>{s === 'Tab' ? '⇥' : s}</button>)}</div>;
+  return <div class="ce-symbols" role="toolbar" aria-label={tr('Symbols', 'رموز')}>{SYMBOLS.map(s => <button key={s} type="button" class="ce-sym" onMouseDown={e => e.preventDefault()} onClick={() => ins(s)}>{s === 'Tab' ? '⇥' : s}</button>)}</div>;
 }

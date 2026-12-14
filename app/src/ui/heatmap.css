@@ -16,5 +16,5 @@
 .hm-sum{flex:1;min-width:0}
 .hm-scale,.hm-ice-key{display:inline-flex;align-items:center;gap:3px}
 .hm-sw{display:inline-block;width:10px;height:10px;border-radius:3px}
-.hm-card{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4);background:var(--surface);border-radius:var(--radius-m);box-shadow:var(--shadow-card)}
+.hm-card{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);background:var(--glass-bg);-webkit-backdrop-filter:var(--blur-sm);backdrop-filter:var(--blur-sm);border:1px solid var(--glass-border);border-radius:var(--radius-l);box-shadow:var(--glass-specular),var(--shadow-card)}
 .hm-card h2{margin:0;font-size:var(--t-headline)}

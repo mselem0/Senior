@@ -3,6 +3,8 @@
 import { diffDays } from './dates.js';
 import { logEntries, canonicalProblem } from './practice.js';
 import { DECKS, cardKey } from '../data/decks/latency.js';
+import { isAr } from '../lib/i18n.js';
+import { locDay } from '../data/i18n/localize.js';
 import { initCard, review, retrievability, cardFromLegacy, toDay, RECALL_GRADES } from './fsrs-core.js';
 
 export * from './fsrs-core.js';
@@ -102,12 +104,12 @@ export function dueReviews(state, plan, now = Date.now()) {
     const ds = state.days?.[d.day];
     for (const [i, r] of Object.entries(ds?.recall || {})) {
       const card = r?.grade ? r.card || cardFromRecall(r, ds) : null;
-      if (card && card.due <= day) rows.push(mk({ kind: 'recall', source: 'recall', bag: 'recall', key: `recall:${d.day}:${i}`, day: d.day, index: +i, name: d.recall?.[i] || '' }, card));
+      if (card && card.due <= day) rows.push(mk({ kind: 'recall', source: 'recall', bag: 'recall', key: `recall:${d.day}:${i}`, day: d.day, index: +i, name: locDay(d).recall?.[i] || '' }, card));
     }
   }
   for (const [key, e] of Object.entries(state.cards || {})) {
     const card = e?.card, def = DECKS[e?.deck]?.cards.find(c => c.id === e.id);
-    if (card && def && card.due <= day) rows.push(mk({ kind: 'card', source: 'card', bag: 'cards', key, deck: e.deck, name: def.q, answer: def.a, note: def.note }, card));
+    if (card && def && card.due <= day) rows.push(mk({ kind: 'card', source: 'card', bag: 'cards', key, deck: e.deck, name: isAr() ? (def.q_ar || def.q) : def.q, answer: def.a, note: isAr() ? (def.note_ar || def.note) : def.note }, card));
   }
   return rows.sort((a, b) => a.retrievability - b.retrievability || a.due.localeCompare(b.due) || a.key.localeCompare(b.key));
 }

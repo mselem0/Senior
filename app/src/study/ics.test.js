@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { weeklyIcs, fold, icsText, firstOn } from './ics.js';
+import { setLangCache } from '../lib/i18n.js';
+
+afterEach(() => setLangCache('en'));
 
 const NOW = new Date('2026-12-05T10:00:00Z');
 const settings = { blocks: { read: 90, solve: 60, recall: 30 }, weekdays: [0, 1, 2, 3, 4] };
@@ -40,14 +43,17 @@ describe('weeklyIcs', () => {
     expect(t).toContain('DTEND:20261207T003000'); // 23:00 + 90 min
     expect(t).toContain('BYDAY=SA');
   });
-  it('escapes and folds Arabic text without splitting a character, and rejects bad input', () => {
-    const t = unfold(ics({ name: 'رحلتي, مذاكرة; اليوم' }));
-    expect(t).toContain('SUMMARY:رحلتي\\, مذاكرة\; اليوم — قراءة');
+  it('escapes and folds text without splitting a character, supports Arabic, and rejects bad input', () => {
+    const en = unfold(ics({ name: 'Rehlti, Study; Today' }));
+    expect(en).toContain('SUMMARY:Rehlti\\, Study; Today — Read');
+    setLangCache('ar');
+    const ar = unfold(ics({ name: 'رحلتي, مذاكرة; اليوم' }));
+    expect(ar).toContain('SUMMARY:رحلتي\\, مذاكرة; اليوم — قراءة');
     const long = 'SUMMARY:' + 'ع'.repeat(60);
     const folded = fold(long);
     expect(folded.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75)).toBe(true);
     expect(folded.replace(/\r\n /g, '')).toBe(long);
-    expect(icsText('a,b;c\\d\ne')).toBe('a\\,b\;c\\\\d\\ne');
+    expect(icsText('a,b;c\\d\ne')).toBe('a\\,b;c\\\\d\\ne');
     expect(() => weeklyIcs({ start: '', settings, now: NOW })).toThrow();
     expect(() => ics({ time: '25:00' })).toThrow();
   });

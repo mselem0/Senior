@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { heatmap, heatLevel, cellLabel, monthName } from './heatmap.js';
 import { addDays } from './dates.js';
+import { setLangCache } from '../lib/i18n.js';
 
 const NOW = '2026-12-05'; // Saturday
 const st = (activity = {}, extra = {}) => ({ settings: { start: '2026-11-01', weekdays: [0, 1, 2, 3, 4] }, activity, days: {}, ...extra });
@@ -44,18 +45,30 @@ describe('heatmap', () => {
     const h = heatmap(st({ ...act, '2026-11-09': 30 }, { settings: { start: '2026-11-01', weekdays: [0, 1, 2, 3, 4, 5, 6] } }), '2026-11-09');
     expect(h.weeks.flat().find(c => c.date === '2026-11-08').frozen).toBe(true);
   });
-  it('always labels the current month in Arabic, without crowding', () => {
+  it('always labels the current month in English by default and Arabic when set, without crowding', () => {
     const h = heatmap(st(), NOW);
-    expect(h.current.name).toBe('ديسمبر');
+    expect(h.current.name).toBe('Dec');
     const cur = h.months.at(-1);
-    expect(cur.name).toBe('ديسمبر');
+    expect(cur.name).toBe('Dec');
     for (let i = 1; i < h.months.length; i++) expect(h.months[i].col - h.months[i - 1].col).toBeGreaterThanOrEqual(3);
     expect(h.months.length).toBeGreaterThan(8);
+    try {
+      setLangCache('ar');
+      const ar = heatmap(st(), NOW);
+      expect(ar.current.name).toBe('ديسمبر');
+      expect(ar.months.at(-1).name).toBe('ديسمبر');
+    } finally { setLangCache('en'); }
   });
-  it('labels cells in Arabic with Latin digits', () => {
-    expect(cellLabel({ date: '2026-12-02', minutes: 75, active: true })).toBe('2 ديسمبر: 75 دقيقة مذاكرة');
-    expect(cellLabel({ date: '2026-12-04', minutes: 0, active: false, rest: true })).toBe('4 ديسمبر: يوم راحة');
-    expect(monthName('2026-01-09')).toBe('يناير');
+  it('labels cells in English by default and Arabic when set (Latin digits)', () => {
+    expect(cellLabel({ date: '2026-12-02', minutes: 75, active: true })).toBe('Dec 2: 75 min studied');
+    expect(cellLabel({ date: '2026-12-04', minutes: 0, active: false, rest: true })).toBe('Dec 4: Rest day');
+    expect(monthName('2026-01-09')).toBe('Jan');
     expect(heatLevel(0, false)).toBe(0);
+    try {
+      setLangCache('ar');
+      expect(cellLabel({ date: '2026-12-02', minutes: 75, active: true })).toBe('2 ديسمبر: 75 دقيقة مذاكرة');
+      expect(cellLabel({ date: '2026-12-04', minutes: 0, active: false, rest: true })).toBe('4 ديسمبر: يوم راحة');
+      expect(monthName('2026-01-09')).toBe('يناير');
+    } finally { setLangCache('en'); }
   });
 });

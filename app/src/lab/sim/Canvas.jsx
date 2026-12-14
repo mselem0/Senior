@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NODE_TYPES, createSim } from './model.js';
 import { Icon } from '../../ui/icons.jsx';
+import { isAr, tr } from '../../lib/i18n.js';
 import '../../ui/lab.css';
 
 export const NW = 132, NH = 56, RING_R = 16;
@@ -55,7 +56,8 @@ export function fitView(graph, w, h, pad = 20) {
 
 const reaches = (graph, from, to) => { const seen = new Set([from]), q = [from]; while (q.length) { const i = q.shift(); if (i === to) return true; for (const e of graph.edges) if (e.from === i && !seen.has(e.to)) { seen.add(e.to); q.push(e.to); } } return false; };
 
-export function Canvas({ graph, onChange, readOnly = false, running = false, metrics = null, samples = [], highlights = [], selected = null, onSelect, killed = [], speed = 1, label = 'لوحة تصميم النظام', fitKey = '', connect: connectProp, onConnect }) {
+export function Canvas({ graph, onChange, readOnly = false, running = false, metrics = null, samples = [], highlights = [], selected = null, onSelect, killed = [], speed = 1, label, fitKey = '', connect: connectProp, onConnect }) {
+  const canvasLabel = label ?? tr('System design canvas', 'لوحة تصميم النظام');
   const ref = useRef(null), dotsRef = useRef(null), marker = useMemo(() => 'lb-ar-' + ++uid, []);
   const [size, setSize] = useState({ w: 0, h: 0 }), [view, setView] = useState({ x: 0, y: 0, k: 1 }), [anim, setAnim] = useState(false);
   const [drag, setDrag] = useState(null), [pending, setPending] = useState(null), [connLocal, setConnLocal] = useState(false), [tip, setTip] = useState(null);
@@ -162,8 +164,9 @@ export function Canvas({ graph, onChange, readOnly = false, running = false, met
 
   const m = metrics?.nodes || {}, dotCount = running && !rm.current ? Math.min(120, samples.length) : 0;
   const tipNode = tip && hl[tip] ? pos(tip) : null;
-  const sr = nodes.map(n => `${n.label || NODE_TYPES[n.type]?.ar} (${NODE_TYPES[n.type]?.ar}${m[n.id] ? ` — استخدام ${Math.round(m[n.id].util * 100)}%` : ''}${killed.includes(n.id) ? ' — واقع' : ''})`);
-  return <div class={'lb-canvas' + (editable ? ' editable' : '') + (connect ? ' connecting' : '')} ref={ref} role="application" aria-label={label} aria-roledescription="لوحة تصميم تفاعلية" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+  const typeName = T => (T ? tr(T.en, T.ar) : '');
+  const sr = nodes.map(n => `${n.label || typeName(NODE_TYPES[n.type])} (${typeName(NODE_TYPES[n.type])}${m[n.id] ? tr(` — ${Math.round(m[n.id].util * 100)}% utilization`, ` — استخدام ${Math.round(m[n.id].util * 100)}%`) : ''}${killed.includes(n.id) ? tr(' — down', ' — واقع') : ''})`);
+  return <div class={'lb-canvas' + (editable ? ' editable' : '') + (connect ? ' connecting' : '')} ref={ref} role="application" aria-label={canvasLabel} aria-roledescription={tr('Interactive design canvas', 'لوحة تصميم تفاعلية')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
     <svg class="lb-svg" width={size.w || 10} height={size.h || 10} viewBox={`0 0 ${size.w || 10} ${size.h || 10}`} focusable="false" aria-hidden="true">
       <defs><marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1.5 9 5 1 8.5z" class="lb-arrow" /></marker></defs>
       <g class={'lb-world' + (anim ? ' anim' : '')} style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}>
@@ -172,30 +175,35 @@ export function Canvas({ graph, onChange, readOnly = false, running = false, met
         {nodes.map(n => {
           const p = pos(n.id), u = m[n.id]?.util ?? 0, dead = killed.includes(n.id), h = hl[n.id], C = 2 * Math.PI * RING_R, T = NODE_TYPES[n.type];
           const cls = 'lb-node' + (selected === n.id ? ' sel' : '') + (pending === n.id ? ' pend' : '') + (dead ? ' dead' : '');
-          return <g key={n.id} class={cls} data-nid={n.id} transform={`translate(${p.x} ${p.y})`} role="button" tabindex="0" aria-label={`${n.label || T?.ar}${selected === n.id ? ' (مختار)' : ''}`} onKeyDown={e => key(e, n)}>
+          const nodeLabel = n.label || typeName(T);
+          const sub = dead ? tr('✕ Down', '✕ واقع')
+            : metrics && n.type !== 'client' ? `${Math.round(u * 100)}% · ${Math.round(m[n.id]?.rps || 0)}/s`
+              : isAr() || (n.label && n.label !== T?.en) ? T?.en
+                : metrics ? `${Math.round(m[n.id]?.rps || 0)}/s` : T?.cost ? `$${T.cost}/mo` : T?.en;
+          return <g key={n.id} class={cls} data-nid={n.id} transform={`translate(${p.x} ${p.y})`} role="button" tabindex="0" aria-label={`${nodeLabel}${selected === n.id ? tr(' (selected)', ' (مختار)') : ''}`} onKeyDown={e => key(e, n)}>
             <rect class="lb-card" width={NW} height={NH} rx="14" />
             {h && <rect class={'lb-hl ' + h.kind} x="-4" y="-4" width={NW + 8} height={NH + 8} rx="18" />}
             <circle class="lb-track" cx="28" cy={NH / 2} r={RING_R} />
             {n.type !== 'client' && metrics && !dead && <circle class={'lb-ring ' + utilClass(u)} cx="28" cy={NH / 2} r={RING_R} stroke-dasharray={`${(C * clamp(u, 0.02, 1)).toFixed(1)} ${C.toFixed(1)}`} transform={`rotate(-90 28 ${NH / 2})`} />}
             <g class="lb-glyph" transform={`translate(${28 - 10} ${NH / 2 - 10})`}><Glyph type={n.type} /></g>
-            <text class="lb-label" x="52" y="24">{trunc(n.label || T?.ar, 11)}</text>
-            <text class="lb-sub" x="52" y="41">{dead ? '✕ واقع' : metrics && n.type !== 'client' ? `${Math.round(u * 100)}% · ${Math.round(m[n.id]?.rps || 0)}/s` : T?.en}</text>
+            <text class="lb-label" x="52" y="24">{trunc(nodeLabel, 11)}</text>
+            <text class="lb-sub" x="52" y="41">{sub}</text>
           </g>;
         })}
       </g>
     </svg>
     <div class="lb-tools" onPointerDown={e => e.stopPropagation()}>
-      <button type="button" class="lb-tool" aria-label="تكبير" onClick={() => zoomBtn(1.25)}><span aria-hidden="true">+</span></button>
-      <button type="button" class="lb-tool" aria-label="تصغير" onClick={() => zoomBtn(0.8)}><span aria-hidden="true">−</span></button>
-      <button type="button" class="lb-tool" aria-label="ملاءمة الشاشة" onClick={() => { touched.current = false; setAnim(!rm.current); setView(fitView(graph, size.w, size.h)); }}><Icon name="crop" size={18} /></button>
-      {editable && <button type="button" class={'lb-tool wide' + (connect ? ' on' : '')} aria-pressed={connect} onClick={() => setConnect(!connect)}>وصّل</button>}
+      <button type="button" class="lb-tool" aria-label={tr('Zoom in', 'تكبير')} onClick={() => zoomBtn(1.25)}><span aria-hidden="true">+</span></button>
+      <button type="button" class="lb-tool" aria-label={tr('Zoom out', 'تصغير')} onClick={() => zoomBtn(0.8)}><span aria-hidden="true">−</span></button>
+      <button type="button" class="lb-tool" aria-label={tr('Fit to screen', 'ملاءمة الشاشة')} onClick={() => { touched.current = false; setAnim(!rm.current); setView(fitView(graph, size.w, size.h)); }}><Icon name="crop" size={18} /></button>
+      {editable && <button type="button" class={'lb-tool wide' + (connect ? ' on' : '')} aria-pressed={connect} onClick={() => setConnect(!connect)}>{tr('Connect', 'وصّل')}</button>}
     </div>
-    {editable && connect && <p class="lb-hint" role="status">{pending ? 'دوس على العقدة التانية' : 'دوس على العقدة المصدر'}</p>}
+    {editable && connect && <p class="lb-hint" role="status">{pending ? tr('Click the target node', 'دوس على العقدة التانية') : tr('Click the source node', 'دوس على العقدة المصدر')}</p>}
     {tipNode && <div class="lb-tip" role="status" style={{ left: clamp(tipNode.x * view.k + view.x + (NW * view.k) / 2, 90, Math.max(90, size.w - 90)) + 'px', top: Math.max(4, tipNode.y * view.k + view.y - 8) + 'px' }}>{hl[tip].ar}</div>}
     <div class="lb-vh">
-      <p>{`${label}: ${nodes.length} عقدة و ${graph?.edges?.length || 0} وصلة`}</p>
+      <p>{tr(`${canvasLabel}: ${nodes.length} nodes, ${graph?.edges?.length || 0} edges`, `${canvasLabel}: ${nodes.length} عقدة و ${graph?.edges?.length || 0} وصلة`)}</p>
       <ul>{sr.map((t, i) => <li key={i}>{t}</li>)}</ul>
-      {metrics && <p>{`p50 ${metrics.p50} ms، p99 ${metrics.p99} ms، أخطاء ${Math.round(metrics.errorRate * 100)}%`}</p>}
+      {metrics && <p>{tr(`p50 ${metrics.p50} ms, p99 ${metrics.p99} ms, errors ${Math.round(metrics.errorRate * 100)}%`, `p50 ${metrics.p50} ms، p99 ${metrics.p99} ms، أخطاء ${Math.round(metrics.errorRate * 100)}%`)}</p>}
     </div>
   </div>;
 }

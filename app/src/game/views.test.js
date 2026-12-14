@@ -3,7 +3,7 @@ import { buildPlan } from '../data/plan.js';
 import { blank } from '../sync/store.js';
 import {
   todaySummary, planView, streakDays, practiceInfo, applySetting, setBlocks, setWeekdays, toggleWeekday, setTheme, effectiveTheme,
-  stageSessions, sessionInfo, searchPlan, editAssessment, recordedDays, clearDay, validateBackup, toggleFocusItem, startProblem, finishProblem, resetProblem, PLAN_PAGE_SIZE,
+  stageSessions, sessionInfo, searchPlan, editAssessment, recordedDays, clearDay, validateBackup, toggleFocusItem, startProblem, finishProblem, resetProblem, monthCalendar, PLAN_PAGE_SIZE,
 } from './views.js';
 
 const lesson = (id, title, extra = {}) => ({ id, title, learn: 'learn ' + title, focus: 'focus', apply: 'apply', recall: 'q', problems: [['lc', id + '-p', 'Problem ' + id, 'idea']], ...extra });
@@ -76,6 +76,7 @@ describe('todaySummary', () => {
 describe('streakDays', () => {
   it('counts consecutive study days, skipping rest days, tolerating an empty today', () => {
     const s = state({ activity: { '2026-12-03': 20, '2026-12-02': 20 } });
+    s.settings.weekdays = [0, 1, 2, 3, 4];
     expect(streakDays(s, '2026-12-06')).toBe(2); // Sun (today, empty) -> Fri/Sat rest -> Thu, Wed
   });
   it('breaks on a missed study day', () => {
@@ -196,11 +197,14 @@ describe('settings helpers', () => {
     applySetting(s, x => { x.muted = false; }, 9);
     expect(s.settings.u).toBe(9);
   });
-  it('requires exactly five study weekdays', () => {
+  it('requires five or six study weekdays', () => {
     const s = blank();
     expect(setWeekdays(s, [0, 1, 2, 3])).toBe(false);
     expect(setWeekdays(s, [1, 2, 3, 4, 5], 3)).toBe(true);
     expect(s.settings.weekdays).toEqual([1, 2, 3, 4, 5]);
+    expect(setWeekdays(s, [0, 1, 2, 3, 4, 6], 4)).toBe(true);
+    expect(s.settings.weekdays).toEqual([0, 1, 2, 3, 4, 6]);
+    expect(setWeekdays(s, [0, 1, 2, 3, 4, 5, 6], 5)).toBe(false);
     expect(toggleWeekday([1, 2], 2)).toEqual([1]);
     expect(toggleWeekday([1], 4)).toEqual([1, 4]);
   });
@@ -228,10 +232,10 @@ describe('settings helpers', () => {
   });
   it('validates backup files', () => {
     expect(validateBackup({ version: 6, days: {}, settings: {} })).toBeTruthy();
-    expect(() => validateBackup({ version: 4, days: {}, settings: {} })).toThrow(/غير مدعومة/);
+    expect(() => validateBackup({ version: 4, days: {}, settings: {} })).toThrow(/Unsupported/);
     expect(() => validateBackup({ version: 6, days: [], settings: {} })).toThrow();
     expect(() => validateBackup(null)).toThrow();
-    expect(() => validateBackup({ version: 6, days: {}, settings: {} }, 20_000_000)).toThrow(/كبير/);
+    expect(() => validateBackup({ version: 6, days: {}, settings: {} }, 20_000_000)).toThrow(/large/i);
   });
 });
 
@@ -314,5 +318,35 @@ describe('stageSessions / sessionInfo / searchPlan', () => {
     expect(r.count).toBeGreaterThan(0);
     expect(r.groups.every(g => g.stage.id === 's2')).toBe(true);
     expect(searchPlan(plan, state(), '', NOW).count).toBe(0);
+  });
+});
+
+describe('monthCalendar', () => {
+  it('builds a Sunday-aligned month grid with scheduled sessions, rest days, and totals', () => {
+    const s = state();
+    finishDay(s, plan.days[0]);
+    const cal = monthCalendar(plan, s, { year: 2026, month: 11, now: NOW });
+    expect(cal.year).toBe(2026);
+    expect(cal.month).toBe(11);
+    expect(cal.cells.length % 7).toBe(0);
+    expect(new Date(cal.cells[0].date + 'T12:00:00').getDay()).toBe(0);
+    expect(cal.cells.filter(c => c.inMonth)).toHaveLength(31);
+    const todayCell = cal.cells.find(c => c.date === NOW);
+    expect(todayCell.isToday).toBe(true);
+    expect(todayCell.sessions.some(x => x.isCurrent)).toBe(true);
+    const restCell = cal.cells.find(c => c.inMonth && c.date === '2026-12-11'); // Friday is rest by default
+    expect(restCell.isRest).toBe(true);
+    expect(restCell.sessions).toHaveLength(0);
+    expect(cal.monthSessions).toBe(cal.cells.filter(c => c.inMonth).reduce((n, c) => n + c.sessions.length, 0));
+    expect(cal.monthDone).toBe(1);
+    expect(cal.monthProblems).toBeGreaterThan(0);
+  });
+
+  it('navigates cleanly across months with no scheduled sessions', () => {
+    const cal = monthCalendar(plan, state(), { year: 2027, month: 2, now: NOW });
+    expect(cal.year).toBe(2027);
+    expect(cal.month).toBe(2);
+    expect(cal.cells.filter(c => c.inMonth)).toHaveLength(31);
+    expect(cal.monthSessions).toBe(0);
   });
 });

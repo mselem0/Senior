@@ -6,6 +6,7 @@ import { HINT_LEVELS, hintContext, hintRequestText, nextHintLevel } from './hint
 import './hint.css';
 import { mdToHtml } from '../lib/md.js';
 import { Icon } from '../lib/ui.jsx';
+import { dir, isAr, tr } from '../lib/i18n.js';
 import { Button, Badge, EmptyState, Bx, Sheet } from '../ui/components.jsx';
 import { IconButton } from '../ui/extra.jsx';
 import { getState } from '../sync/store.js';
@@ -25,7 +26,7 @@ export function useAiStatus() {
 }
 
 export function NoKey() {
-  return <div class="ai-empty"><EmptyState icon="mentor" title="المرشد لسه نايم" text="حط مفتاح Gemini من الإعدادات، وهيصحى ويبقى جنبك في كل صفحة." /></div>;
+  return <div class="ai-empty"><EmptyState icon="mentor" title={tr('Mentor is still asleep', 'المرشد لسه نايم')} text={tr('Add your Gemini API key in Settings, and it will wake up and assist you on every page.', 'حط مفتاح Gemini من الإعدادات، وهيصحى ويبقى جنبك في كل صفحة.')} /></div>;
 }
 
 const usedKey = k => 'rehlti-hint-used-' + k;
@@ -41,35 +42,38 @@ function HintLadder({ problem, used, busy, code, setCode, onAsk }) {
   const ask = n => { if (n === 5) setConfirm(true); else onAsk(n); };
   return (
     <div class="hint-bar">
-      <div class="hint-head"><b>سلّم التلميحات</b>{problem.name && <span class="muted"> — <Bx t={problem.name} /></span>}</div>
-      <div class="hint-steps" role="group" aria-label="سلّم التلميحات">
+      <div class="hint-head"><b>{tr('Hint Ladder', 'سلّم التلميحات')}</b>{problem.name && <span class="muted"> — <Bx t={problem.name} /></span>}</div>
+      <div class="hint-steps" role="group" aria-label={tr('Hint Ladder', 'سلّم التلميحات')}>
         {HINT_LEVELS.map(l => {
           const st = state(l.level), off = st === 'locked' || busy;
           return (
             <button key={l.level} type="button" class={'hint-step ' + st + (l.level === 5 ? ' sol' : '')} aria-disabled={st !== 'next' || busy ? 'true' : undefined}
-              aria-label={`المستوى ${l.level}: ${l.name}${st === 'done' ? '، تم استخدامه' : st === 'locked' ? '، مقفول لحد ما تستخدم اللي قبله' : ''}`}
+              aria-label={tr(
+                `Level ${l.level}: ${l.name}${st === 'done' ? ', already used' : st === 'locked' ? ', locked until previous level is used' : ''}`,
+                `المستوى ${l.level}: ${l.name}${st === 'done' ? '، تم استخدامه' : st === 'locked' ? '، مقفول لحد ما تستخدم اللي قبله' : ''}`,
+              )}
               title={l.desc} onClick={() => { if (st === 'next' && !busy && !(l.needsCode && !code.trim())) ask(l.level); }} data-off={off || undefined}>
               <span class="n" aria-hidden="true">{st === 'done' ? '✓' : l.level}</span><span>{l.name}</span>
             </button>
           );
         })}
       </div>
-      {cur?.needsCode && savedCode && code !== savedCode && <Button size="sm" variant="tinted" onClick={() => setCode(savedCode)}>استخدم كود المحرر</Button>}
+      {cur?.needsCode && savedCode && code !== savedCode && <Button size="sm" variant="tinted" onClick={() => setCode(savedCode)}>{tr('Use editor code', 'استخدم كود المحرر')}</Button>}
       {cur?.needsCode && (
-        <textarea class="hint-code" dir="ltr" rows={4} value={code} placeholder="الزق كودك هنا عشان المرشد يراجعه" aria-label="كودك للمراجعة" onInput={e => setCode(e.currentTarget.value)} />
+        <textarea class="hint-code" dir="ltr" rows={4} value={code} placeholder={tr('Paste your code here for the mentor to review', 'الزق كودك هنا عشان المرشد يراجعه')} aria-label={tr('Your code for review', 'كودك للمراجعة')} onInput={e => setCode(e.currentTarget.value)} />
       )}
       {cur && cur.level !== 5 && (
         <Button size="sm" variant="tinted" icon="spark" disabled={busy || (cur.needsCode && !code.trim())} onClick={() => ask(cur.level)}>
-          {busy ? 'بيفكر…' : `اطلب تلميح: ${cur.name}`}
+          {busy ? tr('Thinking…', 'بيفكر…') : tr(`Ask for hint: ${cur.name}`, `اطلب تلميح: ${cur.name}`)}
         </Button>
       )}
-      {cur?.level === 5 && <Button size="sm" variant="tinted" tone="danger" disabled={busy} onClick={() => ask(5)}>{busy ? 'بيفكر…' : 'اعرض الحل'}</Button>}
-      <Sheet open={confirm} onClose={() => setConfirm(false)} title="تشوف الحل الكامل؟" detents={['half']} variant="modal">
+      {cur?.level === 5 && <Button size="sm" variant="tinted" tone="danger" disabled={busy} onClick={() => ask(5)}>{busy ? tr('Thinking…', 'بيفكر…') : tr('Show solution', 'اعرض الحل')}</Button>}
+      <Sheet open={confirm} onClose={() => setConfirm(false)} title={tr('Show full solution?', 'تشوف الحل الكامل؟')} detents={['half']} variant="modal">
         <div class="hint-confirm">
-          <p>الحل الكامل بيقلّل التعلم. جرّب التلميحات الأول، ولو شفته المحاولة هتتسجّل <b>«شوفت الحل»</b>.</p>
+          <p>{isAr() ? <>الحل الكامل بيقلّل التعلم. جرّب التلميحات الأول، ولو شفته المحاولة هتتسجّل <b>«شوفت الحل»</b>.</> : <>Seeing the full solution reduces learning. Try hints first — if you view it, this attempt will be recorded as <b>"Saw solution"</b>.</>}</p>
           <div class="hint-confirm-actions">
-            <Button variant="plain" onClick={() => setConfirm(false)}>لا، هكمّل لوحدي</Button>
-            <Button tone="danger" onClick={() => { setConfirm(false); onAsk(5, true); }}>أيوه، شوفت الحل</Button>
+            <Button variant="plain" onClick={() => setConfirm(false)}>{tr('No, keep trying solo', 'لا، هكمّل لوحدي')}</Button>
+            <Button tone="danger" onClick={() => { setConfirm(false); onAsk(5, true); }}>{tr('Yes, show solution', 'أيوه، شوفت الحل')}</Button>
           </div>
         </div>
       </Sheet>
@@ -120,11 +124,11 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
     if ((!clean && !audio) || busy) return;
     setErr(null);
     if (!audio && !voice) setInput('');
-    const displayUser = display || (audio ? `🎤 رسالة صوتية (${formatDuration(audio.durationMs)})` : clean);
+    const displayUser = display || (audio ? tr(`🎤 Voice message (${formatDuration(audio.durationMs)})`, `🎤 رسالة صوتية (${formatDuration(audio.durationMs)})`) : clean);
     const nextStored = [...msgsRef.current, { role: 'user', text: displayUser }];
     // Only attach audio to the outgoing payload for this single turn (never persisted in history)
     const apiMsgs = (voice ? msgsRef.current.slice(-5) : msgsRef.current.slice(-11)).concat([
-      audio ? { role: 'user', text: clean || 'اسمع الرسالة الصوتية دي ورد عليها.', audio: { data: audio.data, mimeType: audio.mimeType } }
+      audio ? { role: 'user', text: clean || tr('Listen to this voice message and reply.', 'اسمع الرسالة الصوتية دي ورد عليها.'), audio: { data: audio.data, mimeType: audio.mimeType } }
             : { role: 'user', text: clean },
     ]);
     setMsgs([...nextStored, { role: 'model', text: '' }]);
@@ -157,7 +161,10 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
 
   function askHint(level, confirm = false) {
     if (busy || !problem || level !== nextHintLevel(used)) return;
-    send(hintRequestText(level, problem.name), { hint: { level, confirm }, display: `${HINT_LEVELS[level - 1].name === 'الحل' ? 'شوفت الحل' : 'تلميح: ' + HINT_LEVELS[level - 1].name}` });
+    send(hintRequestText(level, problem.name), {
+      hint: { level, confirm },
+      display: level === 5 ? tr('Saw solution', 'شوفت الحل') : tr('Hint: ', 'تلميح: ') + HINT_LEVELS[level - 1].name,
+    });
   }
 
   function stopLiveSession() {
@@ -180,7 +187,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
     setLivePhase('listening');
     speechRef.current?.abort();
     const s = createSpeechSession({
-      lang: 'ar-EG',
+      lang: isAr() ? 'ar-EG' : 'en-US',
       continuous: true,
       onInterim: t => {
         if (!liveActiveRef.current) return;
@@ -206,7 +213,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
       },
     });
     if (!s) {
-      setErr('المتصفح مش بيدعم المايك اللايف — استخدم زرار الريكورد.');
+      setErr(tr('Your browser does not support live mic — use the record button instead.', 'المتصفح مش بيدعم المايك اللايف — استخدم زرار الريكورد.'));
       stopLiveSession();
       return;
     }
@@ -263,7 +270,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
         }, 250);
         return;
       } catch (e) {
-        if (!canStt) { setErr(e.message || 'تعذر تشغيل المايك.'); return; }
+        if (!canStt) { setErr(e.message || tr('Could not start microphone.', 'تعذر تشغيل المايك.')); return; }
       }
     }
     if (canStt) {
@@ -271,7 +278,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
       const base = input ? input.trim() + ' ' : '';
       let finals = '';
       speechRef.current = createSpeechSession({
-        lang: 'ar-EG',
+        lang: isAr() ? 'ar-EG' : 'en-US',
         continuous: true,
         onInterim: t => setInput((base + finals + ' ' + t).trim()),
         onFinal: t => { finals = (finals + ' ' + t).trim(); setInput((base + finals).trim()); },
@@ -299,7 +306,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
       if (audio.durationMs < 500) return;
       await send('', { audio, voice: true });
     } catch (e) {
-      setErr(e.message || 'فشل إرسال الريكورد.');
+      setErr(e.message || tr('Failed to send voice recording.', 'فشل إرسال الريكورد.'));
     }
   }
 
@@ -315,15 +322,17 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
 
   if (st && !st.configured) return <NoKey />;
   return (
-    <div class="chat">
+    <div class="chat" dir={dir()}>
       <div class="chat-top">
         <Button size="sm" variant={live ? 'filled' : 'tinted'} icon="live" onClick={toggleLive} disabled={!canStt && !live}
-          title={canStt ? 'محادثة صوتية لايف موفّرة للتوكنز (تتكلم والمرشد يرد بالصوت)' : 'المتصفح مش بيدعم التعرف الصوتي المباشر — استخدم زرار الريكورد'}>
-          {live ? 'لايف شغال' : 'وضع لايف'}
+          title={canStt
+            ? tr('Token-saving live voice chat (speak and the mentor replies by voice)', 'محادثة صوتية لايف موفّرة للتوكنز (تتكلم والمرشد يرد بالصوت)')
+            : tr('Your browser does not support live speech recognition — use the record button', 'المتصفح مش بيدعم التعرف الصوتي المباشر — استخدم زرار الريكورد')}>
+          {live ? tr('Live on', 'لايف شغال') : tr('Live mode', 'وضع لايف')}
         </Button>
-        <span title="الكلام بيتحوّل لنص على جهازك قبل الإرسال لتوفير التوكنز"><Badge tone="green">موفّر للتوكنز</Badge></span>
+        <span title={tr('Speech is transcribed on your device before sending to save tokens', 'الكلام بيتحوّل لنص على جهازك قبل الإرسال لتوفير التوكنز')}><Badge tone="green">{tr('Token-saver', 'موفّر للتوكنز')}</Badge></span>
         <span class="spacer" />
-        {msgs.length > 0 && !busy && <Button size="sm" variant="plain" onClick={() => { stopSpeaking(); setMsgs([]); store(persistKey, []); }}>محادثة جديدة</Button>}
+        {msgs.length > 0 && !busy && <Button size="sm" variant="plain" onClick={() => { stopSpeaking(); setMsgs([]); store(persistKey, []); }}>{tr('New chat', 'محادثة جديدة')}</Button>}
       </div>
 
       {problem && <HintLadder problem={problem} used={used} busy={busy} code={code} setCode={setCode} onAsk={askHint} />}
@@ -334,21 +343,21 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
             <span class={'ai-orb live-orb ' + livePhase} />
             <div class="live-meta">
               <b>
-                {livePhase === 'listening' && 'سامعك… اتكلم براحتك'}
-                {livePhase === 'thinking' && 'المرشد بيفكر…'}
-                {livePhase === 'speaking' && 'المرشد بيرد بالصوت…'}
+                {livePhase === 'listening' && tr('Listening… speak freely', 'سامعك… اتكلم براحتك')}
+                {livePhase === 'thinking' && tr('Mentor is thinking…', 'المرشد بيفكر…')}
+                {livePhase === 'speaking' && tr('Mentor is speaking…', 'المرشد بيرد بالصوت…')}
               </b>
-              <small class="muted" dir="auto">{liveTranscript || 'لما تسكت ثانية هيبعت لوحده'}</small>
+              <small class="muted" dir="auto">{liveTranscript || tr('Pause for a second and it will send automatically', 'لما تسكت ثانية هيبعت لوحده')}</small>
             </div>
           </div>
           <div class="live-actions">
             {livePhase === 'listening' && liveTranscript && (
-              <Button size="sm" variant="tinted" onClick={flushLiveSpeech}>ابعت فوراً</Button>
+              <Button size="sm" variant="tinted" onClick={flushLiveSpeech}>{tr('Send now', 'ابعت فوراً')}</Button>
             )}
             {livePhase === 'speaking' && (
-              <Button size="sm" variant="tinted" onClick={interruptLiveSpeaking}>قاطع</Button>
+              <Button size="sm" variant="tinted" onClick={interruptLiveSpeaking}>{tr('Interrupt', 'قاطع')}</Button>
             )}
-            <Button size="sm" variant="plain" onClick={stopLiveSession}>إيقاف</Button>
+            <Button size="sm" variant="plain" onClick={stopLiveSession}>{tr('Stop', 'إيقاف')}</Button>
           </div>
         </div>
       )}
@@ -356,7 +365,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
       <div class="chat-list" ref={list}>
         {!msgs.length && !live && (
           <div class="chat-intro">
-            <EmptyState icon="mentor" title="اسأل المرشد" text={intro}
+            <EmptyState icon="mentor" title={tr('Ask the Mentor', 'اسأل المرشد')} text={intro}
               action={suggestions.length > 0 && <div class="sugs">{suggestions.map(s => <button key={s} type="button" class="chip-btn sug" onClick={() => send(s)}>{s}</button>)}</div>} />
           </div>
         )}
@@ -364,13 +373,13 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
           <div key={i} class={'msg ' + m.role}>
             {m.role === 'model'
               ? <>
-                  {m.hint === 5 && <Badge tone="orange">شوفت الحل</Badge>}
+                  {m.hint === 5 && <Badge tone="orange">{tr('Saw solution', 'شوفت الحل')}</Badge>}
                   <div class="bubble" dangerouslySetInnerHTML={{ __html: mdToHtml(m.text) || '<span class="dots"><i></i><i></i><i></i></span>' }} />
                   {m.text && !busy && (
                     <div class="msg-foot">
-                      <Button size="sm" variant="plain" icon="volume" class={'msg-act' + (speakingIdx === i ? ' on' : '')} onClick={() => toggleSpeakMsg(i, m.text)} title={speakingIdx === i ? 'وقف القراءة' : 'اسمع الرد'}>{speakingIdx === i ? 'إيقاف' : 'اسمع'}</Button>
+                      <Button size="sm" variant="plain" icon="volume" class={'msg-act' + (speakingIdx === i ? ' on' : '')} onClick={() => toggleSpeakMsg(i, m.text)} title={speakingIdx === i ? tr('Stop reading', 'وقف القراءة') : tr('Listen to reply', 'اسمع الرد')}>{speakingIdx === i ? tr('Stop', 'إيقاف') : tr('Listen', 'اسمع')}</Button>
                       {canAddToNotes && (
-                        <Button size="sm" variant="plain" icon="notes" class="msg-act" onClick={() => insertIntoNote(`\n> 🤖 ${m.text.replace(/\n/g, '\n> ')}\n`)}>ضيف للنوتس</Button>
+                        <Button size="sm" variant="plain" icon="notes" class="msg-act" onClick={() => insertIntoNote(`\n> 🤖 ${m.text.replace(/\n/g, '\n> ')}\n`)}>{tr('Add to notes', 'ضيف للنوتس')}</Button>
                       )}
                     </div>
                   )}
@@ -385,11 +394,11 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
         <div class="rec-bar">
           <span class="rec-dot" />
           <span class="rec-lbl">
-            {recState.kind === 'audio' ? `بيسجّل ريكورد… ${formatDuration(recState.ms)}` : 'بيسمع كلامك…'}
+            {recState.kind === 'audio' ? tr(`Recording… ${formatDuration(recState.ms)}`, `بيسجّل ريكورد… ${formatDuration(recState.ms)}`) : tr('Listening…', 'بيسمع كلامك…')}
           </span>
           <span class="spacer" />
-          <Button size="sm" variant="plain" onClick={() => stopRecord(false)}>إلغاء</Button>
-          <Button size="sm" icon="send" onClick={() => stopRecord(true)}>{recState.kind === 'audio' ? 'ابعت الريكورد' : 'تم'}</Button>
+          <Button size="sm" variant="plain" onClick={() => stopRecord(false)}>{tr('Cancel', 'إلغاء')}</Button>
+          <Button size="sm" icon="send" onClick={() => stopRecord(true)}>{recState.kind === 'audio' ? tr('Send recording', 'ابعت الريكورد') : tr('Done', 'تم')}</Button>
         </div>
       ) : (
         <form class="chat-in" onSubmit={e => { e.preventDefault(); send(); }}>
@@ -397,7 +406,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
             rows={1}
             value={input}
             dir="auto"
-            placeholder="اسأل المرشد… أو سجّل صوت"
+            placeholder={tr('Ask the mentor… or record voice', 'اسأل المرشد… أو سجّل صوت')}
             onInput={e => {
               setInput(e.currentTarget.value);
               e.currentTarget.style.height = 'auto';
@@ -406,11 +415,11 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }}
           />
           {(canRec || canStt) && !busy && (
-            <IconButton icon="mic" label="تسجيل صوت" title="سجّل ريكورد صوتي" onClick={startRecord} />
+            <IconButton icon="mic" label={tr('Record voice', 'تسجيل صوت')} title={tr('Record a voice message', 'سجّل ريكورد صوتي')} onClick={startRecord} />
           )}
           {busy
-            ? <IconButton icon="close" label="وقف" onClick={() => abort.current?.abort()} />
-            : <button type="submit" class="icon-btn send-btn" aria-label="ابعت" disabled={!input.trim()}><Icon name="send" size={18} /></button>}
+            ? <IconButton icon="close" label={tr('Stop', 'وقف')} onClick={() => abort.current?.abort()} />
+            : <button type="submit" class="icon-btn send-btn" aria-label={tr('Send', 'ابعت')} disabled={!input.trim()}><Icon name="send" size={18} /></button>}
         </form>
       )}
     </div>

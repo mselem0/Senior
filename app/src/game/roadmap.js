@@ -3,8 +3,10 @@
 import { dayDone, dayProgress, dayProblems } from './plan.js';
 import { schedule } from './plan.js';
 import { addDays, parse } from './dates.js';
+import { tr } from '../lib/i18n.js';
 
 export const FUTURE_NOTE = 'هيتفصّل لما نوصل للمرحلة دي';
+const futureNote = () => tr('Details will be added when we reach this phase', FUTURE_NOTE);
 /** [startPage, chapter] of Lafore's chapters in the Vol 1 source. */
 export const LAFORE_CHAPTERS = [[55, 2], [101, 3], [157, 4], [187, 5], [241, 6], [289, 7], [345, 8], [397, 9], [455, 10], [529, 11], [707, 14], [751, 15]];
 
@@ -22,12 +24,12 @@ export function laforeChapter(page) {
 
 /** Which unit a plan day belongs to: [key, title]. */
 function unitKey(d) {
-  if (d.kind === 'review') return ['review' + d.week, `مراجعة الأسبوع ${d.week}`];
-  if (d.kind === 'practice') return ['practice' + d.day, 'يوم مسائل'];
-  if (d.kind === 'project') return ['project', 'المشروع'];
+  if (d.kind === 'review') return ['review' + d.week, tr(`Week ${d.week} Review`, `مراجعة الأسبوع ${d.week}`)];
+  if (d.kind === 'practice') return ['practice' + d.day, tr('Problem Day', 'يوم مسائل')];
+  if (d.kind === 'project') return ['project', tr('Project', 'المشروع')];
   const r = d.read?.[0];
   if (r?.book === 'modern') return ['modern', 'Modern C++'];
-  if (r) { const c = laforeChapter(r.from); return ['lafore' + c, `Lafore ف${c}`]; }
+  if (r) { const c = laforeChapter(r.from); return ['lafore' + c, tr(`Lafore Ch.${c}`, `Lafore ف${c}`)]; }
   return ['study' + d.day, d.title];
 }
 
@@ -93,14 +95,15 @@ export function roadmap(plan, phasesData, state, today) {
       p.estDays = p.totalDays;
       return p;
     }
+    const note = futureNote();
     const units = (ph.outline || []).map(o => ({
       kind: 'unit', id: `p${ph.n}_${o.id}`, title: o.title, book: o.book, estDays: o.estDays, status: 'todo', percent: 0,
-      totalDays: 0, doneDays: 0, minutes: 0, problems: noProblems(), notesWords: 0, doneAt: null, started: null, children: [], note: FUTURE_NOTE,
+      totalDays: 0, doneDays: 0, minutes: 0, problems: noProblems(), notesWords: 0, doneAt: null, started: null, children: [], note,
     }));
     return {
       kind: 'phase', n: ph.n, id: 'phase' + ph.n, title: ph.title, weeks: ph.weeks, planned: false, status: 'todo', percent: 0,
       estDays: units.reduce((s, u) => s + u.estDays, 0) || ph.weeks * 6, totalDays: 0, doneDays: 0, minutes: 0,
-      problems: noProblems(), notesWords: 0, doneAt: null, started: null, children: units, note: FUTURE_NOTE,
+      problems: noProblems(), notesWords: 0, doneAt: null, started: null, children: units, note,
     };
   });
 

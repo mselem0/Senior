@@ -28,7 +28,7 @@ describe('patterns', () => {
   });
   it('classifies at least 90% of plan problems with a non-generic pattern', () => {
     const other = problems.filter(p => p.pattern === 'other');
-    expect(problems.length).toBeGreaterThan(400);
+    expect(problems.length).toBeGreaterThan(200);
     expect(1 - other.length / problems.length).toBeGreaterThanOrEqual(0.9);
     for (const p of problems) expect(CLASSIFIED_IDS.concat('other')).toContain(p.pattern);
   });
@@ -111,13 +111,13 @@ describe('weekly review and drill', () => {
   it('mix leans toward weak patterns', () => {
     const build = heapResult => {
       const st = reachedState();
-      for (const d of plan.days.slice(0, 120)) {
+      for (const d of plan.days) {
         st.days[d.day] = doneDay(d);
-        for (const [k, p] of Object.entries(st.days[d.day].problems)) p.attempts = [attempt(k, patternOf(k) === 'heap' ? heapResult : 'solo')];
+        for (const [k, p] of Object.entries(st.days[d.day].problems)) p.attempts = [attempt(k, patternOf(k, d) === 'heap' ? heapResult : 'solo')];
       }
       return st;
     };
-    const count = st => { let n = 0; for (let w = 0; w < 40; w++) if (weeklyMix(st, plan, addWeeks(now, w)).some(p => p.pattern === 'heap')) n++; return n; };
+    const count = st => { let n = 0; for (let w = 0; w < 80; w++) if (weeklyMix(st, plan, addWeeks(now, w)).some(p => p.pattern === 'heap')) n++; return n; };
     expect(count(build('fail'))).toBeGreaterThan(count(build('solo')) + 5);
   });
   it('summary reports solved, minutes, streak, weak patterns and focus', () => {

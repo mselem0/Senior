@@ -2,6 +2,7 @@
 // Pure: returns the merged state and a summary of what changed; the caller persists it.
 import { merge, upgrade } from '../sync/store.js';
 import { validateBackup } from './views.js';
+import { tr } from '../lib/i18n.js';
 
 const json = x => JSON.stringify(x ?? null);
 const changed = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].filter(k => json(a?.[k]) !== json(b?.[k]));
@@ -32,5 +33,8 @@ export function mergeBackup(current, file, size = 0) {
 }
 
 export const summaryText = s => (s.total || s.minutes
-  ? `${s.days} يوم · ${s.problems} مسألة · ${s.stories} قصة${s.minutes ? ` · ${s.minutes} دقيقة إضافية` : ''}`
-  : 'مفيش جديد — نسختك الحالية فيها كل اللي في الملف.');
+  ? tr(
+      `${s.days} ${s.days === 1 ? 'day' : 'days'} · ${s.problems} ${s.problems === 1 ? 'problem' : 'problems'} · ${s.stories} ${s.stories === 1 ? 'story' : 'stories'}${s.minutes ? ` · ${s.minutes} extra min` : ''}`,
+      `${s.days} يوم · ${s.problems} مسألة · ${s.stories} قصة${s.minutes ? ` · ${s.minutes} دقيقة إضافية` : ''}`,
+    )
+  : tr('Nothing new — your current backup already has everything in this file.', 'مفيش جديد — نسختك الحالية فيها كل اللي في الملف.'));

@@ -3,6 +3,7 @@
 import { addDays, diffDays, today as todayIso } from './dates.js';
 import { dayDone, plannedDate, studyWeekdays, isStudyDate } from './plan.js';
 import { logEntries, mockEntries, RESULTS, problemSummary } from './practice.js';
+import { tr } from '../lib/i18n.js';
 
 export const XP = { read: 30, solo: 40, hint: 25, solution: 10, retrySolo: 20, recall: 5, notes: 15, quizPerPoint: 4, day: 50, video: 80, phase: 500, logFail: 10, mock: 60, story: 15, prep: 10 };
 export const NOTES_MIN_WORDS = 150;
@@ -17,19 +18,19 @@ export function levelFromXp(xp) {
 }
 
 export const TITLES = [
-  { from: 1, name: 'مستكشف', en: 'Explorer' },
-  { from: 4, name: 'متدرّب', en: 'Apprentice' },
-  { from: 8, name: 'مبرمج', en: 'Programmer' },
-  { from: 13, name: 'مهندس', en: 'Engineer' },
-  { from: 19, name: 'Senior', en: 'Senior' },
-  { from: 25, name: 'Architect', en: 'Architect' },
+  { from: 1, ar: 'مستكشف', en: 'Explorer', get name() { return tr(this.en, this.ar); } },
+  { from: 4, ar: 'متدرّب', en: 'Apprentice', get name() { return tr(this.en, this.ar); } },
+  { from: 8, ar: 'مبرمج', en: 'Programmer', get name() { return tr(this.en, this.ar); } },
+  { from: 13, ar: 'مهندس', en: 'Engineer', get name() { return tr(this.en, this.ar); } },
+  { from: 19, ar: 'Senior', en: 'Senior', get name() { return tr(this.en, this.ar); } },
+  { from: 25, ar: 'Architect', en: 'Architect', get name() { return tr(this.en, this.ar); } },
 ];
 export const titleFor = level => [...TITLES].reverse().find(t => level >= t.from);
 
 export const UNLOCKS = [
-  { id: 'sound:soft', kind: 'sound', name: 'أجراس ناعمة', level: 1 },
-  { id: 'sound:wood', kind: 'sound', name: 'خشب', level: 5 },
-  { id: 'map:lanterns', kind: 'map', name: 'فوانيس على الطريق', level: 9 },
+  { id: 'sound:soft', kind: 'sound', get name() { return tr('Soft chimes', 'أجراس ناعمة'); }, level: 1 },
+  { id: 'sound:wood', kind: 'sound', get name() { return tr('Wood', 'خشب'); }, level: 5 },
+  { id: 'map:lanterns', kind: 'map', get name() { return tr('Lanterns on the path', 'فوانيس على الطريق'); }, level: 9 },
 ];
 
 /** Walk every plan day and retry, producing the XP ledger and raw counters. */
@@ -41,40 +42,40 @@ export function tally(plan, state) {
   for (const d of plan.days) {
     const s = state.days?.[d.day];
     if (!s) continue;
-    if (s.read?.done) add(XP.read, 'قراءة', d.day);
+    if (s.read?.done) add(XP.read, tr('Reading', 'قراءة'), d.day);
     const probs = Object.entries(s.problems || {}).filter(([, p]) => p.level);
     for (const [, p] of probs) { add(XP[p.level], p.level, d.day); c[p.level]++; c.solved++; }
     if (d.kind === 'study' && probs.length && probs.length === (d.problems || []).length && probs.every(([, p]) => p.level === 'solo')) c.hintFreeDays++;
     const grades = Object.values(s.recall || {}).filter(r => r.grade);
-    add(grades.length * XP.recall, 'مراجعة', d.day);
+    add(grades.length * XP.recall, tr('Recall', 'مراجعة'), d.day);
     if (grades.length && grades.length === (d.recall || []).length && grades.every(r => r.grade === 'yes')) c.allClearDays++;
-    if ((s.notesWords || 0) >= NOTES_MIN_WORDS) { add(XP.notes, 'نوتس', d.day); c.notesDays++; }
-    if (s.quiz?.total) { add(s.quiz.score * XP.quizPerPoint, 'كويز', d.day); if (s.quiz.score === s.quiz.total) c.quizPerfect++; }
-    if (s.items?.video) { add(XP.video, 'فيديو', d.day); c.videos++; }
+    if ((s.notesWords || 0) >= NOTES_MIN_WORDS) { add(XP.notes, tr('Notes', 'نوتس'), d.day); c.notesDays++; }
+    if (s.quiz?.total) { add(s.quiz.score * XP.quizPerPoint, tr('Quiz', 'كويز'), d.day); if (s.quiz.score === s.quiz.total) c.quizPerfect++; }
+    if (s.items?.video) { add(XP.video, tr('Video', 'فيديو'), d.day); c.videos++; }
     if ((s.minutes || 0) >= 180) c.focus3h++;
-    if (dayDone(d, s, blocks)) { add(XP.day, 'يوم كامل', d.day); c.daysDone++; }
+    if (dayDone(d, s, blocks)) { add(XP.day, tr('Full day', 'يوم كامل'), d.day); c.daysDone++; }
   }
   for (const r of Object.values(state.retry || {})) {
     const n = (r.attempts || []).filter(a => a.level === 'solo').length;
     c.retrySolo += n;
-    add(n * XP.retrySolo, 'إعادة', null);
+    add(n * XP.retrySolo, tr('Retry', 'إعادة'), null);
   }
   // Practice layer: problems logged outside the plan, mock interviews, behavioral prep.
   for (const e of logEntries(state)) {
     const r = RESULTS[e.result];
     if (!r) continue;
-    if (r.solved) { add(XP[e.result], e.result, null); c[e.result]++; c.solved++; } else add(XP.logFail, 'حاولت', null);
+    if (r.solved) { add(XP[e.result], e.result, null); c[e.result]++; c.solved++; } else add(XP.logFail, tr('Attempted', 'حاولت'), null);
     const n = (e.attempts || []).filter(a => a.level === 'solo').length;
-    c.retrySolo += n; add(n * XP.retrySolo, 'إعادة', null);
+    c.retrySolo += n; add(n * XP.retrySolo, tr('Retry', 'إعادة'), null);
   }
-  add(mockEntries(state).length * XP.mock, 'مقابلة تجريبية', null);
-  add(Object.values(state.practice?.stories || {}).filter(x => x?.done).length * XP.story, 'قصة STAR', null);
-  add(Object.values(state.practice?.prep || {}).filter(x => x?.done).length * XP.prep, 'تجهيز', null);
+  add(mockEntries(state).length * XP.mock, tr('Mock interview', 'مقابلة تجريبية'), null);
+  add(Object.values(state.practice?.stories || {}).filter(x => x?.done).length * XP.story, tr('STAR story', 'قصة STAR'), null);
+  add(Object.values(state.practice?.prep || {}).filter(x => x?.done).length * XP.prep, tr('Prep', 'تجهيز'), null);
   const unique = problemSummary(state);
   c.solved = unique.filter(p => p.solved).length;
   c.solo = unique.filter(p => p.independent).length;
   const phaseDone = c.daysDone === plan.days.length && plan.days.length > 0;
-  if (phaseDone) add(XP.phase, 'مرحلة كاملة', null);
+  if (phaseDone) add(XP.phase, tr('Full phase', 'مرحلة كاملة'), null);
   return { ledger, counters: c, phaseDone, xp: ledger.reduce((a, e) => a + e.xp, 0) };
 }
 
@@ -127,35 +128,34 @@ export function streakFor(state, now = todayIso()) {
 }
 
 export const BADGES = [
-  { id: 'first-step', icon: '👣', name: 'أول خطوة', desc: 'خلّصت أول يوم', test: g => g.c.daysDone >= 1 },
-  { id: 'week-one', icon: '🗓️', name: 'أسبوع كامل', desc: 'خلّصت أول 6 أيام', test: g => g.c.daysDone >= 6 },
-  { id: 'streak-7', icon: '🔥', name: 'نار هادية', desc: '7 أيام ورا بعض', test: g => g.s.longest >= 7 },
-  { id: 'streak-30', icon: '🌋', name: 'نار ما بتطفاش', desc: '30 يوم ورا بعض', test: g => g.s.longest >= 30 },
-  { id: 'clean-week', icon: '🧊', name: 'من غير إنقاذ', desc: 'أسبوع كامل من غير ما تصرف ❄️', test: g => g.s.cleanWeeks >= 1 },
-  { id: 'solved-10', icon: '🧩', name: 'عشرة', desc: '10 مسائل اتحلت', test: g => g.c.solved >= 10 },
-  { id: 'solved-50', icon: '🏔️', name: 'خمسين', desc: '50 مسألة اتحلت', test: g => g.c.solved >= 50 },
-  { id: 'solved-100', icon: '💯', name: 'المية', desc: '100 مسألة اتحلت', test: g => g.c.solved >= 100 },
-  { id: 'solo-10', icon: '💪', name: 'لوحدي', desc: '10 مسائل من غير hint', test: g => g.c.solo >= 10 },
-  { id: 'solo-50', icon: '🦾', name: 'دماغ مستقلة', desc: '50 مسألة من غير hint', test: g => g.c.solo >= 50 },
-  { id: 'hint-free', icon: '🎯', name: 'يوم نضيف', desc: 'كل مسائل يوم لوحدك', test: g => g.c.hintFreeDays >= 1 },
-  { id: 'retry-10', icon: '🔁', name: 'بيرجع أقوى', desc: '10 إعادات اتحلت لوحدك', test: g => g.c.retrySolo >= 10 },
-  { id: 'first-pointer', icon: '👉', name: 'أول pointer', desc: 'خلّصت يوم الـ pointers الأول', test: g => g.done(23) },
-  { id: 'linked-list', icon: '🔗', name: 'Linked List من الصفر', desc: 'Reverse Linked List لوحدك', test: g => g.level('lc:reverse-linked-list') === 'solo' },
-  { id: 'clear-mind', icon: '🧠', name: 'دماغ صافية', desc: 'كل أسئلة مراجعة يوم «فاهم»', test: g => g.c.allClearDays >= 1 },
-  { id: 'quiz-100', icon: '🏅', name: 'كويز كامل', desc: 'جبت الدرجة النهائية في كويز', test: g => g.c.quizPerfect >= 1 },
-  { id: 'notes-10', icon: '📓', name: 'كشكول', desc: '10 أيام نوتس محترمة', test: g => g.c.notesDays >= 10 },
-  { id: 'deep-focus', icon: '⏳', name: 'تركيز عميق', desc: '3 ساعات متسجلة في يوم', test: g => g.c.focus3h >= 1 },
-  { id: 'first-video', icon: '🎥', name: 'على الهوا', desc: 'سجّلت أول فيديو', test: g => g.c.videos >= 1 },
-  { id: 'builder', icon: '🛠️', name: 'بنّاء', desc: 'خلّصت يوم المشروع', test: g => g.done(46) },
-  { id: 'phase-cpp', icon: '🏁', name: 'قرية C++', desc: 'خلّصت مرحلة C++ كلها', test: g => g.phaseDone },
+  { id: 'first-step', icon: '👣', get name() { return tr('First step', 'أول خطوة'); }, get desc() { return tr('Completed your first day', 'خلّصت أول يوم'); }, test: g => g.c.daysDone >= 1 },
+  { id: 'week-one', icon: '🗓️', get name() { return tr('Full week', 'أسبوع كامل'); }, get desc() { return tr('Completed the first 6 days', 'خلّصت أول 6 أيام'); }, test: g => g.c.daysDone >= 6 },
+  { id: 'streak-7', icon: '🔥', get name() { return tr('Steady flame', 'نار هادية'); }, get desc() { return tr('7 days in a row', '7 أيام ورا بعض'); }, test: g => g.s.longest >= 7 },
+  { id: 'streak-30', icon: '🌋', get name() { return tr('Unstoppable fire', 'نار ما بتطفاش'); }, get desc() { return tr('30 days in a row', '30 يوم ورا بعض'); }, test: g => g.s.longest >= 30 },
+  { id: 'clean-week', icon: '🧊', get name() { return tr('No saves needed', 'من غير إنقاذ'); }, get desc() { return tr('A full week without spending ❄️', 'أسبوع كامل من غير ما تصرف ❄️'); }, test: g => g.s.cleanWeeks >= 1 },
+  { id: 'solved-10', icon: '🧩', get name() { return tr('Ten', 'عشرة'); }, get desc() { return tr('10 problems solved', '10 مسائل اتحلت'); }, test: g => g.c.solved >= 10 },
+  { id: 'solved-50', icon: '🏔️', get name() { return tr('Fifty', 'خمسين'); }, get desc() { return tr('50 problems solved', '50 مسألة اتحلت'); }, test: g => g.c.solved >= 50 },
+  { id: 'solved-100', icon: '💯', get name() { return tr('Hundred', 'المية'); }, get desc() { return tr('100 problems solved', '100 مسألة اتحلت'); }, test: g => g.c.solved >= 100 },
+  { id: 'solo-10', icon: '💪', get name() { return tr('Solo', 'لوحدي'); }, get desc() { return tr('10 problems without hints', '10 مسائل من غير hint'); }, test: g => g.c.solo >= 10 },
+  { id: 'solo-50', icon: '🦾', get name() { return tr('Independent mind', 'دماغ مستقلة'); }, get desc() { return tr('50 problems without hints', '50 مسألة من غير hint'); }, test: g => g.c.solo >= 50 },
+  { id: 'hint-free', icon: '🎯', get name() { return tr('Clean day', 'يوم نضيف'); }, get desc() { return tr('Every problem in a day solved solo', 'كل مسائل يوم لوحدك'); }, test: g => g.c.hintFreeDays >= 1 },
+  { id: 'retry-10', icon: '🔁', get name() { return tr('Stronger comeback', 'بيرجع أقوى'); }, get desc() { return tr('10 retries solved solo', '10 إعادات اتحلت لوحدك'); }, test: g => g.c.retrySolo >= 10 },
+  { id: 'first-pointer', icon: '👉', get name() { return tr('First pointer', 'أول pointer'); }, get desc() { return tr('Finished the first pointers day', 'خلّصت يوم الـ pointers الأول'); }, test: g => g.done(23) },
+  { id: 'linked-list', icon: '🔗', get name() { return tr('Linked List from scratch', 'Linked List من الصفر'); }, get desc() { return tr('Reverse Linked List solo', 'Reverse Linked List لوحدك'); }, test: g => g.level('lc:reverse-linked-list') === 'solo' },
+  { id: 'clear-mind', icon: '🧠', get name() { return tr('Clear mind', 'دماغ صافية'); }, get desc() { return tr('Every recall question in a day marked "Clear"', 'كل أسئلة مراجعة يوم «فاهم»'); }, test: g => g.c.allClearDays >= 1 },
+  { id: 'quiz-100', icon: '🏅', get name() { return tr('Perfect quiz', 'كويز كامل'); }, get desc() { return tr('Got a full score on a quiz', 'جبت الدرجة النهائية في كويز'); }, test: g => g.c.quizPerfect >= 1 },
+  { id: 'notes-10', icon: '📓', get name() { return tr('Notebook', 'كشكول'); }, get desc() { return tr('10 days with solid notes', '10 أيام نوتس محترمة'); }, test: g => g.c.notesDays >= 10 },
+  { id: 'deep-focus', icon: '⏳', get name() { return tr('Deep focus', 'تركيز عميق'); }, get desc() { return tr('3 hours logged in one day', '3 ساعات متسجلة في يوم'); }, test: g => g.c.focus3h >= 1 },
+  { id: 'builder', icon: '🛠️', get name() { return tr('Builder', 'بنّاء'); }, get desc() { return tr('Finished the project day', 'خلّصت يوم المشروع'); }, test: g => g.done(46) },
+  { id: 'phase-cpp', icon: '🏁', get name() { return tr('C++ Village', 'قرية C++'); }, get desc() { return tr('Completed the entire C++ phase', 'خلّصت مرحلة C++ كلها'); }, test: g => g.phaseDone },
 ];
 
 export const REWARD_RULES = {
-  level: { label: 'توصل لمستوى', unit: '' },
-  solved: { label: 'تحل', unit: 'مسألة' },
-  streak: { label: 'Streak', unit: 'يوم' },
-  days: { label: 'تخلّص', unit: 'يوم' },
-  phase: { label: 'تخلّص المرحلة', unit: '' },
+  level: { get label() { return tr('Reach level', 'توصل لمستوى'); }, unit: '' },
+  solved: { get label() { return tr('Solve', 'تحل'); }, get unit() { return tr('problems', 'مسألة'); } },
+  streak: { label: 'Streak', get unit() { return tr('days', 'يوم'); } },
+  days: { get label() { return tr('Finish', 'تخلّص'); }, get unit() { return tr('days', 'يوم'); } },
+  phase: { get label() { return tr('Finish the phase', 'تخلّص المرحلة'); }, unit: '' },
 };
 
 export function computeGame(plan, state, now = todayIso()) {

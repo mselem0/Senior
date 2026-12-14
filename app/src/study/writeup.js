@@ -1,6 +1,7 @@
-// "اكتب الحل": append a solution write-up template to the day's note (same storage Notes uses:
+// Solution write-up: append a solution write-up template to the day's note (same storage Notes uses:
 // GET/PUT /api/notes/<vol>/<day> with a localStorage fallback that the editor picks up on open).
 import { dayTemplate } from '../editor/template.js';
+import { tr } from '../lib/i18n.js';
 
 export const noteKey = (vol, day) => `rehlti-note-${vol}-${day}`;
 export const noteUrl = (vol, day) => `/api/notes/${vol}/${day}`;
@@ -8,11 +9,13 @@ export const noteUrl = (vol, day) => `/api/notes/${vol}/${day}`;
 /** Markdown block. `p` = {title, url, pattern}; every section is left for the user to fill in. */
 export function writeupBlock({ title, url, pattern }) {
   return [
-    `## حل: ${title}`, '',
-    url ? `- المسألة: [${title}](${url})` : `- المسألة: ${title}`,
-    `- النمط: ${pattern || '—'}`, '',
-    '### الفكرة', '', '', '### التعقيد', '', '- Time: ', '- Space: ', '', '### حالات حدّية', '', '- ', '',
-    '### كنت هعمل إيه مختلف', '', '- ', '',
+    tr(`## Solution: ${title}`, `## حل: ${title}`), '',
+    url ? tr(`- Problem: [${title}](${url})`, `- المسألة: [${title}](${url})`) : tr(`- Problem: ${title}`, `- المسألة: ${title}`),
+    tr(`- Pattern: ${pattern || '—'}`, `- النمط: ${pattern || '—'}`), '',
+    tr('### Approach', '### الفكرة'), '', '',
+    tr('### Complexity', '### التعقيد'), '', '- Time: ', '- Space: ', '',
+    tr('### Edge Cases', '### حالات حدّية'), '', '- ', '',
+    tr('### What I would do differently', '### كنت هعمل إيه مختلف'), '', '- ', '',
   ].join('\n');
 }
 

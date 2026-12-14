@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkDesign } from './rules.js';
 import { createSim } from './model.js';
+import { setLangCache } from '../../lib/i18n.js';
 
 const N = (id, type, params = {}) => ({ id, type, label: id, x: 0, y: 0, params });
 const kinds = (g, ...a) => checkDesign(g, ...a).map(x => `${x.kind}:${x.nodeId}`);
@@ -10,6 +11,15 @@ describe('checkDesign', () => {
     const g = { nodes: [N('c', 'client'), N('a', 'app'), N('b', 'app')], edges: [] };
     expect(checkDesign(g).some(x => x.kind === 'missing' && x.nodeId === null && /LB/.test(x.ar))).toBe(true);
     expect(checkDesign({ ...g, nodes: [...g.nodes, N('lb', 'lb')] }).some(x => /LB/.test(x.ar))).toBe(false);
+  });
+  it('localizes messages in English default and Arabic mode', () => {
+    const g = { nodes: [N('c', 'client'), N('a', 'app'), N('b', 'app')], edges: [] };
+    expect(checkDesign(g)[0].ar).toMatch(/load balancer/i);
+    expect(checkDesign(g)[0].ar).not.toMatch(/[؀-ۿ]/);
+    try {
+      setLangCache('ar');
+      expect(checkDesign(g)[0].ar).toMatch(/[؀-ۿ]/);
+    } finally { setLangCache('en'); }
   });
   it('flags a single db as SPOF until a replica exists', () => {
     const g = { nodes: [N('db', 'db')], edges: [] };

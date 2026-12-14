@@ -3,12 +3,13 @@ import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { bidiSegments } from '../lib/bidi.js';
+import { dir, isAr, tr } from '../lib/i18n.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 
-/** Bidi-safe text: Latin/code runs inside Arabic text are isolated LTR. Never wrap mixed text in a bare <bdi>
-    (it auto-detects direction from the first strong char, so "C++: تثبيت" would go LTR). */
+/** Bidi-safe text: Latin/code runs inside Arabic text are isolated LTR. In LTR mode, text renders natively. */
 export function Bx({ t }) {
+  if (!isAr()) return <>{t}</>;
   return <>{bidiSegments(t).map((x, i) => x.ltr ? <bdi key={i} dir="ltr">{x.text}</bdi> : x.text)}</>;
 }
 /** Strings (and numbers) get bidi isolation; elements pass through untouched. */
@@ -42,11 +43,12 @@ export function useScrollCompact(threshold = 60) {
   }, [threshold]);
   return [on, set];
 }
-export function Avatar({ onClick, label = 'حسابك' }) {
-  return <button class="avatar" onClick={onClick} aria-label={label}><Icon name="user" size={20} /></button>;
+export function Avatar({ onClick, label }) {
+  return <button class="avatar" onClick={onClick} aria-label={label || tr('Account', 'حسابك')}><Icon name="user" size={20} /></button>;
 }
-export function BackButton({ label = 'رجوع', onClick }) {
-  return <button class="nav-back" onClick={onClick} aria-label={label}><Icon name="back" size={20} /><span>{bx(label)}</span></button>;
+export function BackButton({ label, onClick }) {
+  const lbl = label || tr('Back', 'رجوع');
+  return <button class="nav-back" onClick={onClick} aria-label={lbl}><Icon name="back" size={20} /><span>{bx(lbl)}</span></button>;
 }
 /** Push-stack page: remounts on `k` and slides in from the push side (RTL: from the left) or the pop side. `depth` orders the stack. */
 export function RouteView({ k, depth = 0, children }) {
@@ -79,16 +81,21 @@ export function Page({ title, leading, trailing, onAvatar, large = true, wide, c
 }
 
 /* ---- TabBar / Sidebar ---- */
+const tabName = t => tr(t.en || t.label, t.label);
 export function TabBar({ tabs, current, onSelect }) {
   const [compact, setCompact] = useScrollCompact(60);
-  return <nav class={cx('tabbar', compact && 'is-compact')} aria-label="الشاشات" onFocusIn={() => setCompact(false)}>{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={24} /><span>{t.label}</span></button>)}</nav>;
+  return <nav class={cx('tabbar', compact && 'is-compact')} aria-label={tr('Navigation', 'الشاشات')} onFocusIn={() => setCompact(false)}>{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={24} /><span>{tabName(t)}</span></button>)}</nav>;
 }
-export function Sidebar({ tabs, current, onSelect, onAccount, status, timer }) {
+export function Sidebar({ tabs, current, onSelect, onAccount, lang = 'en', onToggleLang, status, timer }) {
   return <aside class="sidebar">
-    <div class="sidebar-brand"><span class="seal-mark" aria-hidden="true">ر</span><b>رحلتي</b></div>
-    <nav aria-label="الشاشات">{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={22} /><span>{t.label}</span></button>)}</nav>
+    <div class="sidebar-brand"><span class="seal-mark" aria-hidden="true">{tr('R', 'ر')}</span><b>{tr('Rehlti', 'رحلتي')}</b></div>
+    <nav aria-label={tr('Navigation', 'الشاشات')}>{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={22} /><span>{tabName(t)}</span></button>)}</nav>
     {timer && <div class="sidebar-timer">{timer}</div>}
-    <div class="sidebar-foot"><button onClick={onAccount}><Icon name="user" size={22} /><span>حسابك</span></button>{status && <small role="status">{status}</small>}</div>
+    <div class="sidebar-foot">
+      {onToggleLang && <button onClick={onToggleLang} aria-label={tr('Switch language to Arabic', 'تبديل اللغة إلى الإنجليزية')}><Icon name="translate" size={20} /><span>{lang === 'ar' ? 'English' : 'العربية'}</span></button>}
+      <button onClick={onAccount}><Icon name="user" size={22} /><span>{tr('Account', 'حسابك')}</span></button>
+      {status && <small role="status">{status}</small>}
+    </div>
   </aside>;
 }
 
@@ -97,7 +104,7 @@ export function Sidebar({ tabs, current, onSelect, onAccount, status, timer }) {
    `Parts` isolates each piece in its own <bdi> and joins them with a visible dot. Falsy pieces are dropped. */
 export function Parts({ children }) {
   const items = (Array.isArray(children) ? children : [children]).flat().filter(x => x !== false && x != null && x !== '');
-  return <>{items.map((x, i) => <span key={i}>{i > 0 && <span class="dot" aria-hidden="true" />}<bdi dir="rtl">{bx(x)}</bdi></span>)}</>;
+  return <>{items.map((x, i) => <span key={i}>{i > 0 && <span class="dot" aria-hidden="true" />}<bdi dir={dir()}>{bx(x)}</bdi></span>)}</>;
 }
 /** A "done / total" counter: always left-to-right, like "3/6". */
 export const Frac = ({ a, b }) => <bdi dir="ltr" class="frac">{a}/{b}</bdi>;
@@ -137,8 +144,10 @@ export function EmptyState({ icon = 'spark', title, text, action }) {
 export function SegmentedControl({ items, value, onChange, label }) {
   return <div class="segmented" role="group" aria-label={label}>{items.map(i => <button key={i.id} aria-pressed={value === i.id} class={value === i.id ? 'on' : ''} onClick={() => onChange(i.id)}>{i.label}</button>)}</div>;
 }
-export function SearchField({ value, onInput, placeholder = 'بحث', label = 'بحث', ...rest }) {
-  return <label class="searchfield"><Icon name="search" size={18} /><input type="search" aria-label={label} value={value} placeholder={placeholder} onInput={e => onInput(e.currentTarget.value)} {...rest} />{value && <button type="button" class="clear" aria-label="مسح" onClick={() => onInput('')}><Icon name="close" size={14} /></button>}</label>;
+export function SearchField({ value, onInput, placeholder, label, ...rest }) {
+  const ph = placeholder ?? tr('Search', 'بحث');
+  const lbl = label ?? tr('Search', 'بحث');
+  return <label class="searchfield"><Icon name="search" size={18} /><input type="search" aria-label={lbl} value={value} placeholder={ph} onInput={e => onInput(e.currentTarget.value)} {...rest} />{value && <button type="button" class="clear" aria-label={tr('Clear', 'مسح')} onClick={() => onInput('')}><Icon name="close" size={14} /></button>}</label>;
 }
 
 /* ---- ProgressRing ---- */
@@ -212,7 +221,7 @@ export function Sheet({ open, onClose, title, detents = ['full'], initial, varia
     <div class="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} style={style}>
       <div class="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <span class="sheet-grab" aria-hidden="true" />
-        <div class="sheet-bar"><h2>{bx(title)}</h2><button class="sheet-close" onClick={onClose} aria-label="إغلاق" onPointerDown={e => e.stopPropagation()}><Icon name="close" size={16} /></button></div>
+        <div class="sheet-bar"><h2>{bx(title)}</h2><button class="sheet-close" onClick={onClose} aria-label={tr('Close', 'إغلاق')} onPointerDown={e => e.stopPropagation()}><Icon name="close" size={16} /></button></div>
       </div>
       <div class="sheet-body">{children}</div>
     </div>

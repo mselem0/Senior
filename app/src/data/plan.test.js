@@ -9,15 +9,16 @@ const state = { settings: { start: '2026-11-29', weekdays: [0,1,2,3,4] }, days: 
 describe('v2 plan integration', () => {
   it('preserves legacy identities and PDF anchors while adding stable unique sessions', () => {
     expect(plan.curriculum.stages).toHaveLength(9);
+    const all = [...plan.days, ...plan.optionalDays];
     for (const day of archive.days) {
-      const projected = plan.days.find(d => d.day === day.day);
+      const projected = all.find(d => d.day === day.day);
       expect(projected.readPages).toEqual(day.readPages);
       expect(projected.read).toEqual(day.read);
     }
-    const ids = [...plan.days, ...plan.optionalDays].map(d => d.day);
+    const ids = all.map(d => d.day);
     expect(new Set(ids).size).toBe(ids.length);
     expect(buildPlan(archive).days.map(d => d.day)).toEqual(plan.days.map(d => d.day));
-    expect(plan.days.findIndex(d => d.id === 'cpp.stl')).toBeLessThan(plan.days.findIndex(d => d.day === 5));
+    expect(plan.days.findIndex(d => d.id === 'cpp.stl')).toBeLessThan(plan.days.findIndex(d => d.day === 23));
   });
   it('does not mutate input or state when projecting future dates', () => {
     const before = JSON.stringify(state), original = JSON.stringify(archive);

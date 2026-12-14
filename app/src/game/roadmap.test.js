@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { roadmap, timeline, laforeChapter, weekStart } from './roadmap.js';
+import { setLangCache } from '../lib/i18n.js';
 
 const st = (extra = {}) => ({ version: 6, settings: { start: '2026-11-15' }, days: {}, activity: {}, retry: {}, ...extra });
 const study = (day, from, week = 1, book = 'lafore') => ({ day, week, kind: 'study', title: 'T' + day, read: [{ book, from, to: from + 5 }], problems: [['lc', 'a' + day, 'A' + day, '']], recall: ['q'] });
@@ -21,10 +22,15 @@ describe('roadmap', () => {
     expect(r.phases[0].status).toBe('active'); expect(r.phases[0].children[0].status).toBe('active');
     expect(r.currentPhase).toBe(1);
   });
-  it('groups days into units by chapter, review week, practice, project, modern', () => {
+  it('groups days into units by chapter, review week, practice, project, modern (EN default + AR)', () => {
     const u = roadmap(plan, phases, st(), NOW).phases[0].children;
-    expect(u.map(x => x.title)).toEqual(['Lafore ف2', 'Lafore ف3', 'مراجعة الأسبوع 1', 'يوم مسائل', 'Modern C++', 'المشروع']);
+    expect(u.map(x => x.title)).toEqual(['Lafore Ch.2', 'Lafore Ch.3', 'Week 1 Review', 'Problem Day', 'Modern C++', 'Project']);
     expect(u[0].children.map(d => d.day)).toEqual([1, 2]);
+    try {
+      setLangCache('ar');
+      const ar = roadmap(plan, phases, st(), NOW).phases[0].children;
+      expect(ar.map(x => x.title)).toEqual(['Lafore ف2', 'Lafore ف3', 'مراجعة الأسبوع 1', 'يوم مسائل', 'Modern C++', 'المشروع']);
+    } finally { setLangCache('en'); }
   });
   it('partial progress gives status, percent, minutes, problems', () => {
     const r = roadmap(plan, phases, st({ days: { 1: full(1, '2026-11-16'), 2: { problems: { 'lc:a2': { level: 'hint', at: '2026-11-17' } }, minutes: 5 } } }), NOW);
@@ -40,7 +46,11 @@ describe('roadmap', () => {
     const ch2 = r.phases[0].children[0];
     expect(ch2.status).toBe('done'); expect(ch2.percent).toBe(100); expect(ch2.doneAt).toBe('2026-11-17');
     const p2 = r.phases[1];
-    expect(p2.status).toBe('todo'); expect(p2.estDays).toBe(12); expect(p2.children).toHaveLength(2); expect(p2.children[0].note).toMatch(/هيتفصّل/);
+    expect(p2.status).toBe('todo'); expect(p2.estDays).toBe(12); expect(p2.children).toHaveLength(2); expect(p2.children[0].note).toMatch(/Details will be added/);
+    try {
+      setLangCache('ar');
+      expect(roadmap(plan, phases, st(), NOW).phases[1].children[0].note).toMatch(/هيتفصّل/);
+    } finally { setLangCache('en'); }
   });
 });
 

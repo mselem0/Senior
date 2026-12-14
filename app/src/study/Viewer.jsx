@@ -8,10 +8,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { AR, Icon, toast } from '../lib/ui.jsx';
+import { tr, dir } from '../lib/i18n.js';
 import { ui, setUi, useStore, touch, update } from '../sync/store.js';
 import {
   COLORS, SIZES, STAMPS, pageKey, roundPt, simplifyPoints,
-  snapLine, detectHoldShape, hitStroke, drawAllStrokes, extractWordAt,
+  snapLine, detectHoldShape, hitStroke, drawAllStrokes, extractWordAt, cleanPdfSelectionText,
 } from './annotations.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -31,38 +32,40 @@ const getDoc = url => {
 };
 const fileUrl = path => '/' + path.split('/').map(encodeURIComponent).join('/');
 
-const MODES = [
-  ['single', 'صفحة', 'singlePage'],
-  ['scroll', 'تحت بعض', 'scrollPages'],
-  ['spread', 'صفحتين', 'spreadPages'],
+const getModes = () => [
+  ['single', tr('Page', 'صفحة'), 'singlePage'],
+  ['scroll', tr('Scroll', 'تحت بعض'), 'scrollPages'],
+  ['spread', tr('2-up', 'صفحتين'), 'spreadPages'],
 ];
 
-const TOOLS = [
-  ['pan', 'تصفح', 'hand', '1'],
-  ['highlight', 'هايلايت', 'highlight', '2'],
-  ['pen', 'قلم', 'pen', '3'],
-  ['underline', 'تسطير', 'underline', '4'],
-  ['rect', 'مستطيل', 'rect', '5'],
-  ['arrow', 'سهم', 'arrow', '6'],
-  ['textbox', 'نص', 'text', 'T'],
-  ['stamp', 'ختم', 'stamp', '7'],
-  ['note', 'ملصق', 'pin', '8'],
-  ['laser', 'ليزر', 'laser', '9'],
-  ['eraser', 'ممحاة', 'eraser', '0'],
+const getTools = () => [
+  ['pan', tr('Browse', 'تصفح'), 'hand', '1'],
+  ['highlight', tr('Highlight', 'هايلايت'), 'highlight', '2'],
+  ['pen', tr('Pen', 'قلم'), 'pen', '3'],
+  ['underline', tr('Underline', 'تسطير'), 'underline', '4'],
+  ['rect', tr('Rectangle', 'مستطيل'), 'rect', '5'],
+  ['arrow', tr('Arrow', 'سهم'), 'arrow', '6'],
+  ['textbox', tr('Text', 'نص'), 'text', 'T'],
+  ['stamp', tr('Stamp', 'ختم'), 'stamp', '7'],
+  ['note', tr('Note', 'ملصق'), 'pin', '8'],
+  ['laser', tr('Laser', 'ليزر'), 'laser', '9'],
+  ['eraser', tr('Eraser', 'ممحاة'), 'eraser', '0'],
 ];
 
 const CORE_TOOLS = new Set(['pan', 'highlight', 'note']);
 const INK_TOOLS = new Set(['highlight', 'pen', 'underline', 'rect', 'arrow']);
 
-const FILTERS = {
-  none: { label: 'عادي', title: 'إضاءة الصفحة العادية' },
-  warm: { label: 'دافي', title: 'ورق دافي لراحة العين' },
-  night: { label: 'ليلي', title: 'عكس هادي للمذاكرة بالليل' },
-};
+const getFilters = () => ({
+  none: { label: tr('Normal', 'عادي'), title: tr('Normal page lighting', 'إضاءة الصفحة العادية') },
+  warm: { label: tr('Warm', 'دافي'), title: tr('Warm paper for eye comfort', 'ورق دافي لراحة العين') },
+  night: { label: tr('Night', 'ليلي'), title: tr('Gentle invert for night study', 'عكس هادي للمذاكرة بالليل') },
+});
 
 
-// «⋯ عرض»: view-mode, filter, ruler, stylus, crop and fullscreen live here (same handlers as before).
-function ViewMenu({ children, label = 'عرض', title = 'خيارات العرض' }) {
+// View menu: view-mode, filter, ruler, stylus, crop and fullscreen live here.
+function ViewMenu({ children, label, title }) {
+  const lbl = label ?? tr('View', 'عرض');
+  const ttl = title ?? tr('View options', 'خيارات العرض');
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 8 });
   const btn = useRef(null), box = useRef(null);
@@ -84,10 +87,10 @@ function ViewMenu({ children, label = 'عرض', title = 'خيارات العرض
   };
   return (
     <span class="vm-wrap">
-      <button ref={btn} class={'btn sm ghost' + (open ? ' on' : '')} onClick={toggle} aria-haspopup="true" aria-expanded={open} title={title}>
-        <Icon name="more" size={16} /><span class="v-lbl">{label}</span>
+      <button ref={btn} class={'btn sm ghost' + (open ? ' on' : '')} onClick={toggle} aria-haspopup="true" aria-expanded={open} title={ttl}>
+        <Icon name="more" size={16} /><span class="v-lbl">{lbl}</span>
       </button>
-      {open && <div ref={box} class="vm-menu card" role="group" aria-label={title} style={{ top: pos.top != null ? pos.top + 'px' : 'auto', bottom: pos.bottom != null ? pos.bottom + 'px' : 'auto', left: pos.left + 'px' }}>{children}</div>}
+      {open && <div ref={box} class="vm-menu card" role="group" aria-label={ttl} style={{ top: pos.top != null ? pos.top + 'px' : 'auto', bottom: pos.bottom != null ? pos.bottom + 'px' : 'auto', left: pos.left + 'px' }}>{children}</div>}
     </span>
   );
 }
@@ -114,12 +117,12 @@ function AdvancedToolsMenu({ tool, onSelect }) {
   };
   return (
     <span class="vm-wrap v-tools-overflow">
-      <button ref={btn} type="button" class={'btn sm ghost' + (open ? ' on' : '')} onClick={toggle} aria-haspopup="true" aria-expanded={open} title="أدوات الرسم والإضافة">
-        <Icon name="more" size={16} /><span>المزيد</span>
+      <button ref={btn} type="button" class={'btn sm ghost' + (open ? ' on' : '')} onClick={toggle} aria-haspopup="true" aria-expanded={open} title={tr('Drawing & annotation tools', 'أدوات الرسم والإضافة')}>
+        <Icon name="more" size={16} /><span>{tr('More', 'المزيد')}</span>
       </button>
-      {open && <div ref={box} class="vm-menu card v-advanced-menu" role="group" aria-label="أدوات الرسم والإضافة" style={{ top: pos.top != null ? pos.top + 'px' : 'auto', bottom: pos.bottom != null ? pos.bottom + 'px' : 'auto', left: pos.left + 'px' }}>
-        <div class="vm-label">أدوات الرسم والإضافة</div>
-        {TOOLS.filter(([id]) => !CORE_TOOLS.has(id)).map(([id, label, icon, keyHint]) => (
+      {open && <div ref={box} class="vm-menu card v-advanced-menu" role="group" aria-label={tr('Drawing & annotation tools', 'أدوات الرسم والإضافة')} style={{ top: pos.top != null ? pos.top + 'px' : 'auto', bottom: pos.bottom != null ? pos.bottom + 'px' : 'auto', left: pos.left + 'px' }}>
+        <div class="vm-label">{tr('Drawing & annotation tools', 'أدوات الرسم والإضافة')}</div>
+        {getTools().filter(([id]) => !CORE_TOOLS.has(id)).map(([id, label, icon, keyHint]) => (
           <button key={id} type="button" class={'btn sm vm-item ' + (tool === id ? 'filter-on' : 'ghost')} onClick={() => { onSelect(id); setOpen(false); btn.current?.focus(); }} aria-pressed={tool === id} title={`${label} (${keyHint})`}>
             <Icon name={icon} size={15} /><span class="vm-t">{label}</span><span class="spacer" /><kbd>{keyHint}</kbd>
           </button>
@@ -253,10 +256,15 @@ function rangeToNormBoxes(startCaret, endCaret, wrapRect) {
 
 function TextBoxItem({ tb, dispW, tool, wrapRef, isNew, onUpdate, onDelete }) {
   const taRef = useRef(null);
+  const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [editing, setEditing] = useState(false);
 
+  const isGloss = tb.kind === 'gloss';
   const sizeK = SIZES[tb.size]?.k || 1.15;
-  const fontPx = Math.max(12, Math.round(dispW * 0.02 * sizeK));
+  const fontPx = isGloss
+    ? Math.max(9.5, Math.min(13.5, Math.round(dispW * 0.0145 * (tb.size === 'lg' ? 1.25 : tb.size === 'md' ? 1.12 : 1))))
+    : Math.max(12, Math.round(dispW * 0.02 * sizeK));
   const colorHex = COLORS[tb.color]?.pen || COLORS.ink.pen;
 
   const autoFit = () => {
@@ -266,19 +274,25 @@ function TextBoxItem({ tb, dispW, tool, wrapRef, isNew, onUpdate, onDelete }) {
     ta.style.height = ta.scrollHeight + 'px';
   };
 
-  useEffect(() => { autoFit(); }, [tb.text, fontPx, dispW]);
-  useEffect(() => { if (isNew) taRef.current?.focus(); }, [isNew]);
+  useEffect(() => { if (!isGloss) autoFit(); }, [tb.text, fontPx, dispW, isGloss]);
+  useEffect(() => { if (isNew && !isGloss) taRef.current?.focus(); }, [isNew, isGloss]);
+  useEffect(() => { if (editing) { inputRef.current?.focus(); inputRef.current?.select(); } }, [editing]);
 
-  const startDrag = e => {
+  const startDrag = (e, requireMove = false) => {
     e.stopPropagation();
-    e.preventDefault();
-    setDragging(true);
+    if (!requireMove) e.preventDefault();
     const startX = e.clientX, startY = e.clientY;
     const origX = tb.x, origY = tb.y;
     const rect = wrapRef.current.getBoundingClientRect();
+    let moved = !requireMove;
+    if (moved) setDragging(true);
+    const minX = isGloss ? 0.04 : 0.01, maxX = isGloss ? 0.96 : 0.88;
+    const minY = isGloss ? 0.015 : 0.01, maxY = isGloss ? 0.97 : 0.92;
     const move = ev => {
-      const nx = Math.max(0.01, Math.min(0.88, origX + (ev.clientX - startX) / Math.max(1, rect.width)));
-      const ny = Math.max(0.01, Math.min(0.92, origY + (ev.clientY - startY) / Math.max(1, rect.height)));
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+      if (!moved) { moved = true; setDragging(true); }
+      const nx = Math.max(minX, Math.min(maxX, origX + (ev.clientX - startX) / Math.max(1, rect.width)));
+      const ny = Math.max(minY, Math.min(maxY, origY + (ev.clientY - startY) / Math.max(1, rect.height)));
       onUpdate({ x: Math.round(nx * 10000) / 10000, y: Math.round(ny * 10000) / 10000 });
     };
     const up = () => {
@@ -295,10 +309,77 @@ function TextBoxItem({ tb, dispW, tool, wrapRef, isNew, onUpdate, onDelete }) {
     onUpdate({ size: order[(order.indexOf(tb.size || 'md') + 1) % order.length] });
   };
 
+  const toolbar = (
+    <div class={'v-tb-bar' + (isGloss ? ' v-gloss-bar' : '')} onPointerDown={e => e.stopPropagation()}>
+      {!isGloss && (
+        <button type="button" class="v-tb-drag" onPointerDown={e => startDrag(e, false)} title={tr('Drag to move the box anywhere', 'اسحب وحرك البوكس في أي مكان')}>
+          <Icon name="move" size={12} />
+          <span>{tr('Drag', 'اسحب')}</span>
+        </button>
+      )}
+      <div class="v-pin-cols">
+        {Object.values(COLORS).map(c => (
+          <button
+            key={c.id}
+            type="button"
+            class={'v-swatch sm' + ((tb.color || 'ink') === c.id ? ' on' : '')}
+            style={{ background: c.pen }}
+            onClick={() => onUpdate({ color: c.id })}
+            aria-label={c.label}
+          />
+        ))}
+      </div>
+      <button type="button" class="v-tb-btn" onClick={nextSize} title={tr('Change font size', 'غيّر حجم الخط')}>
+        {isGloss ? (tb.size || 'sm').toUpperCase() : (SIZES[tb.size || 'md']?.label || tr('Medium', 'متوسط'))}
+      </button>
+      <button type="button" class="v-tb-btn" onClick={() => onUpdate({ boxed: tb.boxed === false })} title={tr('Box background', 'خلفية البوكس')}>
+        {tb.boxed !== false ? tr('Clear', 'شفاف') : tr('Pill', 'خلفية')}
+      </button>
+      {isGloss && (
+        <button type="button" class="v-tb-btn" onClick={() => setEditing(true)} title={tr('Edit text', 'تعديل')}>✎</button>
+      )}
+      <button type="button" class="v-tb-btn del" onClick={onDelete} aria-label={tr('Delete text', 'امسح النص')}>×</button>
+    </div>
+  );
+
+  if (isGloss) {
+    return (
+      <div
+        class={'v-gloss' + (tb.boxed !== false ? ' boxed' : ' plain') + (dragging ? ' dragging' : '') + (editing ? ' editing' : '')}
+        dir={dir()}
+        style={{ left: `${tb.x * 100}%`, top: `${tb.y * 100}%`, '--gloss-col': colorHex }}
+        title={tb.word ? `${tb.word}: ${tb.text || ''} (${tr('Drag to move, double-click to edit', 'اسحب للتحريك، دبل كليك للتعديل')})` : tr('Drag to move, double-click to edit', 'اسحب للتحريك، دبل كليك للتعديل')}
+        onPointerDown={e => {
+          e.stopPropagation();
+          if (tool === 'eraser') { e.preventDefault(); onDelete(); return; }
+          if (!editing) startDrag(e, true);
+        }}
+        onClick={e => e.stopPropagation()}
+        onDblClick={e => { e.stopPropagation(); setEditing(true); }}
+      >
+        {toolbar}
+        {editing ? (
+          <input
+            ref={inputRef}
+            class="v-gloss-in"
+            dir="auto"
+            value={tb.text || ''}
+            style={{ fontSize: fontPx + 'px', color: colorHex, width: `${Math.max(5, (tb.text || '').length + 2)}ch` }}
+            onInput={e => onUpdate({ text: e.currentTarget.value })}
+            onBlur={() => setEditing(false)}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); setEditing(false); } }}
+          />
+        ) : (
+          <span class="v-gloss-txt" dir="auto" style={{ fontSize: fontPx + 'px', color: colorHex }}>{tb.text}</span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       class={'v-textbox' + (tb.boxed !== false ? ' boxed' : ' plain') + (dragging ? ' dragging' : '') + (!(tb.text || '').trim() ? ' empty' : '')}
-      dir="rtl"
+      dir={dir()}
       style={{ left: `${tb.x * 100}%`, top: `${tb.y * 100}%` }}
       onPointerDown={e => {
         e.stopPropagation();
@@ -307,36 +388,12 @@ function TextBoxItem({ tb, dispW, tool, wrapRef, isNew, onUpdate, onDelete }) {
       onClick={e => e.stopPropagation()}
       onDblClick={e => e.stopPropagation()}
     >
-      <div class="v-tb-bar">
-        <button type="button" class="v-tb-drag" onPointerDown={startDrag} title="اسحب وحرك البوكس في أي مكان">
-          <Icon name="move" size={12} />
-          <span>اسحب</span>
-        </button>
-        <div class="v-pin-cols">
-          {Object.values(COLORS).map(c => (
-            <button
-              key={c.id}
-              type="button"
-              class={'v-swatch sm' + ((tb.color || 'ink') === c.id ? ' on' : '')}
-              style={{ background: c.pen }}
-              onClick={() => onUpdate({ color: c.id })}
-              aria-label={c.label}
-            />
-          ))}
-        </div>
-        <button type="button" class="v-tb-btn" onClick={nextSize} title="غيّر حجم الخط">
-          {SIZES[tb.size || 'md']?.label || 'متوسط'}
-        </button>
-        <button type="button" class="v-tb-btn" onClick={() => onUpdate({ boxed: tb.boxed === false })} title="خلفية البوكس">
-          {tb.boxed !== false ? 'شفاف' : 'خلفية'}
-        </button>
-        <button type="button" class="v-tb-btn del" onClick={onDelete} aria-label="امسح النص">×</button>
-      </div>
+      {toolbar}
       <textarea
         ref={taRef}
         dir="auto"
         rows={1}
-        placeholder="اكتب هنا…"
+        placeholder={tr('Write here…', 'اكتب هنا…')}
         value={tb.text || ''}
         style={{ fontSize: fontPx + 'px', color: colorHex }}
         onInput={e => { onUpdate({ text: e.currentTarget.value }); autoFit(); }}
@@ -349,7 +406,7 @@ function PageSurface({
   doc, bookPage, pageIdx, total, active, mode, zoom, stageW, spreadCols,
   tool, lastInk, pencilOnly, quickTranslate, guide, color, size, straight, stampKind,
   ann, visible, pageRatio, onRatio, onActivate, onPenDetected,
-  onLookupText, onHoverWord, onHoverLeave, onSelectText, onClearLookup,
+  onLookupText, onSelectText, onClearLookup,
   onCrop, onCropDone, onCommitStroke, onEraseAt,
   onAddNote, onUpdateNote, onDeleteNote,
   onAddStamp, onDeleteStamp,
@@ -377,7 +434,6 @@ function PageSurface({
 
   const startPt = useRef(null);
   const startCaretRef = useRef(null);
-  const selAnchorRef = useRef(null);
   const downTimeRef = useRef(0);
   const downClientRef = useRef({ x: 0, y: 0 });
   const maxMovePxRef = useRef(0);
@@ -550,7 +606,9 @@ function PageSurface({
     if (!r || !r.width || !r.height) return { x, y, bottom, bookPage };
     const nx = Math.max(0.02, Math.min(0.82, Math.round(((x - r.left) / r.width) * 10000) / 10000));
     const ny = Math.max(0.01, Math.min(0.92, Math.round(((y - r.top) / r.height - 0.024) * 10000) / 10000));
-    return { x, y, bottom, bookPage, pagePt: [nx, ny] };
+    const wx = Math.max(0.04, Math.min(0.96, Math.round(((x - r.left) / r.width) * 10000) / 10000));
+    const wy = Math.max(0.015, Math.min(0.97, Math.round(((y - r.top) / r.height) * 10000) / 10000));
+    return { x, y, bottom, bookPage, pagePt: [nx, ny], wordPt: [wx, wy] };
   };
 
   const onPointerDown = e => {
@@ -585,17 +643,8 @@ function PageSurface({
 
     if (effTool === 'pan') {
       if (pType === 'touch') return;
-      const startCaret = findCaretAtPoint(textLayerRef.current, e.clientX, e.clientY, 24, 12);
-      e.preventDefault();
-      if (startCaret) {
-        selAnchorRef.current = startCaret;
-        window.getSelection()?.collapse(startCaret.node, startCaret.offset);
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
-      } else {
-        selAnchorRef.current = null;
-        window.getSelection()?.removeAllRanges();
-        onClearLookup?.();
-      }
+      // Let the browser handle native PDF TextLayer selection (drag, double-click, triple-click, Shift+Click).
+      if (!e.shiftKey) onClearLookup?.();
       return;
     }
 
@@ -683,7 +732,6 @@ function PageSurface({
     }
   };
 
-  const hoverRaf = useRef(0);
   const onPointerMove = e => {
     if (guide) setGuideY(relNorm(e)[1]);
     if (drawing.current || activeToolRef.current === 'pan') {
@@ -694,41 +742,12 @@ function PageSurface({
     }
 
     const effTool = activeToolRef.current;
-    if (effTool === 'pan' && selAnchorRef.current) {
-      const endCaret = findCaretAtPoint(textLayerRef.current, e.clientX, e.clientY, 160, 48);
-      if (endCaret) {
-        try {
-          window.getSelection()?.setBaseAndExtent(
-            selAnchorRef.current.node,
-            selAnchorRef.current.offset,
-            endCaret.node,
-            endCaret.offset
-          );
-        } catch { /* ignore */ }
-      }
-      return;
-    }
     if (effTool === 'crop' && startPt.current) {
       const p = relPx(e), s = startPt.current;
       putSel({ x: Math.min(s.x, p.x), y: Math.min(s.y, p.y), w: Math.abs(p.x - s.x), h: Math.abs(p.y - s.y) });
       return;
     }
-    if (!drawing.current) {
-      if (quickTranslate && (e.pointerType === 'mouse' || !e.pointerType) && (tool === 'pan' || INK_TOOLS.has(tool))) {
-        const cx = e.clientX, cy = e.clientY;
-        if (!hoverRaf.current) {
-          hoverRaf.current = requestAnimationFrame(() => {
-            hoverRaf.current = 0;
-            const selObj = window.getSelection();
-            if (selObj && !selObj.isCollapsed && selObj.toString().trim()) return;
-            const hit = findWordAtPoint(textLayerRef.current, cx, cy);
-            if (hit) onHoverWord?.({ word: hit.word, anchor: makeAnchor(hit.anchor.x, hit.anchor.y, hit.anchor.bottom) });
-            else onHoverWord?.(null);
-          });
-        }
-      }
-      return;
-    }
+    if (!drawing.current) return;
     if (pencilOnly && e.pointerType === 'touch') return;
     if (penDownRef.current && e.pointerType && e.pointerType !== 'pen') return;
 
@@ -808,7 +827,7 @@ function PageSurface({
   const handleTextSelectionLookup = () => {
     setTimeout(() => {
       const selObj = window.getSelection();
-      const txt = selObj?.toString()?.trim();
+      const txt = cleanPdfSelectionText(selObj?.toString());
       if (txt && selObj.rangeCount > 0) {
         const range = selObj.getRangeAt(0);
         if (textLayerRef.current?.contains(range.commonAncestorContainer)) {
@@ -824,6 +843,19 @@ function PageSurface({
     }, 25);
   };
 
+  const onTextCopy = e => {
+    if (tool !== 'pan') return;
+    const selObj = window.getSelection();
+    if (!selObj || selObj.rangeCount === 0) return;
+    const range = selObj.getRangeAt(0);
+    if (!textLayerRef.current?.contains(range.commonAncestorContainer)) return;
+    const cleaned = cleanPdfSelectionText(selObj.toString());
+    if (cleaned && e.clipboardData) {
+      e.preventDefault();
+      e.clipboardData.setData('text/plain', cleaned);
+    }
+  };
+
   const finishPointer = e => {
     const wasPen = e?.pointerType === 'pen';
     if (wasPen) penDownRef.current = false;
@@ -831,7 +863,6 @@ function PageSurface({
 
     const effTool = activeToolRef.current;
     if (effTool === 'pan' && !wasPen) {
-      selAnchorRef.current = null;
       handleTextSelectionLookup();
       return;
     }
@@ -935,7 +966,7 @@ function PageSurface({
         e?.clientY ?? downClientRef.current.y
       );
       if (hit?.word) {
-        onHoverWord?.({ word: hit.word, anchor: makeAnchor(hit.anchor.x, hit.anchor.y, hit.anchor.bottom) });
+        onLookupText?.(hit.word, makeAnchor(hit.anchor.x, hit.anchor.y, hit.anchor.bottom));
         return;
       }
     }
@@ -947,11 +978,6 @@ function PageSurface({
     }
     const { snapped: _s, ...cleanStroke } = cur;
     onCommitStroke?.(bookPage, { ...cleanStroke, pts });
-  };
-
-  const onDoubleClick = e => {
-    const hit = findWordAtPoint(textLayerRef.current, e.clientX, e.clientY);
-    if (hit) onHoverWord?.({ word: hit.word, anchor: makeAnchor(hit.anchor.x, hit.anchor.y, hit.anchor.bottom) });
   };
 
   const strokesCount = ann.strokes?.length || 0;
@@ -968,21 +994,21 @@ function PageSurface({
     >
       {showMetaHead && (
         <div class="v-page-head">
-          <span class="num">PDF {AR(pageIdx + 1)} من {AR(total)} <small class="faint">· الكتاب ص {AR(bookPage)}</small></span>
+          <span class="num">PDF {AR(pageIdx + 1)} {tr('of', 'من')} {AR(total)} <small class="faint">{tr(`· Book p. ${AR(bookPage)}`, `· الكتاب ص ${AR(bookPage)}`)}</small></span>
           <span class="spacer" />
           {(strokesCount > 0 || notesList.length > 0 || stampsList.length > 0 || textsList.length > 0) && (
             <span class="v-page-badges num">
-              {strokesCount > 0 && <span title="تحديدات">{AR(strokesCount)} ✎</span>}
-              {textsList.length > 0 && <span title="نصوص">{AR(textsList.length)} T</span>}
-              {stampsList.length > 0 && <span title="أختام">{AR(stampsList.length)} 🔖</span>}
-              {notesList.length > 0 && <span title="ملصقات">{AR(notesList.length)} 📌</span>}
+              {strokesCount > 0 && <span title={tr('Strokes', 'تحديدات')}>{AR(strokesCount)} ✎</span>}
+              {textsList.length > 0 && <span title={tr('Text boxes', 'نصوص')}>{AR(textsList.length)} T</span>}
+              {stampsList.length > 0 && <span title={tr('Stamps', 'أختام')}>{AR(stampsList.length)} 🔖</span>}
+              {notesList.length > 0 && <span title={tr('Sticky notes', 'ملصقات')}>{AR(notesList.length)} 📌</span>}
             </span>
           )}
           <button
             class={'btn ghost icon sm v-bm-mini' + (ann.bookmarked ? ' on' : '')}
             onClick={() => onToggleBookmark?.(bookPage)}
-            aria-label={ann.bookmarked ? 'شيل العلامة المرجعية' : 'علّم الصفحة'}
-            title="علامة مرجعية"
+            aria-label={ann.bookmarked ? tr('Remove bookmark', 'شيل العلامة المرجعية') : tr('Bookmark page', 'علّم الصفحة')}
+            title={tr('Bookmark', 'علامة مرجعية')}
           >
             <Icon name="bookmark" size={14} />
           </button>
@@ -996,8 +1022,7 @@ function PageSurface({
         onPointerMove={onPointerMove}
         onPointerUp={finishPointer}
         onPointerCancel={finishPointer}
-        onDoubleClick={onDoubleClick}
-        onPointerLeave={() => { if (guide) setGuideY(null); onHoverLeave?.(); }}
+        onPointerLeave={() => { if (guide) setGuideY(null); }}
         onContextMenu={e => { if (tool !== 'pan') e.preventDefault(); }}
       >
         <canvas
@@ -1005,13 +1030,13 @@ function PageSurface({
           class="v-pdf-canvas"
           style={{ width: dispW + 'px', height: dispH + 'px' }}
         />
-        <div ref={textLayerRef} class="textLayer v-text-layer" />
+        <div ref={textLayerRef} class="textLayer v-text-layer" onCopy={onTextCopy} />
         <canvas
           ref={inkCanvas}
           class="v-ink-canvas"
           style={{ width: dispW + 'px', height: dispH + 'px' }}
         />
-        {!visible && <div class="v-page-ph num">صفحة {AR(pageIdx + 1)}</div>}
+        {!visible && <div class="v-page-ph num">{tr(`Page ${AR(pageIdx + 1)}`, `صفحة ${AR(pageIdx + 1)}`)}</div>}
         {guide && guideY != null && <div class="v-guide-line" style={{ top: `${guideY * 100}%` }} />}
         {sel && <div class="v-sel" style={{ left: sel.x, top: sel.y, width: sel.w, height: sel.h }} />}
 
@@ -1034,7 +1059,7 @@ function PageSurface({
             <div
               key={st.id}
               class="v-stamp"
-              dir="rtl"
+              dir={dir()}
               style={{ left: `${st.x * 100}%`, top: `${st.y * 100}%`, '--st-col': info.color }}
               onPointerDown={e => {
                 e.stopPropagation();
@@ -1047,7 +1072,7 @@ function PageSurface({
                 type="button"
                 class="v-stamp-x"
                 onClick={e => { e.stopPropagation(); onDeleteStamp?.(bookPage, st.id); }}
-                aria-label="امسح الختم"
+                aria-label={tr('Delete stamp', 'امسح الختم')}
               >
                 ×
               </button>
@@ -1072,13 +1097,13 @@ function PageSurface({
                 class="v-pin"
                 style={{ '--pin': colHex }}
                 onClick={() => setOpenNoteId(isOpen ? null : note.id)}
-                title={note.text || 'ملصق ملاحظة'}
-                aria-label={`ملاحظة ${AR(ni + 1)}`}
+                title={note.text || tr('Sticky note', 'ملصق ملاحظة')}
+                aria-label={tr(`Note ${AR(ni + 1)}`, `ملاحظة ${AR(ni + 1)}`)}
               >
                 {AR(ni + 1)}
               </button>
               {isOpen && (
-                <div class={'v-pin-pop' + (flipX ? ' flip-x' : '') + (flipY ? ' flip-y' : '')} dir="rtl">
+                <div class={'v-pin-pop' + (flipX ? ' flip-x' : '') + (flipY ? ' flip-y' : '')} dir={dir()}>
                   <div class="v-pin-bar">
                     <div class="v-pin-cols">
                       {Object.values(COLORS).map(c => (
@@ -1097,7 +1122,7 @@ function PageSurface({
                       type="button"
                       class="btn ghost icon sm"
                       onClick={() => { onDeleteNote?.(bookPage, note.id); setOpenNoteId(null); }}
-                      aria-label="امسح الملاحظة"
+                      aria-label={tr('Delete note', 'امسح الملاحظة')}
                     >
                       <Icon name="trash" size={14} />
                     </button>
@@ -1105,7 +1130,7 @@ function PageSurface({
                       type="button"
                       class="btn ghost icon sm"
                       onClick={() => setOpenNoteId(null)}
-                      aria-label="اقفل"
+                      aria-label={tr('Close', 'اقفل')}
                     >
                       <Icon name="close" size={14} />
                     </button>
@@ -1114,7 +1139,7 @@ function PageSurface({
                     dir="auto"
                     autoFocus
                     rows={3}
-                    placeholder="اكتب ملاحظتك هنا…"
+                    placeholder={tr('Write your note here…', 'اكتب ملاحظتك هنا…')}
                     value={note.text || ''}
                     onInput={e => onUpdateNote?.(bookPage, note.id, { text: e.currentTarget.value })}
                   />
@@ -1160,11 +1185,11 @@ function TranslationPopover({ state, onClose, onQuery, onAddToNote, onPlaceOnPag
   return (
     <div
       class="v-trans-pop card"
-      dir="rtl"
+      dir={dir()}
       style={{ left: left + 'px', top: top + 'px', width: popW + 'px' }}
       onPointerDown={e => e.stopPropagation()}
       role="dialog"
-      aria-label="الترجمة الفورية"
+      aria-label={tr('Instant translation', 'الترجمة الفورية')}
     >
       <div class="v-trans-head">
         {manual ? (
@@ -1175,32 +1200,32 @@ function TranslationPopover({ state, onClose, onQuery, onAddToNote, onPlaceOnPag
             <input
               dir="auto"
               autoFocus
-              placeholder="اكتب كلمة أو جملة بالإنجليزي…"
+              placeholder={tr('Type an English word or sentence…', 'اكتب كلمة أو جملة بالإنجليزي…')}
               value={input}
               onInput={e => setInput(e.currentTarget.value)}
             />
-            <button type="submit" class="btn seal sm">ترجم</button>
+            <button type="submit" class="btn seal sm">{tr('Translate', 'ترجم')}</button>
           </form>
         ) : (
           <b class="v-trans-src" dir="ltr">{text}</b>
         )}
         {!manual && text && (
           <>
-            <button type="button" class="btn ghost icon sm" onClick={() => speak(text)} title="اسمع النطق">
+            <button type="button" class="btn ghost icon sm" onClick={() => speak(text)} title={tr('Hear pronunciation', 'اسمع النطق')}>
               <Icon name="volume" size={15} />
             </button>
-            <button type="button" class="btn ghost icon sm" onClick={() => copyTxt(text, 'اتنسخ النص الإنجليزي')} title="نسخ النص">
+            <button type="button" class="btn ghost icon sm" onClick={() => copyTxt(text, tr('English text copied', 'اتنسخ النص الإنجليزي'))} title={tr('Copy text', 'نسخ النص')}>
               <Icon name="copy" size={14} />
             </button>
           </>
         )}
-        <button type="button" class="btn ghost icon sm" onClick={onClose} aria-label="اقفل">
+        <button type="button" class="btn ghost icon sm" onClick={onClose} aria-label={tr('Close', 'اقفل')}>
           <Icon name="close" size={14} />
         </button>
       </div>
 
       <div class="v-trans-body">
-        {loading && <p class="faint" style={{ margin: 0 }}>بيترجم…</p>}
+        {loading && <p class="faint" style={{ margin: 0 }}>{tr('Translating…', 'بيترجم…')}</p>}
         {error && <p class="chat-err" style={{ margin: 0 }}>{error}</p>}
         {!loading && !error && data && (
           <>
@@ -1215,7 +1240,7 @@ function TranslationPopover({ state, onClose, onQuery, onAddToNote, onPlaceOnPag
                         key={ti}
                         type="button"
                         class="v-term-chip"
-                        title="دوس عشان تحط المعنى ده جنب الكلمة في الصفحة"
+                        title={tr('Click to place this meaning next to the word on the page', 'دوس عشان تحط المعنى ده جنب الكلمة في الصفحة')}
                         onClick={() => onPlaceOnPage?.(term)}
                       >
                         {term}
@@ -1228,12 +1253,12 @@ function TranslationPopover({ state, onClose, onQuery, onAddToNote, onPlaceOnPag
             <div class="v-trans-foot">
               {onPlaceOnPage && (
                 <button type="button" class="btn seal sm" onClick={() => onPlaceOnPage(data.translation)}>
-                  <span>📌 حطها جنب الكلمة</span>
+                  <span>{tr('📌 Place near word', '📌 حطها جنب الكلمة')}</span>
                 </button>
               )}
-              <button type="button" class="btn ghost sm" onClick={() => copyTxt(data.translation, 'اتنسخت الترجمة')}>
+              <button type="button" class="btn ghost sm" onClick={() => copyTxt(data.translation, tr('Translation copied', 'اتنسخت الترجمة'))}>
                 <Icon name="copy" size={13} />
-                <span>نسخ</span>
+                <span>{tr('Copy', 'نسخ')}</span>
               </button>
               {onAddToNote && (
                 <button
@@ -1241,11 +1266,11 @@ function TranslationPopover({ state, onClose, onQuery, onAddToNote, onPlaceOnPag
                   class="btn ghost sm"
                   onClick={() => {
                     onAddToNote(`- **${data.text}**: ${data.translation}`);
-                    toast('📝', 'اتضافت للنوتس');
+                    toast('📝', tr('Added to notes', 'اتضافت للنوتس'));
                   }}
                 >
                   <Icon name="notes" size={13} />
-                  <span>للنوتس</span>
+                  <span>{tr('To notes', 'للنوتس')}</span>
                 </button>
               )}
             </div>
@@ -1278,9 +1303,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
   const [jumperTab, setJumperTab] = useState('all');
   const [penDetected, setPenDetected] = useState(false);
   const [transState, setTransState] = useState(null);
-  const [hoverPill, setHoverPill] = useState(null);
   const [selBar, setSelBar] = useState(null);
-  const hoverTimer = useRef(0);
   const [visibleSet, setVisibleSet] = useState(() => new Set([0, 1, 2]));
 
   const n = pages.length;
@@ -1337,7 +1360,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     if (!ui.pdfPencilOnly && !penAutoEnabled.current) {
       penAutoEnabled.current = true;
       setUi({ pdfPencilOnly: true, ...(ui.pdfLastInk ? {} : { pdfLastInk: 'pen' }) });
-      toast('✏️', 'تم تفعيل وضع قلم آبل', 'اكتب بالقلم وقلّب بصباعك!');
+      toast('✏️', tr('Apple Pencil mode enabled', 'تم تفعيل وضع قلم آبل'), tr('Draw with the Pencil and scroll with your finger!', 'اكتب بالقلم وقلّب بصباعك!'));
     }
   };
 
@@ -1354,11 +1377,11 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
       const r = await fetch(`/api/translate?q=${encodeURIComponent(q)}&sl=en&tl=ar`);
       const j = await r.json();
       if (seq !== transSeq.current) return;
-      if (!r.ok || j.error) throw new Error(j.error || 'تعذرت الترجمة');
+      if (!r.ok || j.error) throw new Error(j.error || tr('Translation failed', 'تعذرت الترجمة'));
       setTransState({ text: q, loading: false, data: j, error: null, anchor, manual });
     } catch (e) {
       if (seq !== transSeq.current) return;
-      setTransState({ text: q, loading: false, data: null, error: e.message || 'تعذرت الترجمة', anchor, manual });
+      setTransState({ text: q, loading: false, data: null, error: e.message || tr('Translation failed', 'تعذرت الترجمة'), anchor, manual });
     }
   };
 
@@ -1446,7 +1469,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     };
     redoMap.current[k] = [];
     mutateAnn(bp, cur => { cur.strokes = []; cur.stamps = []; cur.texts = []; });
-    toast('🧹', 'اتمسحت شخبطة الصفحة', 'تقدر تدوس تراجع لو مسحتها بالغلط');
+    toast('🧹', tr('Page annotations cleared', 'اتمسحت شخبطة الصفحة'), tr('You can press Undo if this was a mistake', 'تقدر تدوس تراجع لو مسحتها بالغلط'));
   };
 
   const toggleBookmark = bp => {
@@ -1480,7 +1503,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     setDoc(null);
     getDoc(fileUrl(pdf)).then(
       setDoc,
-      () => setErr('مقدرتش أفتح المجلد. شغّل: python3 tools/study-pdf/build.py vol1_cpp')
+      () => setErr(tr('Could not open volume. Run: python3 tools/study-pdf/build.py vol1_cpp', 'مقدرتش أفتح المجلد. شغّل: python3 tools/study-pdf/build.py vol1_cpp'))
     );
   }, [pdf]);
 
@@ -1640,7 +1663,6 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
       }
       if (e.key === 'Escape') {
         if (selBar) setSelBar(null);
-        else if (hoverPill) setHoverPill(null);
         else if (transState) setTransState(null);
         else if (jumperOpen) setJumperOpen(false);
         else if (crop) setCrop(false);
@@ -1672,7 +1694,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [idx, n, mode, activeBookPage, zen, jumperOpen, crop, tool, guide, transState, selBar, hoverPill]);
+  }, [idx, n, mode, activeBookPage, zen, jumperOpen, crop, tool, guide, transState, selBar]);
 
   const registerRef = (pIdx, el) => {
     if (el) pageRefs.current.set(pIdx, el);
@@ -1687,7 +1709,8 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
   const showColorSize = INK_TOOLS.has(activeInkTool) || tool === 'textbox';
   const showStraight = ['highlight', 'pen', 'underline'].includes(activeInkTool);
   const showFloatOpts = (tool !== 'pan' && tool !== 'crop') && (showColorSize || showStraight || tool === 'stamp');
-  const pencilInkLabel = ({ pen: 'قلم', highlight: 'هايلايت', underline: 'تسطير', rect: 'مستطيل', arrow: 'سهم' })[lastInk] || 'قلم';
+  const filters = getFilters();
+  const pencilInkLabel = getTools().find(([id]) => id === lastInk)?.[1] || tr('Pen', 'قلم');
   const atLastPage = n > 0 && (idx === n - 1 || (mode === 'spread' && rightIdx === n - 1));
 
   const pageMeta = pages.map((bp, i) => {
@@ -1710,21 +1733,8 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     color, size, straight, stampKind, pageRatio,
     onRatio: setPageRatio,
     onPenDetected,
-    onLookupText: (txt, anchor) => { setHoverPill(null); setSelBar(null); lookupText(txt, anchor, false); },
-    onHoverWord: hit => {
-      clearTimeout(hoverTimer.current);
-      if (hit) {
-        if (!selBar && !transState) setHoverPill(hit);
-      } else {
-        hoverTimer.current = setTimeout(() => setHoverPill(null), 180);
-      }
-    },
-    onHoverLeave: () => {
-      clearTimeout(hoverTimer.current);
-      hoverTimer.current = setTimeout(() => setHoverPill(null), 180);
-    },
+    onLookupText: (txt, anchor) => { setSelBar(null); lookupText(txt, anchor, false); },
     onSelectText: (txt, anchor, boxes) => {
-      setHoverPill(null);
       setTransState(null);
       setSelBar({ text: txt, anchor, boxes });
     },
@@ -1751,30 +1761,30 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     <div class={'viewer' + (zen ? ' zen' : '')}>
       <div class="v-bar">
         <div class="v-group">
-          <button class="btn ghost icon" onClick={() => go(-1)} disabled={mode === 'spread' ? leftIdx === 0 : idx === 0} aria-label="الصفحة اللي قبل"><Icon name="back" size={18} /></button>
+          <button class="btn ghost icon" onClick={() => go(-1)} disabled={mode === 'spread' ? leftIdx === 0 : idx === 0} aria-label={tr('Previous page', 'الصفحة اللي قبل')}><Icon name="back" size={18} /></button>
           <div class="v-jump-wrap" ref={jumpWrap}>
             <button
               class={'btn ghost sm v-count-btn' + (jumperOpen ? ' on' : '')}
               onClick={() => setJumperOpen(o => !o)}
-              title="الانتقال السريع بين الصفحات والعلامات"
+              title={tr('Quick jump between pages and bookmarks', 'الانتقال السريع بين الصفحات والعلامات')}
             >
               <span class="v-count num">
                 {mode === 'spread' && rightIdx !== null
                   ? `PDF ${AR(leftIdx + 1)}–${AR(rightIdx + 1)}`
                   : `PDF ${AR(idx + 1)}`}
                 {' '}
-                <span class="faint">من {AR(n)}</span>
+                <span class="faint">{tr('of', 'من')} {AR(n)}</span>
               </span>
-              {curAnn.bookmarked && <span class="v-bm-dot" aria-label="معلمة">★</span>}
+              {curAnn.bookmarked && <span class="v-bm-dot" aria-label={tr('Bookmarked', 'معلمة')}>★</span>}
             </button>
             {jumperOpen && (
-              <div class="v-jumper card" role="dialog" aria-label="فهرس الصفحات">
+              <div class="v-jumper card" role="dialog" aria-label={tr('Page index', 'فهرس الصفحات')}>
                 <div class="v-jumper-head">
                   <div class="seg">
-                    <button class={jumperTab === 'all' ? 'on' : ''} onClick={() => setJumperTab('all')}>الكل ({AR(n)})</button>
-                    <button class={jumperTab === 'marked' ? 'on' : ''} onClick={() => setJumperTab('marked')}>المعلمة</button>
+                    <button class={jumperTab === 'all' ? 'on' : ''} onClick={() => setJumperTab('all')}>{tr(`All (${AR(n)})`, `الكل (${AR(n)})`)}</button>
+                    <button class={jumperTab === 'marked' ? 'on' : ''} onClick={() => setJumperTab('marked')}>{tr('Marked', 'المعلمة')}</button>
                   </div>
-                  <button class="btn ghost icon sm" onClick={() => setJumperOpen(false)} aria-label="اقفل"><Icon name="close" size={14} /></button>
+                  <button class="btn ghost icon sm" onClick={() => setJumperOpen(false)} aria-label={tr('Close', 'اقفل')}><Icon name="close" size={14} /></button>
                 </div>
                 <div class="v-jumper-list">
                   {jumperItems.length ? jumperItems.map(m => (
@@ -1784,20 +1794,47 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
                       onClick={() => jumpTo(m.i)}
                     >
                       <span class="num">PDF {AR(m.i + 1)}</span>
-                      <small class="faint num">الكتاب ص {AR(m.bp)}</small>
+                      <small class="faint num">{tr(`Book p. ${AR(m.bp)}`, `الكتاب ص ${AR(m.bp)}`)}</small>
                       <span class="spacer" />
-                      {m.bookmarked && <span title="علامة مرجعية">⭐</span>}
-                      {m.strokes > 0 && <span class="num" title="تحديدات">{AR(m.strokes)} ✎</span>}
-                      {m.texts > 0 && <span class="num" title="نصوص">{AR(m.texts)} T</span>}
-                      {m.stamps > 0 && <span class="num" title="أختام">{AR(m.stamps)} 🔖</span>}
-                      {m.notes > 0 && <span class="num" title="ملصقات">{AR(m.notes)} 📌</span>}
+                      {m.bookmarked && <span title={tr('Bookmark', 'علامة مرجعية')}>⭐</span>}
+                      {m.strokes > 0 && <span class="num" title={tr('Strokes', 'تحديدات')}>{AR(m.strokes)} ✎</span>}
+                      {m.texts > 0 && <span class="num" title={tr('Text boxes', 'نصوص')}>{AR(m.texts)} T</span>}
+                      {m.stamps > 0 && <span class="num" title={tr('Stamps', 'أختام')}>{AR(m.stamps)} 🔖</span>}
+                      {m.notes > 0 && <span class="num" title={tr('Sticky notes', 'ملصقات')}>{AR(m.notes)} 📌</span>}
                     </button>
-                  )) : <p class="faint v-jump-empty">مفيش صفحات معلمة لسه — علّم أي صفحة بـ ⭐ أو الهايلايت.</p>}
+                  )) : <p class="faint v-jump-empty">{tr('No marked pages yet — mark any page with ⭐ or highlight.', 'مفيش صفحات معلمة لسه — علّم أي صفحة بـ ⭐ أو الهايلايت.')}</p>}
                 </div>
               </div>
             )}
           </div>
-          <button class="btn ghost icon" onClick={() => go(1)} disabled={mode === 'spread' ? (rightIdx ?? leftIdx) >= n - 1 : idx >= n - 1} aria-label="الصفحة اللي بعد"><Icon name="chevron" size={18} /></button>
+          <button class="btn ghost icon" onClick={() => go(1)} disabled={mode === 'spread' ? (rightIdx ?? leftIdx) >= n - 1 : idx >= n - 1} aria-label={tr('Next page', 'الصفحة اللي بعد')}><Icon name="chevron" size={18} /></button>
+        </div>
+
+        <span class="spacer" />
+
+        <div class="v-group v-desktop-tools">
+          <div class="seg v-tools" role="group" aria-label={tr('Core reading tools', 'أدوات القراءة الأساسية')}>
+            {getTools().filter(([id]) => CORE_TOOLS.has(id)).map(([id, label, icon, keyHint]) => (
+              <button
+                type="button"
+                key={id}
+                class={tool === id ? 'on' : ''}
+                onClick={() => selectTool(id)}
+                title={`${label} (${keyHint})`}
+                aria-label={label}
+                aria-pressed={tool === id}
+              >
+                <Icon name={icon} size={15} />
+                <span class="v-tool-lbl">{label}</span>
+              </button>
+            ))}
+          </div>
+          <AdvancedToolsMenu tool={tool} onSelect={selectTool} />
+          {tool === 'pan' && canUndo && (
+            <button class="btn ghost icon sm" onClick={() => undoPage(activeBookPage)} title={tr('Undo (Ctrl+Z)', 'تراجع (Ctrl+Z)')} aria-label={tr('Undo', 'تراجع')}>
+              <Icon name="undo" size={15} />
+            </button>
+          )}
         </div>
 
         <span class="spacer" />
@@ -1805,36 +1842,18 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
         <div class="v-group v-actions">
           <span class="v-wide">
           <button
-            class={'btn sm ' + (transState?.manual ? 'filter-on' : 'ghost')}
-            onClick={e => {
-              if (transState?.manual) { setTransState(null); return; }
-              const r = e.currentTarget.getBoundingClientRect();
-              lookupText('', {
-                x: r.left + r.width / 2,
-                y: r.top,
-                bottom: r.bottom,
-                bookPage: activeBookPage,
-                pagePt: [0.35, 0.12],
-              }, true);
-            }}
-            title="ترجمة فورية لأي كلمة أو جملة (أو المس أي كلمة بالصفحة)"
-            aria-label="ترجمة"
+            class={'btn sm ' + (filter !== 'none' ? 'filter-on' : 'ghost')}
+            onClick={cycleFilter}
+            title={filters[filter].title}
+            aria-label={tr('Eye comfort filter', 'فلتر راحة العين')}
           >
-            <Icon name="translate" size={15} />
-            <span class="v-lbl">ترجمة</span>
-          </button>
-          <button
-            class={'btn sm ' + (curAnn.bookmarked ? 'bm-on' : 'ghost')}
-            onClick={() => toggleBookmark(activeBookPage)}
-            title="علّم الصفحة دي (B)"
-            aria-label="علامة مرجعية"
-          >
-            <Icon name="bookmark" size={15} />
+            <Icon name="sun" size={15} />
+            <span class="v-lbl">{filters[filter].label}</span>
           </button>
           </span>
           <ViewMenu>
           <button
-            class={'vm-narrow btn sm vm-item ' + (transState?.manual ? 'filter-on' : 'ghost')}
+            class={'btn sm vm-item ' + (transState?.manual ? 'filter-on' : 'ghost')}
             onClick={e => {
               if (transState?.manual) { setTransState(null); return; }
               const r = e.currentTarget.getBoundingClientRect();
@@ -1846,29 +1865,29 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
                 pagePt: [0.35, 0.12],
               }, true);
             }}
-            title="ترجمة فورية لأي كلمة أو جملة (أو المس أي كلمة بالصفحة)"
-            aria-label="ترجمة"
+            title={tr('Instant translation for any word or sentence (or Alt+Click any word)', 'ترجمة فورية لأي كلمة أو جملة (أو Alt+Click على أي كلمة)')}
+            aria-label={tr('Translate', 'ترجمة')}
           >
             <Icon name="translate" size={15} />
-            <span class="vm-t">ترجمة</span>
+            <span class="vm-t">{tr('Translate', 'ترجمة')}</span>
           </button>
           <button
-            class={'vm-narrow btn sm vm-item ' + (curAnn.bookmarked ? 'bm-on' : 'ghost')}
+            class={'btn sm vm-item ' + (curAnn.bookmarked ? 'bm-on' : 'ghost')}
             onClick={() => toggleBookmark(activeBookPage)}
-            title="علّم الصفحة دي (B)"
-            aria-label="علامة مرجعية"
+            title={tr('Bookmark this page (B)', 'علّم الصفحة دي (B)')}
+            aria-label={tr('Bookmark', 'علامة مرجعية')}
           >
-            <Icon name="bookmark" size={15} /><span class="vm-t">علامة مرجعية</span>
+            <Icon name="bookmark" size={15} /><span class="vm-t">{tr('Bookmark', 'علامة مرجعية')}</span>
           </button>
             <div class="vm-zoom vm-narrow">
-          <button class="btn ghost icon" onClick={() => setZoom(z => z - 0.15)} disabled={zoom <= 0.6} aria-label="تصغير">−</button>
-          <button class="btn ghost sm num" onClick={() => setZoom(1)} title="ملاءمة عرض الصفحة">ملاءمة العرض · {AR(Math.round(zoom * 100))}%</button>
-          <button class="btn ghost icon" onClick={() => setZoom(z => z + 0.15)} disabled={zoom >= 2.6} aria-label="تكبير">+</button>
+          <button class="btn ghost icon" onClick={() => setZoom(z => z - 0.15)} disabled={zoom <= 0.6} aria-label={tr('Zoom out', 'تصغير')}>−</button>
+          <button class="btn ghost sm num" onClick={() => setZoom(1)} title={tr('Fit page width', 'ملاءمة عرض الصفحة')}>{tr('Fit width', 'ملاءمة العرض')} · {AR(Math.round(zoom * 100))}%</button>
+          <button class="btn ghost icon" onClick={() => setZoom(z => z + 0.15)} disabled={zoom >= 2.6} aria-label={tr('Zoom in', 'تكبير')}>+</button>
             </div>
-            <div class="vm-label">طريقة العرض</div>
-            <div class="seg v-modes" role="group" aria-label="طريقة العرض">
-              {MODES.map(([id, label, icon]) => (
-                <button key={id} class={mode === id ? 'on' : ''} onClick={() => setMode(id)} title={`عرض: ${label}`}>
+            <div class="vm-label">{tr('View mode', 'طريقة العرض')}</div>
+            <div class="seg v-modes" role="group" aria-label={tr('View mode', 'طريقة العرض')}>
+              {getModes().map(([id, label, icon]) => (
+                <button key={id} class={mode === id ? 'on' : ''} onClick={() => setMode(id)} title={tr(`View: ${label}`, `عرض: ${label}`)}>
                   <Icon name={icon} size={15} /><span>{label}</span>
                 </button>
               ))}
@@ -1876,62 +1895,62 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
           <button
             class={'btn sm vm-item ' + (filter !== 'none' ? 'filter-on' : 'ghost')}
             onClick={cycleFilter}
-            title={FILTERS[filter].title}
+            title={filters[filter].title}
           >
             <Icon name="sun" size={15} />
-            <span class="vm-t">{FILTERS[filter].label}</span>
+            <span class="vm-t">{filters[filter].label}</span>
           </button>
           <button
             class={'btn sm vm-item ' + (guide ? 'filter-on' : 'ghost')}
             onClick={() => setUi({ pdfGuide: !guide })}
-            title="مسطرة القراءة لتتبع السطور (G)"
-            aria-label="مسطرة القراءة"
+            title={tr('Reading guide for tracking lines (G)', 'مسطرة القراءة لتتبع السطور (G)')}
+            aria-label={tr('Reading guide', 'مسطرة القراءة')}
           >
-            <Icon name="eyeLine" size={15} /><span class="vm-t">مسطرة القراءة</span>
+            <Icon name="eyeLine" size={15} /><span class="vm-t">{tr('Reading guide', 'مسطرة القراءة')}</span>
           </button>
           <button
             class={'btn sm vm-item ' + (pencilOnly ? 'pencil-on' : 'ghost')}
             onClick={() => setUi({ pdfPencilOnly: !pencilOnly })}
-            title="وضع قلم آبل: القلم يرسم والصباع يقلّب الصفحة براحته"
-            aria-label="وضع قلم آبل"
+            title={tr('Apple Pencil mode: Pencil draws and finger scrolls freely', 'وضع قلم آبل: القلم يرسم والصباع يقلّب الصفحة براحته')}
+            aria-label={tr('Apple Pencil mode', 'وضع قلم آبل')}
           >
             <Icon name="stylus" size={15} />
-            <span class="vm-t">{pencilOnly ? `قلم آبل · ${pencilInkLabel}` : 'قلم آبل'}</span>
+            <span class="vm-t">{pencilOnly ? tr(`Pencil · ${pencilInkLabel}`, `قلم آبل · ${pencilInkLabel}`) : tr('Apple Pencil', 'قلم آبل')}</span>
           </button>
           {onCrop && (
             <button
               class={'btn sm vm-item ' + (crop ? 'seal' : 'ghost')}
               onClick={() => setCrop(c => !c)}
-              title="اسحب على جزء من الصفحة عشان يتحط في النوتس"
+              title={tr('Drag across part of the page to save it to notes', 'اسحب على جزء من الصفحة عشان يتحط في النوتس')}
             >
               <Icon name="crop" size={15} />
-              <span class="vm-t">{crop ? 'اسحب…' : 'قص للنوتس'}</span>
+              <span class="vm-t">{crop ? tr('Drag…', 'اسحب…') : tr('Crop to notes', 'قص للنوتس')}</span>
             </button>
           )}
           <button
             class={'btn ghost vm-item' + (zen ? ' on' : '')}
             onClick={() => setZen(z => !z)}
-            title={zen ? 'اطلع من ملء الشاشة (Esc)' : 'ملء الشاشة (F)'}
-            aria-label="ملء الشاشة"
+            title={zen ? tr('Exit fullscreen (Esc)', 'اطلع من ملء الشاشة (Esc)') : tr('Fullscreen (F)', 'ملء الشاشة (F)')}
+            aria-label={tr('Fullscreen', 'ملء الشاشة')}
           >
-            <Icon name={zen ? 'close' : 'expand'} size={15} /><span class="vm-t">{zen ? 'اطلع من ملء الشاشة' : 'ملء الشاشة'}</span>
+            <Icon name={zen ? 'close' : 'expand'} size={15} /><span class="vm-t">{zen ? tr('Exit fullscreen', 'اطلع من ملء الشاشة') : tr('Fullscreen', 'ملء الشاشة')}</span>
           </button>
           </ViewMenu>
           <span class="v-wide">
-          <button class="btn ghost icon v-zoom" onClick={() => setZoom(z => z - 0.15)} disabled={zoom <= 0.6} aria-label="تصغير">−</button>
-          <button class="btn ghost sm v-zoom num v-zoom-pct" onClick={() => setZoom(1)} title="ملاءمة عرض الصفحة">{AR(Math.round(zoom * 100))}%</button>
-          <button class="btn ghost icon v-zoom" onClick={() => setZoom(z => z + 0.15)} disabled={zoom >= 2.6} aria-label="تكبير">+</button>
+          <button class="btn ghost icon v-zoom" onClick={() => setZoom(z => z - 0.15)} disabled={zoom <= 0.6} aria-label={tr('Zoom out', 'تصغير')}>−</button>
+          <button class="btn ghost sm v-zoom num v-zoom-pct" onClick={() => setZoom(1)} title={tr('Fit page width', 'ملاءمة عرض الصفحة')}>{AR(Math.round(zoom * 100))}%</button>
+          <button class="btn ghost icon v-zoom" onClick={() => setZoom(z => z + 0.15)} disabled={zoom >= 2.6} aria-label={tr('Zoom in', 'تكبير')}>+</button>
           </span>
           {done
-            ? <button class="btn ghost sm v-finish" onClick={e => onLastPage(e.currentTarget)} title="إلغاء تسجيل القراءة"><Icon name="close" size={15} /><span class="v-lbl">إلغاء تسجيل القراءة</span></button>
-            : <button class="btn ghost sm v-finish" onClick={e => onLastPage(e.currentTarget)} title="علّم قراءة النهارده خلصانة"><Icon name="check" size={15} /><span class="v-lbl">خلصت</span></button>}
+            ? <button class="btn ghost sm v-finish" onClick={e => onLastPage(e.currentTarget)} title={tr('Undo reading completion', 'إلغاء تسجيل القراءة')}><Icon name="close" size={15} /><span class="v-lbl">{tr('Undo reading log', 'إلغاء تسجيل القراءة')}</span></button>
+            : <button class="btn ghost sm v-finish" onClick={e => onLastPage(e.currentTarget)} title={tr("Mark today's reading as done", 'علّم قراءة النهارده خلصانة')}><Icon name="check" size={15} /><span class="v-lbl">{tr('Done', 'خلصت')}</span></button>}
         </div>
       </div>
 
       <div class={'v-tools-bar' + (toolsOpen ? '' : ' collapsed')}>
-        <button type="button" class="v-tools-toggle" onClick={() => setToolsOpen(o => !o)} aria-expanded={toolsOpen} aria-label="أدوات التعليم"><Icon name={toolsOpen ? 'close' : 'pen'} size={18} /></button>
-        <div class="seg v-tools" role="group" aria-label="أدوات القراءة الأساسية">
-          {TOOLS.filter(([id]) => CORE_TOOLS.has(id)).map(([id, label, icon, keyHint]) => (
+        <button type="button" class="v-tools-toggle" onClick={() => setToolsOpen(o => !o)} aria-expanded={toolsOpen} aria-label={tr('Annotation tools', 'أدوات التعليم')}><Icon name={toolsOpen ? 'close' : 'pen'} size={18} /></button>
+        <div class="seg v-tools" role="group" aria-label={tr('Core reading tools', 'أدوات القراءة الأساسية')}>
+          {getTools().filter(([id]) => CORE_TOOLS.has(id)).map(([id, label, icon, keyHint]) => (
             <button
               type="button"
               key={id}
@@ -1949,18 +1968,18 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
         <AdvancedToolsMenu tool={tool} onSelect={selectTool} />
         <span class="spacer" />
         <div class="v-group v-history">
-          <button class="btn ghost icon sm" disabled={!canUndo} onClick={() => undoPage(activeBookPage)} title="تراجع (Ctrl+Z)" aria-label="تراجع">
+          <button class="btn ghost icon sm" disabled={!canUndo} onClick={() => undoPage(activeBookPage)} title={tr('Undo (Ctrl+Z)', 'تراجع (Ctrl+Z)')} aria-label={tr('Undo', 'تراجع')}>
             <Icon name="undo" size={15} />
           </button>
-          <button class="btn ghost icon sm" disabled={!canRedo} onClick={() => redoPage(activeBookPage)} title="إعادة (Ctrl+Shift+Z)" aria-label="إعادة">
+          <button class="btn ghost icon sm" disabled={!canRedo} onClick={() => redoPage(activeBookPage)} title={tr('Redo (Ctrl+Shift+Z)', 'إعادة (Ctrl+Shift+Z)')} aria-label={tr('Redo', 'إعادة')}>
             <Icon name="redoStroke" size={15} />
           </button>
           <button
             class="btn ghost icon sm v-clear"
             disabled={!curAnn.strokes?.length && !curAnn.stamps?.length && !curAnn.texts?.length}
             onClick={() => clearPage(activeBookPage)}
-            title="امسح رسومات وتحديدات الصفحة دي"
-            aria-label="مسح الصفحة"
+            title={tr('Clear drawings and highlights on this page', 'امسح رسومات وتحديدات الصفحة دي')}
+            aria-label={tr('Clear page', 'مسح الصفحة')}
           >
             <Icon name="trash" size={15} />
           </button>
@@ -1969,72 +1988,91 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
 
       <div class="v-prog"><i style={{ width: `${n ? ((idx + 1) / n) * 100 : 0}%` }} /></div>
 
-      <div class="v-stage-wrap">
-        {showFloatOpts && (
-          <div class="v-float-opts card" role="toolbar" aria-label="خيارات الأداة">
-            {showColorSize && (
-              <>
-                <div class="v-colors" role="group" aria-label="الألوان">
-                  {Object.values(COLORS).map(c => (
-                    <button
-                      key={c.id}
-                      class={'v-swatch' + (color === c.id ? ' on' : '')}
-                      style={{ background: activeInkTool === 'highlight' ? c.hi : c.pen }}
-                      onClick={() => setUi({ pdfColor: c.id })}
-                      title={c.label}
-                      aria-label={c.label}
-                    />
-                  ))}
-                </div>
-                <div class="seg v-sizes" role="group" aria-label="السُمك">
-                  {Object.values(SIZES).map(s => (
-                    <button
-                      key={s.id}
-                      class={size === s.id ? 'on' : ''}
-                      onClick={() => setUi({ pdfSize: s.id })}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {showStraight && (
-              <button
-                class={'btn sm ' + (straight ? 'seal' : 'ghost')}
-                onClick={() => setUi({ pdfStraight: !straight })}
-                title="خط مستقيم — أو اثبت بسن القلم ثانية في نهاية الخط"
-              >
-                <Icon name="ruler" size={14} />
-                <span>مستقيم</span>
-              </button>
-            )}
-            {INK_TOOLS.has(activeInkTool) && (
-              <button
-                class={'btn sm ' + (quickTranslate ? 'filter-on' : 'ghost')}
-                onClick={() => setUi({ pdfQuickTranslate: !quickTranslate })}
-                title="ضغطة سريعة على أي كلمة تترجمها فوراً"
-              >
-                <Icon name="translate" size={14} />
-                <span>ترجمة باللمس</span>
-              </button>
-            )}
-            {tool === 'stamp' && (
-              <div class="seg v-stamps" role="group" aria-label="أختام المذاكرة">
-                {Object.values(STAMPS).map(st => (
+      {(showFloatOpts || (tool !== 'pan' && tool !== 'crop')) && (
+        <div class="v-opt-strip" role="toolbar" aria-label={tr('Tool options', 'خيارات الأداة')}>
+          {showColorSize && (
+            <>
+              <div class="v-colors" role="group" aria-label={tr('Colors', 'الألوان')}>
+                {Object.values(COLORS).map(c => (
                   <button
-                    key={st.id}
-                    class={stampKind === st.id ? 'on' : ''}
-                    onClick={() => setUi({ pdfStamp: st.id })}
+                    key={c.id}
+                    class={'v-swatch' + (color === c.id ? ' on' : '')}
+                    style={{ background: activeInkTool === 'highlight' ? c.hi : c.pen }}
+                    onClick={() => setUi({ pdfColor: c.id })}
+                    title={c.label}
+                    aria-label={c.label}
+                  />
+                ))}
+              </div>
+              <div class="seg v-sizes" role="group" aria-label={tr('Stroke width', 'السُمك')}>
+                {Object.values(SIZES).map(s => (
+                  <button
+                    key={s.id}
+                    class={size === s.id ? 'on' : ''}
+                    onClick={() => setUi({ pdfSize: s.id })}
                   >
-                    <span>{st.emoji}</span>
-                    <span>{st.label}</span>
+                    {s.label}
                   </button>
                 ))}
               </div>
-            )}
+            </>
+          )}
+          {showStraight && (
+            <button
+              class={'btn sm ' + (straight ? 'seal' : 'ghost')}
+              onClick={() => setUi({ pdfStraight: !straight })}
+              title={tr('Straight line — or hold the pen for a second at the end', 'خط مستقيم — أو اثبت بسن القلم ثانية في نهاية الخط')}
+            >
+              <Icon name="ruler" size={14} />
+              <span>{tr('Straight', 'مستقيم')}</span>
+            </button>
+          )}
+          {INK_TOOLS.has(activeInkTool) && (
+            <button
+              class={'btn sm ' + (quickTranslate ? 'filter-on' : 'ghost')}
+              onClick={() => setUi({ pdfQuickTranslate: !quickTranslate })}
+              title={tr('Quick tap on any word translates it immediately', 'ضغطة سريعة على أي كلمة تترجمها فوراً')}
+            >
+              <Icon name="translate" size={14} />
+              <span>{tr('Tap to translate', 'ترجمة باللمس')}</span>
+            </button>
+          )}
+          {tool === 'stamp' && (
+            <div class="seg v-stamps" role="group" aria-label={tr('Study stamps', 'أختام المذاكرة')}>
+              {Object.values(STAMPS).map(st => (
+                <button
+                  key={st.id}
+                  class={stampKind === st.id ? 'on' : ''}
+                  onClick={() => setUi({ pdfStamp: st.id })}
+                >
+                  <span>{st.emoji}</span>
+                  <span>{st.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <span class="spacer" />
+          <div class="v-group v-history">
+            <button class="btn ghost icon sm" disabled={!canUndo} onClick={() => undoPage(activeBookPage)} title={tr('Undo (Ctrl+Z)', 'تراجع (Ctrl+Z)')} aria-label={tr('Undo', 'تراجع')}>
+              <Icon name="undo" size={15} />
+            </button>
+            <button class="btn ghost icon sm" disabled={!canRedo} onClick={() => redoPage(activeBookPage)} title={tr('Redo (Ctrl+Shift+Z)', 'إعادة (Ctrl+Shift+Z)')} aria-label={tr('Redo', 'إعادة')}>
+              <Icon name="redoStroke" size={15} />
+            </button>
+            <button
+              class="btn ghost icon sm v-clear"
+              disabled={!curAnn.strokes?.length && !curAnn.stamps?.length && !curAnn.texts?.length}
+              onClick={() => clearPage(activeBookPage)}
+              title={tr('Clear drawings and highlights on this page', 'امسح رسومات وتحديدات الصفحة دي')}
+              aria-label={tr('Clear page', 'مسح الصفحة')}
+            >
+              <Icon name="trash" size={15} />
+            </button>
           </div>
-        )}
+        </div>
+      )}
+
+      <div class="v-stage-wrap">
 
         <div
           class={'v-stage mode-' + mode + ' filter-' + filter + (crop ? ' cropping' : '')}
@@ -2102,7 +2140,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
           </div>
         )}
 
-        {!doc && !err && <div class="v-msg">بيفتح المجلد…</div>}
+        {!doc && !err && <div class="v-msg">{tr('Opening volume…', 'بيفتح المجلد…')}</div>}
         {err && <div class="v-msg">{err}</div>}
         </div>
       </div>
@@ -2110,42 +2148,20 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
       {atLastPage && (
         <div class="v-end">
           {done
-            ? <><span>✓ القراءة متسجلة</span><button class="btn ghost sm" onClick={e => onLastPage(e.currentTarget)}>إلغاء تسجيل القراءة</button></>
-            : <><span>آخر صفحة النهارده 👏</span><button class="btn seal sm" onClick={e => onLastPage(e.currentTarget)}>خلصت القراءة</button></>}
+            ? <><span>{tr('✓ Reading logged', '✓ القراءة متسجلة')}</span><button class="btn ghost sm" onClick={e => onLastPage(e.currentTarget)}>{tr('Undo reading log', 'إلغاء تسجيل القراءة')}</button></>
+            : <><span>{tr('Last page for today 👏', 'آخر صفحة النهارده 👏')}</span><button class="btn seal sm" onClick={e => onLastPage(e.currentTarget)}>{tr('Finish reading', 'خلصت القراءة')}</button></>}
         </div>
-      )}
-
-      {hoverPill && !selBar && !transState && (
-        <button
-          type="button"
-          class="v-hover-pill"
-          dir="ltr"
-          style={{
-            left: Math.max(10, Math.min((window.innerWidth || 1000) - 160, hoverPill.anchor.x - 20)) + 'px',
-            top: Math.max(58, hoverPill.anchor.y - 30) + 'px',
-          }}
-          onPointerEnter={() => clearTimeout(hoverTimer.current)}
-          onPointerLeave={() => { hoverTimer.current = setTimeout(() => setHoverPill(null), 180); }}
-          onPointerDown={e => e.stopPropagation()}
-          onClick={() => {
-            const cur = hoverPill;
-            setHoverPill(null);
-            lookupText(cur.word, cur.anchor, false);
-          }}
-          title={`ترجمة "${hoverPill.word}"`}
-        >
-          <Icon name="translate" size={13} />
-          <span>{hoverPill.word}</span>
-        </button>
       )}
 
       {selBar && !transState && (
         <div
           class="v-sel-bar card"
-          dir="rtl"
+          dir={dir()}
           style={{
             left: Math.max(10, Math.min((window.innerWidth || 1000) - 340, selBar.anchor.x - 155)) + 'px',
-            top: Math.max(58, selBar.anchor.y - 44) + 'px',
+            top: (selBar.anchor.y < 110
+              ? Math.min((window.innerHeight || 800) - 52, (selBar.anchor.bottom ?? selBar.anchor.y) + 8)
+              : Math.max(58, selBar.anchor.y - 44)) + 'px',
           }}
           onPointerDown={e => e.stopPropagation()}
         >
@@ -2159,34 +2175,34 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
             }}
           >
             <Icon name="translate" size={14} />
-            <span>ترجم</span>
+            <span>{tr('Translate', 'ترجم')}</span>
           </button>
           <button
             type="button"
             class="btn ghost sm"
             onClick={async () => {
               try {
-                await navigator.clipboard?.writeText(selBar.text);
-                toast('📋', 'اتنسخ النص المحدد');
+                await navigator.clipboard?.writeText(cleanPdfSelectionText(selBar.text));
+                toast('📋', tr('Selected text copied', 'اتنسخ النص المحدد'));
               } catch { /* ignore */ }
               setSelBar(null);
             }}
           >
             <Icon name="copy" size={13} />
-            <span>نسخ</span>
+            <span>{tr('Copy', 'نسخ')}</span>
           </button>
           {selBar.boxes?.length > 0 && (
             <>
               <span class="v-sel-sep" aria-hidden="true" />
-              <div class="v-sel-colors" role="group" aria-label="هايلايت بلون">
+              <div class="v-sel-colors" role="group" aria-label={tr('Highlight color', 'هايلايت بلون')}>
                 {Object.values(COLORS).map(c => (
                   <button
                     key={c.id}
                     type="button"
                     class={'v-swatch sm' + (color === c.id ? ' on' : '')}
                     style={{ background: c.hi }}
-                    title={`هايلايت ${c.label}`}
-                    aria-label={`هايلايت ${c.label}`}
+                    title={tr(`Highlight ${c.label}`, `هايلايت ${c.label}`)}
+                    aria-label={tr(`Highlight ${c.label}`, `هايلايت ${c.label}`)}
                     onClick={() => {
                       commitStroke(selBar.anchor.bookPage, {
                         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -2205,8 +2221,8 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
               <button
                 type="button"
                 class="btn ghost icon sm"
-                title="تسطير النص المحدد"
-                aria-label="تسطير"
+                title={tr('Underline selected text', 'تسطير النص المحدد')}
+                aria-label={tr('Underline', 'تسطير')}
                 onClick={() => {
                   commitStroke(selBar.anchor.bookPage, {
                     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -2233,10 +2249,12 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
         onAddToNote={onAddToNote}
         onPlaceOnPage={txt => {
           const targetPage = transState?.anchor?.bookPage ?? activeBookPage;
-          const [nx, ny] = transState?.anchor?.pagePt || [0.35, 0.12];
+          const [nx, ny] = transState?.anchor?.wordPt || transState?.anchor?.pagePt || [0.35, 0.12];
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
           addTextBox(targetPage, {
             id,
+            kind: 'gloss',
+            word: transState?.query || '',
             x: nx,
             y: ny,
             text: txt,
@@ -2245,7 +2263,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
             boxed: true,
           });
           setTransState(null);
-          toast('📌', 'اتحطت الترجمة جنب الكلمة', 'تقدر تسحبها أو تعدلها في أي وقت');
+          toast('📌', tr('Translation placed above word', 'اتحطت الترجمة فوق الكلمة'), tr('Drag to adjust or double-click to edit', 'اسحبها للضبط أو دبل كليك للتعديل'));
         }}
       />
     </div>

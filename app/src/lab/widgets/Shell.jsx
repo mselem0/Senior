@@ -1,6 +1,7 @@
 // Shared chrome for the lab widgets: card, aria-live summary, "جرّب كده" challenge list, sliders and buttons.
 import { useEffect, useState } from 'preact/hooks';
 import { Bx } from '../../ui/components.jsx';
+import { tr } from '../../lib/i18n.js';
 import '../../ui/widgets.css';
 
 export function useReducedMotion() {
@@ -29,10 +30,10 @@ export function Widget({ title, intro, summary, challenges, ticks, controls, chi
     {controls && <div class="wgt-controls">{controls}</div>}
     <p class="wgt-summary" role="status" aria-live="polite" data-testid="wgt-summary"><Bx t={summary} /></p>
     <div class="wgt-try">
-      <h4>جرّب كده <span class="wgt-count num">{done}/{challenges.length}</span></h4>
+      <h4>{tr('Try this', 'جرّب كده')} <span class="wgt-count num">{done}/{challenges.length}</span></h4>
       <ul>{challenges.map(c => <li key={c.id} class={ticks[c.id] ? 'done' : ''}>
         <span class="wgt-tick" aria-hidden="true">{ticks[c.id] ? '✓' : ''}</span>
-        <span><Bx t={c.text} />{ticks[c.id] && <span class="wgt-sr"> (تمت)</span>}</span>
+        <span><Bx t={c.text} />{ticks[c.id] && <span class="wgt-sr"> {tr('(done)', '(تمت)')}</span>}</span>
       </li>)}</ul>
     </div>
   </section>;

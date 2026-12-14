@@ -1,7 +1,8 @@
-// Pattern tags: a canonical pattern list (with Arabic names) and `patternOf(problem, lesson)`.
+// Pattern tags: a canonical pattern list (with English & Arabic names) and `patternOf(problem, lesson)`.
 // Resolution order: per-slug override -> slug keyword rules -> lesson id/stage rules -> 'other'.
 // Pure helpers (no store access). `patternStats` / `weakestPatterns` live in patternStats.js (they need the
 // mistake log); this file only knows the plan.
+import { tr } from '../lib/i18n.js';
 
 /** Canonical patterns. `other` is the generic fallback and is never counted as "classified". */
 export const PATTERN_LIST = [
@@ -33,7 +34,10 @@ export const PATTERN_LIST = [
 export const PATTERN_IDS = PATTERN_LIST.map(p => p.id);
 const META = new Map(PATTERN_LIST.map(p => [p.id, p]));
 export const patternMeta = id => META.get(id) || META.get('other');
-export const patternName = id => patternMeta(id).ar;
+export const patternName = id => {
+  const m = patternMeta(id);
+  return tr(m.en, m.ar);
+};
 /** Patterns that carry real information (everything but the fallback). */
 export const CLASSIFIED_IDS = PATTERN_IDS.filter(id => id !== 'other');
 

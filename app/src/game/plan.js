@@ -1,6 +1,7 @@
 // Plan model: which steps a day has and when each step counts as done.
 // `plan` is window.STUDY_VOLUME ({id, days:[...]}) from study-days-data.js.
 import { addDays, diffDays, today as todayIso } from './dates.js';
+import { tr } from '../lib/i18n.js';
 
 export const pKey = (src, id) => `${src}:${id}`;
 export const DEFAULT_BLOCKS = { read: 90, solve: 60, recall: 30 };
@@ -14,24 +15,24 @@ export function steps(d, blocks = DEFAULT_BLOCKS) {
   const solveKeys = P.map(p => 'p:' + p.key).concat(d.exercises ? ['i:ex'] : [], d.extra ? ['i:extra'] : []);
   const recallKeys = (d.recall || []).map((_, i) => 'q:' + i).concat(d.spaced ? ['i:sp'] : [], d.kind === 'lesson' ? ['i:close'] : []);
   if (d.kind === 'lesson') return [
-    { id: 'learn', icon: 'read', label: 'افهم', min: blocks.read, keys: ['read'] },
-    { id: 'solve', icon: 'solve', label: 'طبّق', min: blocks.solve, keys: solveKeys },
-    { id: 'recall', icon: 'recall', label: 'استرجع', min: blocks.recall, keys: recallKeys },
+    { id: 'learn', icon: 'read', label: tr('Learn', 'افهم'), min: blocks.read, keys: ['read'] },
+    { id: 'solve', icon: 'solve', label: tr('Solve', 'طبّق'), min: blocks.solve, keys: solveKeys },
+    { id: 'recall', icon: 'recall', label: tr('Recall', 'استرجع'), min: blocks.recall, keys: recallKeys },
   ];
   if (d.kind === 'study') return [
-    { id: 'read', icon: 'read', label: 'قراءة', min: blocks.read, keys: ['read'] },
-    { id: 'solve', icon: 'solve', label: 'مسائل', min: blocks.solve, keys: solveKeys },
-    { id: 'recall', icon: 'recall', label: 'مراجعة', min: blocks.recall, keys: recallKeys }];
+    { id: 'read', icon: 'read', label: tr('Read', 'قراءة'), min: blocks.read, keys: ['read'] },
+    { id: 'solve', icon: 'solve', label: tr('Problems', 'مسائل'), min: blocks.solve, keys: solveKeys },
+    { id: 'recall', icon: 'recall', label: tr('Review', 'مراجعة'), min: blocks.recall, keys: recallKeys }];
   if (d.kind === 'practice') return [
-    { id: 'solve', icon: 'solve', label: 'مسائل', min: blocks.read + blocks.solve, keys: solveKeys },
-    { id: 'recall', icon: 'recall', label: 'مراجعة', min: blocks.recall, keys: recallKeys }];
+    { id: 'solve', icon: 'solve', label: tr('Problems', 'مسائل'), min: blocks.read + blocks.solve, keys: solveKeys },
+    { id: 'recall', icon: 'recall', label: tr('Review', 'مراجعة'), min: blocks.recall, keys: recallKeys }];
   if (d.kind === 'project') return [
-    { id: 'build', icon: 'build', label: 'المشروع', min: blocks.read + blocks.solve, keys: (d.project || []).map((_, i) => 'i:pj' + i) },
-    { id: 'recall', icon: 'recall', label: 'مراجعة', min: blocks.recall, keys: recallKeys }];
+    { id: 'build', icon: 'build', label: tr('Project', 'المشروع'), min: blocks.read + blocks.solve, keys: (d.project || []).map((_, i) => 'i:pj' + i) },
+    { id: 'recall', icon: 'recall', label: tr('Review', 'مراجعة'), min: blocks.recall, keys: recallKeys }];
   const review = [
-    { id: 'solve', icon: 'redo', label: 'حل تاني', min: blocks.solve, keys: solveKeys },
-    { id: 'recall', icon: 'recall', label: 'مراجعة', min: blocks.recall, keys: recallKeys.concat((d.checklist || []).map((_, i) => 'i:ck' + i)) },
-    { id: 'video', icon: 'video', label: 'الفيديو', min: blocks.read, keys: ['i:video'] }];
+    { id: 'solve', icon: 'redo', label: tr('Redo', 'حل تاني'), min: blocks.solve, keys: solveKeys },
+    { id: 'recall', icon: 'recall', label: tr('Review', 'مراجعة'), min: blocks.recall, keys: recallKeys.concat((d.checklist || []).map((_, i) => 'i:ck' + i)) },
+    { id: 'video', icon: 'video', label: tr('Video', 'الفيديو'), min: blocks.read, keys: ['i:video'] }];
   return d.videoOptional ? review.filter(s => s.id !== 'video') : review;
 }
 
@@ -113,7 +114,7 @@ export function schedule(plan, state, today = todayIso()) {
   return { dates, current: cur, currentDate, finish, originalFinish, shifted: diffDays(originalFinish, finish), gap, lastActive };
 }
 
-export const DEFAULT_WEEKDAYS = [0, 1, 2, 3, 4];
+export const DEFAULT_WEEKDAYS = [0, 1, 2, 3, 4, 6];
 export function studyWeekdays(settings = {}) {
   const valid = [...new Set(settings.weekdays || DEFAULT_WEEKDAYS)].filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
   return valid.length ? valid : DEFAULT_WEEKDAYS;

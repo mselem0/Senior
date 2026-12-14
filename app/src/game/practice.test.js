@@ -90,7 +90,7 @@ describe('weeks and targets', () => {
 // Tiny curriculum shaped like the real stage order, one problem per lesson (a1 repeats a slug on purpose).
 const mkLesson = (id, slug) => ({ id, title: 'Lesson ' + id, learn: 'l', focus: 'f', apply: 'a', recall: 'q', problems: slug ? [['lc', slug, slug.toUpperCase(), 'idea']] : [] });
 const mkStage = (id, lessons) => ({ id, title: 'Stage ' + id, goal: 'g', gate: ['g'], sources: [], lessons });
-const ids = ['cpp', 'ds', 'algorithms', 'engineering', 'design', 'systems', 'backend', 'frontend', 'interview'];
+const ids = ['cpp', 'ds', 'algorithms', 'engineering', 'design', 'systems', 'lld', 'production', 'interview'];
 const curriculum = { version: 2, stages: ids.map((id, i) => mkStage(id, [mkLesson(id + '1', 'p-' + id), mkLesson(id + '2', i === 1 ? 'p-cpp' : 'q-' + id), { ...mkLesson(id + '-opt', 'opt-' + id), optional: true }])) };
 const plan = buildPlan({ id: 't', days: [] }, curriculum);
 const finishAll = (st, d) => { st.days[d.day] = { read: { done: true }, items: { extra: true, close: true }, problems: Object.fromEntries(d.problems.map(([a, b]) => [`${a}:${b}`, { level: 'solo' }])), recall: { 0: { grade: 'yes' } }, u: 1 }; };
@@ -105,14 +105,14 @@ describe('stage-based rules', () => {
     expect(weeklyTarget('cpp')).toBe(0);
     expect(weeklyTarget('ds')).toBeGreaterThan(0);
     expect(weeklyTarget('algorithms')).toBeGreaterThan(weeklyTarget('ds'));
-    expect(weeklyTarget('backend')).toBeGreaterThan(weeklyTarget('ds'));
+    expect(weeklyTarget('lld')).toBeGreaterThan(weeklyTarget('ds'));
   });
-  it('mocks open from algorithms, STAR/CV from backend, nothing is locked', () => {
-    expect(practiceGates(plan, 'cpp')).toMatchObject({ target: { open: false }, mocks: { open: false, from: 'Stage algorithms' }, behavioral: { open: false, from: 'Stage backend' } });
+  it('mocks open from algorithms, STAR/CV from lld, nothing is locked', () => {
+    expect(practiceGates(plan, 'cpp')).toMatchObject({ target: { open: false }, mocks: { open: false, from: 'Stage algorithms' }, behavioral: { open: false, from: 'Stage lld' } });
     expect(practiceGates(plan, 'ds')).toMatchObject({ target: { open: true }, mocks: { open: false } });
     expect(practiceGates(plan, 'algorithms').mocks.open).toBe(true);
     expect(practiceGates(plan, 'algorithms').behavioral.open).toBe(false);
-    expect(practiceGates(plan, 'backend').behavioral.open).toBe(true);
+    expect(practiceGates(plan, 'lld').behavioral.open).toBe(true);
     expect(practiceGates(plan, 'interview')).toMatchObject({ mocks: { open: true }, behavioral: { open: true } });
   });
   it('current stage follows the first unfinished session, last stage when all done', () => {

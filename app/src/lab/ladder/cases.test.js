@@ -34,4 +34,19 @@ describe('scale ladder cases', () => {
 });
 
 import { describe as d2, it as i2, expect as e2 } from 'vitest';
-d2('ladder copy', () => { i2('uses Latin digits only', () => { e2(JSON.stringify(CASES.map(c => [c.ar, c.blurb, c.steps.map(s => [s.problem, s.fix, s.tradeoff])]))).not.toMatch(/[٠-٩]/); }); });
+import { setLangCache } from '../../lib/i18n.js';
+
+d2('ladder copy', () => {
+  i2('uses Latin digits only and localizes EN default + AR', () => {
+    e2(CASES[0].blurb).toMatch(/[A-Za-z]/);
+    e2(CASES[0].blurb).not.toMatch(/[؀-ۿ]/);
+    e2(TEMPLATES[0].title).toBe('Simple Web');
+    e2(CASES[0].steps[0].problem).not.toMatch(/[؀-ۿ]/);
+    try {
+      setLangCache('ar');
+      e2(CASES[0].blurb).toMatch(/[؀-ۿ]/);
+      e2(TEMPLATES[0].title).toBe('ويب بسيط');
+      e2(JSON.stringify(CASES.map(c => [c.ar, c.blurb, c.steps.map(s => [s.problem, s.fix, s.tradeoff])]))).not.toMatch(/[٠-٩]/);
+    } finally { setLangCache('en'); }
+  });
+});

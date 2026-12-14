@@ -3,6 +3,7 @@ import { saveStory, deleteStory, mergeStoryBank, storyChecks, coverage, readines
 import { logMock, updateMock, mockEntries, behavioralProgress, storyDone, practiceGates } from './practice.js';
 import { upgrade, merge, blank } from '../sync/store.js';
 import { buildPlan } from '../data/plan.js';
+import { setLangCache } from '../lib/i18n.js';
 
 const GOOD = {
   title: 'Cache stampede',
@@ -29,7 +30,7 @@ describe('storyChecks', () => {
     expect(c.speakSec).toBe(Math.round(c.words / 150 * 60));
     expect(c.missing).toEqual([]);
   });
-  it('rewards a complete quantified I-focused story and gives Arabic tips otherwise', () => {
+  it('rewards a complete quantified I-focused story and gives tips otherwise (EN default + AR)', () => {
     const good = storyChecks(LONG);
     expect(good.speakSec).toBeGreaterThanOrEqual(90);
     expect(good.speakSec).toBeLessThanOrEqual(180);
@@ -38,7 +39,11 @@ describe('storyChecks', () => {
     const weak = storyChecks({ s: 'We did a thing together as a team in the past.', t: '', a: '', r: '' });
     expect(weak.score).toBeLessThan(good.score);
     expect(weak.tips.length).toBeGreaterThan(2);
-    expect(weak.tips.some(t => /ناقص/.test(t))).toBe(true);
+    expect(weak.tips.some(t => /Missing/.test(t))).toBe(true);
+    try {
+      setLangCache('ar');
+      expect(storyChecks({ s: 'We did a thing together as a team in the past.', t: '', a: '', r: '' }).tips.some(t => /ناقص/.test(t))).toBe(true);
+    } finally { setLangCache('en'); }
   });
 });
 
@@ -75,7 +80,7 @@ describe('migration', () => {
     const x = { ...blank(), practice: { log: {}, mocks: {}, prep: {}, stories: { hard: { done: true, text: 'I rebuilt the importer.' }, mistake: { done: false, text: '' } } } };
     const a = upgrade(structuredClone(x)), b = upgrade(structuredClone(a)), c = upgrade(structuredClone(x));
     expect(Object.keys(a.practice.storyBank)).toEqual(['legacy-hard']);
-    expect(a.practice.storyBank['legacy-hard']).toMatchObject({ title: 'مشروع أو تحدّي صعب', s: 'I rebuilt the importer.', migratedFrom: 'hard', u: 0 });
+    expect(a.practice.storyBank['legacy-hard']).toMatchObject({ title: 'A hard project / challenge', s: 'I rebuilt the importer.', migratedFrom: 'hard', u: 0 });
     expect(a.practice.stories.hard).toEqual({ done: true, text: 'I rebuilt the importer.' });
     expect(b.practice).toEqual(a.practice);
     expect(c.practice).toEqual(a.practice);

@@ -3,11 +3,13 @@
 // Mutators take the state object `st` and are meant to run inside `update(...)` / `act(...)`.
 import { currentDay, dayDone, dayProgress, steps, schedule, studyWeekdays, isStudyDate, dayProblems } from './plan.js';
 import { stageProgress } from '../data/plan.js';
-import { addDays, today as todayIso } from './dates.js';
+import { addDays, parse, today as todayIso } from './dates.js';
 import { problemSummary, solvedBetween, reviewQueue, safeSubmission, practiceGoal, currentStage, weeklyTarget, practiceGates, suggestNext, mockThisWeek } from './practice.js';
 import { streakFor, streakInfo } from './engine.js';
 import { initCard, review, gradeFor, cardFromLegacy } from './fsrs-core.js';
 import { clearDayProgress, clearProgress, restoreProgress } from '../sync/store.js';
+import { tr, isAr, normalizeLang } from '../lib/i18n.js';
+import { locStage, locDay } from '../data/i18n/localize.js';
 
 const stamp = (o, now) => { if (o) o.u = now; return o; };
 const sum = (xs, f) => xs.reduce((n, x) => n + f(x), 0);
@@ -80,18 +82,45 @@ export const searchText = value => String(value ?? '').toLocaleLowerCase();
  * Plan screen model: stage selection, search across lessons + sources, status filter,
  * pagination and the week window. `opts`: { stageId, filter, status, page, weekOffset, now }.
  */
+export function dayProblemProgress(day, dayState) {
+  const probs = dayProblems(day);
+  const solved = probs.filter(p => Boolean(dayState?.problems?.[p.key]?.level)).length;
+  return [solved, probs.length];
+}
+function withStageProblems(stages, state) {
+  return stages.map(s => {
+    let problemsSolved = 0, problemsTotal = 0;
+    for (const d of s.days) {
+      const [a, b] = dayProblemProgress(d, state.days?.[d.day]);
+      problemsSolved += a; problemsTotal += b;
+    }
+    return { ...s, problemsSolved, problemsTotal };
+  });
+}
+
 export function planView(plan, state, opts = {}) {
   const { stageId, filter = '', status = 'all', page = 0, weekOffset = 0, now = todayIso() } = opts;
   const blocks = state.settings?.blocks;
   const done = d => dayDone(d, state.days?.[d.day], blocks);
   const S = schedule(plan, state, now), dates = S.dates;
   const current = currentDay(plan, state);
-  const stages = stageProgress(plan, state, dayDone);
+  const stages = withStageProblems(stageProgress(plan, state, dayDone), state).map(s => {
+    const loc = locStage(s);
+    const weekFrom = s.days[0]?.week || 1;
+    const weekTo = s.days.at(-1)?.week || weekFrom;
+    const stageDates = s.days.map(d => dates[d.day]).filter(Boolean);
+    return { ...loc, weekFrom, weekTo, dateFrom: stageDates[0] || null, dateTo: stageDates.at(-1) || null };
+  });
+  const problemsSolved = sum(stages, s => s.problemsSolved);
+  const problemsTotal = sum(stages, s => s.problemsTotal);
+  const planStart = stages.find(s => s.dateFrom)?.dateFrom || null;
+  const planFinish = [...stages].reverse().find(s => s.dateTo)?.dateTo || null;
+  const totalWeeks = stages.at(-1)?.weekTo || 0;
   const selectedId = stages.some(s => s.id === stageId) ? stageId : (current?.stageId || stages[0]?.id);
   const stage = stages.find(s => s.id === selectedId) || stages[0];
   const total = plan.days.length, completed = plan.days.filter(done).length;
   const selectedOptional = plan.optionalDays.filter(d => d.stageId === stage.id);
-  const focusDay = current || plan.days.find(d => !done(d)) || plan.days.at(-1);
+  const focusDay = locDay(current || plan.days.find(d => !done(d)) || plan.days.at(-1));
   const focusDone = Boolean(focusDay) && done(focusDay);
 
   const query = searchText(filter.trim());
@@ -116,6 +145,7 @@ export function planView(plan, state, opts = {}) {
 
   return {
     now, dates, current, stages, stage, total, completed, passedStages: stages.filter(s => s.passed).length,
+    problemsSolved, problemsTotal, planStart, planFinish, totalWeeks,
     selectedOptional, focusDay, focusDone, query, searchResults, sourceMatches, combinedResults,
     searchPageCount, searchPageResults, visibleDays, pageCount, pageDays, weekDates,
     weekDays: weekDates.map(date => ({ date, isToday: date === now, days: plan.days.filter(d => dates[d.day] === date) })),
@@ -127,12 +157,12 @@ const problemUrl = (src, id) => src === 'lc' ? `https://leetcode.com/problems/${
 /** One stage's sessions grouped by study week, with per-session done/progress/date. `status`: all | remaining | completed. */
 export function stageSessions(plan, state, { stageId, status = 'all', now = todayIso() } = {}) {
   const blocks = state.settings?.blocks, S = schedule(plan, state, now), current = currentDay(plan, state);
-  const stages = stageProgress(plan, state, dayDone);
+  const stages = withStageProblems(stageProgress(plan, state, dayDone), state).map(s => locStage(s));
   const stage = stages.find(s => s.id === stageId);
   if (!stage) return null;
   const rows = stage.days.map(day => {
     const ds = state.days?.[day.day], done = dayDone(day, ds, blocks), [a, b] = dayProgress(day, ds, blocks);
-    return { day, done, progress: [a, b], date: S.dates[day.day] || null, current: current?.id === day.id };
+    return { day, done, progress: [a, b], problems: dayProblemProgress(day, ds), date: S.dates[day.day] || null, current: current?.id === day.id };
   });
   const shown = rows.filter(r => status === 'all' || (status === 'completed' ? r.done : !r.done));
   const groups = [];
@@ -142,24 +172,25 @@ export function stageSessions(plan, state, { stageId, status = 'all', now = toda
     if (!g || g.week !== week) groups.push(g = { week, from: r.date, to: r.date, rows: [] });
     g.rows.push(r); if (r.date) { if (!g.from || r.date < g.from) g.from = r.date; if (!g.to || r.date > g.to) g.to = r.date; }
   }
-  const optional = plan.optionalDays.filter(d => d.stageId === stage.id).map(day => ({ day, done: dayDone(day, state.days?.[day.day], blocks) }));
+  const optional = plan.optionalDays.filter(d => d.stageId === stage.id).map(day => ({ day, done: dayDone(day, state.days?.[day.day], blocks), problems: dayProblemProgress(day, state.days?.[day.day]) }));
   return { stage, stageIndex: stages.indexOf(stage), stageCount: stages.length, groups, total: rows.length, shown: shown.length, optional, current };
 }
 
 /** Everything a session preview shows: goal, learn/apply/recall/evidence, resources, problems, date and neighbours. */
 export function sessionInfo(plan, state, dayId, now = todayIso()) {
   const all = [...plan.days, ...plan.optionalDays];
-  const day = all.find(d => d.id === dayId || String(d.day) === String(dayId));
-  if (!day) return null;
+  const rawDay = all.find(d => d.id === dayId || String(d.day) === String(dayId));
+  if (!rawDay) return null;
+  const day = locDay(rawDay);
   const blocks = state.settings?.blocks, ds = state.days?.[day.day], l = day.lesson || {};
   const S = schedule(plan, state, now);
-  const optional = plan.optionalDays.includes(day);
-  const idx = plan.days.indexOf(day);
-  const read = (day.read || []).map(r => ({ title: `${plan.books?.[r.book] || r.book} · ص ${r.from}–${r.to}`, why: [r.start, r.stop].filter(Boolean).join(' ← '), minutes: 0 }));
+  const optional = plan.optionalDays.includes(rawDay);
+  const idx = plan.days.indexOf(rawDay);
+  const read = (day.read || []).map(r => ({ title: `${plan.books?.[r.book] || r.book} · ${tr('pp.', 'ص')} ${r.from}–${r.to}`, why: [r.start, r.stop].filter(Boolean).join(isAr() ? ' ← ' : ' → '), minutes: 0 }));
   const focus = Array.isArray(day.focus) ? day.focus : [];
   const [a, b] = dayProgress(day, ds, blocks);
   return {
-    day, id: day.id, stage: plan.curriculum.stages.find(s => s.id === day.stageId), optional,
+    day, id: day.id, stage: locStage(plan.curriculum.stages.find(s => s.id === day.stageId)), optional,
     goal: l.goal || '', learn: l.learn || '', widget: l.widget || null, apply: l.apply || day.extra || '', evidence: l.evidence || '',
     focus, recall: (day.recall || []).filter(Boolean), resources: [...(l.resources || []), ...read],
     problems: dayProblems(day).map(p => ({ ...p, url: problemUrl(p.src, p.id) })),
@@ -217,12 +248,13 @@ export function setBlocks(st, nb, now = Date.now()) {
   return true;
 }
 export function setWeekdays(st, days, now = Date.now()) {
-  if (days.length !== 5) return false;
+  if (days.length < 5 || days.length > 6) return false;
   applySetting(st, s => { s.weekdays = [...days]; }, now);
   return true;
 }
 export function toggleWeekday(days, n) { return days.includes(n) ? days.filter(d => d !== n) : [...days, n]; }
 export function setTheme(st, theme, now = Date.now()) { if (THEMES.includes(theme)) applySetting(st, s => { s.theme = theme; }, now); }
+export function setLang(st, lang, now = Date.now()) { applySetting(st, s => { s.lang = normalizeLang(lang); }, now); }
 export function setMuted(st, muted, now = Date.now()) { applySetting(st, s => { s.muted = Boolean(muted); }, now); }
 export function setStart(st, date, now = Date.now()) { if (date) applySetting(st, s => { s.start = date; }, now); }
 
@@ -248,8 +280,8 @@ export const resetAllProgress = (st, now = Date.now()) => clearProgress(st, now)
 
 /** Backup files are accepted only for these shapes. Throws an Error with a user-facing message. */
 export function validateBackup(data, size = 0) {
-  if (size > 10_000_000) throw Error('ملف كبير جدًا.');
-  if (!data || ![5, 6].includes(data.version) || !data.days || !data.settings || typeof data.days !== 'object' || Array.isArray(data.days)) throw Error('صيغة النسخة غير مدعومة.');
+  if (size > 10_000_000) throw Error(tr('File is too large.', 'ملف كبير جدًا.'));
+  if (!data || ![5, 6].includes(data.version) || !data.days || !data.settings || typeof data.days !== 'object' || Array.isArray(data.days)) throw Error(tr('Unsupported backup format.', 'صيغة النسخة غير مدعومة.'));
   return data;
 }
 export const restoreBackup = (st, data, now = Date.now()) => restoreProgress(st, data, now);
@@ -301,4 +333,66 @@ export function resetProblem(st, dayNum, key, now = Date.now()) {
   const d = st.days[dayNum], q = d?.problems?.[key];
   if (!q) return;
   delete q.startedAt; delete q.level; q.u = now; stamp(d, now);
+}
+
+/** Monthly study calendar grid (Sun..Sat) mapping each YYYY-MM-DD cell to scheduled sessions and rest days. */
+export function monthCalendar(plan, state, { year, month, now = todayIso() } = {}) {
+  const anchor = parse(now);
+  const y = Number.isInteger(year) ? year : anchor.getFullYear();
+  const m = Number.isInteger(month) ? month : anchor.getMonth();
+  const blocks = state.settings?.blocks;
+  const weekdays = studyWeekdays(state.settings);
+  const { dates } = schedule(plan, state, now);
+  const current = currentDay(plan, state);
+  const stageById = new Map(plan.curriculum.stages.map((s, index) => {
+    const loc = locStage(s);
+    return [s.id, { id: s.id, title: loc.title, index }];
+  }));
+
+  const byDate = new Map();
+  for (const d of plan.days) {
+    const dt = dates[d.day];
+    if (!dt) continue;
+    const item = {
+      day: locDay(d),
+      stage: stageById.get(d.stageId) || null,
+      done: dayDone(d, state.days?.[d.day], blocks),
+      isCurrent: current?.day === d.day,
+      problems: dayProblemProgress(d, state.days?.[d.day]),
+      videos: (d.lesson?.resources || []).filter(r => r.kind === 'youtube' || /(?:youtu\.be\/|youtube\.com\/watch\?v=)/.test(r.url || '')).length,
+    };
+    const arr = byDate.get(dt);
+    if (arr) arr.push(item); else byDate.set(dt, [item]);
+  }
+
+  const firstOfMonth = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  const firstDow = parse(firstOfMonth).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+  const gridStart = addDays(firstOfMonth, -firstDow);
+
+  const cells = Array.from({ length: totalCells }, (_, i) => {
+    const date = addDays(gridStart, i);
+    const pd = parse(date);
+    return {
+      date,
+      dayNum: pd.getDate(),
+      inMonth: pd.getFullYear() === y && pd.getMonth() === m,
+      isToday: date === now,
+      isRest: !isStudyDate(date, weekdays),
+      sessions: byDate.get(date) || [],
+    };
+  });
+
+  const inMonthSessions = cells.filter(c => c.inMonth).flatMap(c => c.sessions);
+  return {
+    year: y,
+    month: m,
+    now,
+    cells,
+    monthSessions: inMonthSessions.length,
+    monthDone: inMonthSessions.filter(s => s.done).length,
+    monthProblems: sum(inMonthSessions, s => s.problems[1]),
+    monthProblemsSolved: sum(inMonthSessions, s => s.problems[0]),
+  };
 }

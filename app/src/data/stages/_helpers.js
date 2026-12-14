@@ -1,16 +1,18 @@
 export const lc = (slug, title, why) => ['lc', slug, title, why];
 export const lesson = (id, title, goal, learn, apply, recall, evidence, resources, problems = [], prerequisites = [], optional = false) => ({
   id, title, goal, prerequisites, learn, apply, recall, evidence, resources, problems, minutes: 180,
-  sessionScope: 'جلسة واحدة؛ المؤقّت يتبع تقسيم وقتك في الإعدادات. بوابات الإتقان والمخرجات التي تتطلب تكرارًا تمتد عبر جلسات مستقلة.',
+  sessionScope: 'One session; the timer follows your Settings split. Mastery gates and multi-day deliverables span independent sessions.',
   ...(optional ? { optional: true } : {}),
 });
 export const link = (title, url, why, minutes = 60, kind = 'link') => ({ title, url, why, minutes, kind });
+export const yt = (id, title, why, minutes = 15, list = '') =>
+  link(title, `https://www.youtube.com/watch?v=${id}${list ? `&list=${list}` : ''}`, why, minutes, 'youtube');
 export const nc = (slug, title, why) => lc(slug, title, why);
-export const q = (slug, title, why = 'تطبيق مباشر لفكرة الجلسة.') => lc(slug, title, why);
+export const q = (slug, title, why = 'Direct application of the session concept.') => lc(slug, title, why);
 // Daily session: same shape as `lesson`, with its own time budget.
 export const sess = (id, title, goal, learn, apply, recall, evidence, resources, problems, minutes = 150, optional = false) => ({
   ...lesson(id, title, goal, learn, apply, recall, evidence, resources, problems, [], optional),
-  minutes, sessionScope: `تقدير محتوى الجلسة: ${minutes} دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.`,
+  minutes, sessionScope: `Estimated session content: ${minutes} min; timer blocks follow your Settings.`,
 });
 // Linear prerequisite chain inside a stage; `first` lists prerequisites of the first session.
 export const chain = (items, first = []) => items.map((item, i) => ({ ...item, prerequisites: i === 0 ? first : [items[i - 1].id] }));
@@ -23,7 +25,7 @@ export const mit = 'https://ocw.mit.edu/courses/6-006-introduction-to-algorithms
 export const jonas = 'https://jonas.io/courses';
 export const gio = 'https://www.youtube.com/playlist?list=PLr3d3QYzkw2xTKNyWpm7XZ63j-HntTyvC';
 export const laravel = 'https://laravel.com/docs';
-export const weiss = (ch, why, minutes = 60) => link(`Weiss ${ch}`, weissUrl, `${why} (القراءة الأساسية للجلسة)`, minutes);
-export const cphl = (ch, why, minutes = 60) => link(`CPH ${ch}`, cph, `${why} (القراءة الأساسية للجلسة)`, minutes);
+export const weiss = (ch, why, minutes = 60) => link(`Weiss ${ch}`, weissUrl, `${why} (Primary reading)`, minutes);
+export const cphl = (ch, why, minutes = 60) => link(`CPH ${ch}`, cph, `${why} (Primary reading)`, minutes);
 export const ncl = (why, minutes = 45) => link('NeetCode practice', neetcode, why, minutes);
 export const mitl = (why, minutes = 45) => link('MIT 6.006 lectures', mit, why, minutes);

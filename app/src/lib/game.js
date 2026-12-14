@@ -5,6 +5,7 @@ import { dayDone, schedule } from '../game/plan.js';
 import { today } from '../game/dates.js';
 import { getState, update, touch, markActive } from '../sync/store.js';
 import { toast, floatXp, celebrate, play, AR } from './ui.jsx';
+import { tr } from './i18n.js';
 import { buildPlan } from '../data/plan.js';
 
 export const PLAN = buildPlan(window.STUDY_VOLUME);
@@ -63,17 +64,17 @@ export function rewardCheck(g = game()) {
   update(st => touch(st.seen));
   if (g.phaseDone && newBadges.some(b => b.id === 'phase-cpp')) {
     play(snd, 'up', muted);
-    return celebrate({ glyph: '🏁', title: 'وصلت قرية C++', text: 'خلّصت أول مرحلة كاملة. المرحلة الجاية (Data Structures) اتفتحت.', cta: 'يلا' });
+    return celebrate({ glyph: '🏁', title: tr('Reached C++ Village', 'وصلت قرية C++'), text: tr('You completed the first stage. Data Structures is now unlocked.', 'خلّصت أول مرحلة كاملة. المرحلة الجاية (Data Structures) اتفتحت.'), cta: tr("Let's go", 'يلا') });
   }
   if (newRewards.length) {
     play(snd, 'up', muted);
     const r = newRewards[0];
-    return celebrate({ glyph: '🎁', title: 'كسبت مكافأة', text: `«${r.title}» — إنت تستاهلها. روح خدها.`, cta: 'هاخدها 😄' });
+    return celebrate({ glyph: '🎁', title: tr('Reward Unlocked', 'كسبت مكافأة'), text: tr(`"${r.title}" — you earned it. Go claim it.`, `«${r.title}» — إنت تستاهلها. روح خدها.`), cta: tr('Claim 😄', 'هاخدها 😄') });
   }
   if (leveled) {
     play(snd, 'up', muted);
     const unlocked = g.unlocks.filter(u => u.level === g.level);
-    return celebrate({ glyph: '⛰️', title: `المستوى ${AR(g.level)}`, text: `بقيت «${g.title.name}».${unlocked.length ? ' اتفتحلك: ' + unlocked.map(u => u.name).join('، ') + '.' : ''}` });
+    return celebrate({ glyph: '⛰️', title: tr(`Level ${AR(g.level)}`, `المستوى ${AR(g.level)}`), text: tr(`You reached "${g.title.name}".${unlocked.length ? ' Unlocked: ' + unlocked.map(u => u.name).join(', ') + '.' : ''}`, `بقيت «${g.title.name}».${unlocked.length ? ' اتفتحلك: ' + unlocked.map(u => u.name).join('، ') + '.' : ''}`) });
   }
-  for (const b of newBadges) { play(snd, 'up', muted); toast(b.icon, `بادج جديدة: ${b.name}`, b.desc, 5000); }
+  for (const b of newBadges) { play(snd, 'up', muted); toast(b.icon, tr(`New badge: ${b.name}`, `بادج جديدة: ${b.name}`), b.desc, 5000); }
 }

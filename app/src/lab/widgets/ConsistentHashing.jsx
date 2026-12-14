@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { AR } from '../../lib/ui.jsx';
+import { tr } from '../../lib/i18n.js';
 import { Widget, Slider, Btn, Meter, useTicks, pct } from './Shell.jsx';
 import { hash32 } from './util.js';
 import { SPACE, makeKeys, buildRing, assign, change, load, serverName } from './hashing.js';
@@ -40,21 +41,29 @@ export function ConsistentHashing() {
   });
   const n = servers.length;
   const summary = last
-    ? `${last.action === 'add' ? 'أضفت' : 'حذفت'} سيرفر (من ${AR(last.from)} إلى ${AR(n)}) بـ ${AR(last.vn)} virtual nodes: الـ ring نقل ${AR(pct(last.ring))}% من المفاتيح (المتوقع حوالي 1/N = ${AR(pct(1 / Math.max(last.from, n)))}%)، بينما hash mod N نقل ${AR(pct(last.mod))}%.`
-    : `${AR(n)} سيرفرات، ${AR(vnodes)} virtual nodes لكل واحد، و200 مفتاح موزعة. أضف أو احذف سيرفر وشوف كام مفتاح بيتحرك.`;
+    ? tr(
+      `${last.action === 'add' ? 'Added' : 'Removed'} a server (${AR(last.from)} → ${AR(n)}) with ${AR(last.vn)} virtual nodes: the ring moved ${AR(pct(last.ring))}% of keys (expected ~1/N = ${AR(pct(1 / Math.max(last.from, n)))}%), while hash mod N moved ${AR(pct(last.mod))}%.`,
+      `${last.action === 'add' ? 'أضفت' : 'حذفت'} سيرفر (من ${AR(last.from)} إلى ${AR(n)}) بـ ${AR(last.vn)} virtual nodes: الـ ring نقل ${AR(pct(last.ring))}% من المفاتيح (المتوقع حوالي 1/N = ${AR(pct(1 / Math.max(last.from, n)))}%)، بينما hash mod N نقل ${AR(pct(last.mod))}%.`
+    )
+    : tr(
+      `${AR(n)} servers, ${AR(vnodes)} virtual nodes each, and 200 keys distributed. Add or remove a server to see how many keys move.`,
+      `${AR(n)} سيرفرات، ${AR(vnodes)} virtual nodes لكل واحد، و200 مفتاح موزعة. أضف أو احذف سيرفر وشوف كام مفتاح بيتحرك.`
+    );
 
-  return <Widget kind="hashing" title="Consistent hashing مقابل hash mod N" intro="كل مفتاح بيروح لأول virtual node في اتجاه عقارب الساعة. النقط الصغيرة مفاتيح ملوّنة بصاحبها، والمحاطة بخط تخين هي اللي اتنقلت."
+  return <Widget kind="hashing"
+    title={tr('Consistent hashing vs. hash mod N', 'Consistent hashing مقابل hash mod N')}
+    intro={tr('Each key goes to the first virtual node clockwise. Small dots are keys colored by owner; thick-outlined dots moved.', 'كل مفتاح بيروح لأول virtual node في اتجاه عقارب الساعة. النقط الصغيرة مفاتيح ملوّنة بصاحبها، والمحاطة بخط تخين هي اللي اتنقلت.')}
     summary={summary} ticks={ticks} challenges={[
-      { id: 'a', text: 'أضف أو احذف سيرفر وراقب نسبة المفاتيح المنقولة.' },
-      { id: 'b', text: 'ارفع الـ virtual nodes إلى 100 أو أكتر ثم غيّر عدد السيرفرات: النقل يقترب من 1/N.' },
-      { id: 'c', text: 'قارن: خلّي الـ ring ينقل أقل من نص اللي ينقله hash mod N.' }]}
+      { id: 'a', text: tr('Add or remove a server and watch the percentage of keys moved.', 'أضف أو احذف سيرفر وراقب نسبة المفاتيح المنقولة.') },
+      { id: 'b', text: tr('Raise virtual nodes to 100+ then change server count: moves approach 1/N.', 'ارفع الـ virtual nodes إلى 100 أو أكتر ثم غيّر عدد السيرفرات: النقل يقترب من 1/N.') },
+      { id: 'c', text: tr('Compare: keep ring moves below half of hash mod N moves.', 'قارن: خلّي الـ ring ينقل أقل من نص اللي ينقله hash mod N.') }]}
     controls={<>
-      <div class="wgt-sliders" style="width:100%"><Slider label="Virtual nodes لكل سيرفر" value={vnodes} min={1} max={200} onChange={setV} /></div>
-      <Btn onClick={() => mutate('add')} disabled={n >= 8}>أضف سيرفر</Btn>
-      <Btn onClick={() => mutate('remove')} disabled={n <= 2}>احذف سيرفر</Btn>
+      <div class="wgt-sliders" style="width:100%"><Slider label={tr('Virtual nodes per server', 'Virtual nodes لكل سيرفر')} value={vnodes} min={1} max={200} onChange={setV} /></div>
+      <Btn onClick={() => mutate('add')} disabled={n >= 8}>{tr('Add server', 'أضف سيرفر')}</Btn>
+      <Btn onClick={() => mutate('remove')} disabled={n <= 2}>{tr('Remove server', 'احذف سيرفر')}</Btn>
     </>}>
-    <svg class="wgt-svg" viewBox="0 0 320 320" role="img" aria-label={`حلقة hashing: ${n} سيرفرات و200 مفتاح`} focusable="false">
-      <title>حلقة consistent hashing</title>
+    <svg class="wgt-svg" viewBox="0 0 320 320" role="img" aria-label={tr(`Hashing ring: ${n} servers and 200 keys`, `حلقة hashing: ${n} سيرفرات و200 مفتاح`)} focusable="false">
+      <title>{tr('Consistent hashing ring', 'حلقة consistent hashing')}</title>
       <circle class="ring-guide" cx={C} cy={C} r={R - 22} />
       {servers.map(s => <path key={s} class={'ring-seg s' + (s % 8)} d={(paths[s] || []).join('')} />)}
       {keys.map((k, i) => { const [x, y] = pt(angles[i], R - 22), mv = last?.movedKeys.has(i); return <circle key={k} class={'key-dot c' + (owners[i] % 8) + (mv ? ' moved' : '')} cx={f(x)} cy={f(y)} r={mv ? 4 : 3} />; })}

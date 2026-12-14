@@ -4,6 +4,7 @@
 import { STORIES } from './practice.js';
 import { companyById } from '../data/companies.js';
 import { patternStats } from './patternStats.js';
+import { tr } from '../lib/i18n.js';
 
 const bank = state => state?.practice?.storyBank || {};
 const clean = v => (typeof v === 'string' ? v.trim() : '');
@@ -55,7 +56,7 @@ export function migrateLegacyStories(practice) {
     const text = clean(old?.text), id = `legacy-${oldId}`;
     if (!text || b[id]) continue;
     const prompt = STORIES.find(x => x.id === oldId);
-    b[id] = { id, title: prompt?.ar || oldId, s: text, t: '', a: '', r: '', metrics: '', tags: [], updatedAt: 0, u: 0, migratedFrom: oldId };
+    b[id] = { id, title: prompt ? tr(prompt.en, prompt.ar) : oldId, s: text, t: '', a: '', r: '', metrics: '', tags: [], updatedAt: 0, u: 0, migratedFrom: oldId };
   }
   return practice;
 }
@@ -85,13 +86,18 @@ export function storyChecks(story) {
   score += l4Signals.length >= 2 ? 10 : l4Signals.length ? 5 : 0;
   score = Math.max(0, Math.min(100, score));
   const tips = [];
-  const names = { s: 'الموقف (Situation)', t: 'المهمة (Task)', a: 'الإجراء (Action)', r: 'النتيجة (Result)' };
-  for (const k of missing) tips.push(`ناقص جزء ${names[k]}.`);
-  if (!hasMetric) tips.push('ضيف رقم أو نسبة للنتيجة (وقت وفّرته، نسبة تحسن، عدد مستخدمين).');
-  if (iWeRatio.ratio !== null && iWeRatio.ratio < 0.5) tips.push('كتر "we" وقل "I": المقابِل عايز يعرف دورك إنت بالظبط.');
-  if (w.length && speakSec < 90) tips.push('القصة قصيرة، الهدف من 90 لـ 180 ثانية؛ زوّد تفاصيل الإجراء.');
-  if (speakSec > 180) tips.push('القصة طويلة (أكتر من 3 دقايق)؛ اختصر الموقف وركّز على الإجراء والنتيجة.');
-  if (!l4Signals.length && w.length) tips.push('لمّح لمستوى L4: نطاق أكبر، غموض اتعاملت معاه، أو تأثير على ناس مش بتتبعك.');
+  const names = {
+    s: tr('Situation', 'الموقف (Situation)'),
+    t: tr('Task', 'المهمة (Task)'),
+    a: tr('Action', 'الإجراء (Action)'),
+    r: tr('Result', 'النتيجة (Result)'),
+  };
+  for (const k of missing) tips.push(tr(`Missing ${names[k]} section.`, `ناقص جزء ${names[k]}.`));
+  if (!hasMetric) tips.push(tr('Add a number or metric to the result (time saved, % improvement, user count).', 'ضيف رقم أو نسبة للنتيجة (وقت وفّرته، نسبة تحسن، عدد مستخدمين).'));
+  if (iWeRatio.ratio !== null && iWeRatio.ratio < 0.5) tips.push(tr('Too much "we", not enough "I": the interviewer wants to know your exact role.', 'كتر "we" وقل "I": المقابِل عايز يعرف دورك إنت بالظبط.'));
+  if (w.length && speakSec < 90) tips.push(tr('Story is too short (target 90–180s); add more detail to your Action.', 'القصة قصيرة، الهدف من 90 لـ 180 ثانية؛ زوّد تفاصيل الإجراء.'));
+  if (speakSec > 180) tips.push(tr('Story is too long (over 3 min); shorten Situation and focus on Action and Result.', 'القصة طويلة (أكتر من 3 دقايق)؛ اختصر الموقف وركّز على الإجراء والنتيجة.'));
+  if (!l4Signals.length && w.length) tips.push(tr('Add L4 signals: broader scope, ambiguity handled, or cross-team influence.', 'لمّح لمستوى L4: نطاق أكبر، غموض اتعاملت معاه، أو تأثير على ناس مش بتتبعك.'));
   return { iWeRatio, hasMetric, words: w.length, speakSec, missing, l4Signals, score, tips };
 }
 

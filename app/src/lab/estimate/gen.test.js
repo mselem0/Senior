@@ -1,14 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { generate, grade, parseNumber, KINDS } from './gen.js';
+import { setLangCache } from '../../lib/i18n.js';
 
 describe('estimate generator', () => {
-  it('is deterministic and covers every kind', () => {
+  it('is deterministic and covers every kind (EN default + AR)', () => {
     expect(generate(5, 'qps')).toEqual(generate(5, 'qps'));
     for (const k of KINDS) {
       const g = generate(11, k);
       expect(g.kind).toBe(k); expect(g.answer).toBeGreaterThan(0); expect(g.unit).toBeTruthy();
-      expect(g.prompt).toMatch(/[؀-ۿ]/); expect(g.steps.length).toBeGreaterThanOrEqual(2); expect(Object.keys(g.givens).length).toBeGreaterThan(0);
+      expect(g.prompt).toMatch(/[A-Za-z]/); expect(g.prompt).not.toMatch(/[؀-ۿ]/);
+      expect(g.steps.length).toBeGreaterThanOrEqual(2); expect(Object.keys(g.givens).length).toBeGreaterThan(0);
     }
+    try {
+      setLangCache('ar');
+      for (const k of KINDS) expect(generate(11, k).prompt).toMatch(/[؀-ۿ]/);
+    } finally { setLangCache('en'); }
     expect(KINDS).toContain(generate(3).kind);
   });
   it('qps answer matches the givens', () => {

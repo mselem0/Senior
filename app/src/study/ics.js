@@ -2,9 +2,10 @@
 // (read / solve / recall), each with a VALARM 10 minutes before. Pure; the caller downloads the text.
 import { addDays } from '../game/dates.js';
 import { studyWeekdays } from '../game/plan.js';
+import { tr, isAr } from '../lib/i18n.js';
 
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-export const BLOCKS = [['read', 'قراءة'], ['solve', 'مسائل'], ['recall', 'مراجعة']];
+export const BLOCKS = [['read', 'Read'], ['solve', 'Solve'], ['recall', 'Recall']];
 export const ALARM_MIN = 10;
 
 const dow = date => new Date(date + 'T12:00:00Z').getUTCDay();
@@ -37,22 +38,25 @@ export const firstOn = (start, wd) => { let d = start; while (dow(d) !== wd) d =
  *   `settings` carries `blocks` (minutes) and `weekdays`; `time` is "HH:MM" local start of the first block (default 20:00).
  *   Times are floating local times, so the calendar app shows them in the user's own zone.
  */
-export function weeklyIcs({ start, settings = {}, time = '20:00', now = new Date(), name = 'رحلتي' }) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(start || '')) throw Error('حدد تاريخ البداية أولًا.');
-  const m = /^(\d{1,2}):(\d{2})$/.exec(time); if (!m || +m[1] > 23 || +m[2] > 59) throw Error('الوقت غير صحيح.');
+export function weeklyIcs({ start, settings = {}, time = '20:00', now = new Date(), name }) {
+  const calName = name ?? tr('Rehlti', 'رحلتي');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start || '')) throw Error(tr('Set a start date first.', 'حدد تاريخ البداية أولًا.'));
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time); if (!m || +m[1] > 23 || +m[2] > 59) throw Error(tr('Invalid time.', 'الوقت غير صحيح.'));
   const [hh, mm] = [+m[1], +m[2]], blocks = settings.blocks || {}, days = studyWeekdays(settings);
   const dtstamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rehlti//Study Schedule//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsText(name)}`];
+  const prodLang = isAr() ? 'AR' : 'EN';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//Rehlti//Study Schedule//${prodLang}`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsText(calName)}`];
+  const blockList = [['read', tr('Read', 'قراءة')], ['solve', tr('Solve', 'مسائل')], ['recall', tr('Recall', 'مراجعة')]];
   for (const wd of [...days].sort((a, b) => a - b)) {
     const date = firstOn(start, wd);
     let offset = 0;
-    for (const [id, label] of BLOCKS) {
+    for (const [id, label] of blockList) {
       const min = Math.max(5, Math.min(240, Math.round(+blocks[id] || 0))) || 60;
       L.push('BEGIN:VEVENT', `UID:${id}-${BYDAY[wd]}@rehlti.study`, `DTSTAMP:${dtstamp}`,
         `DTSTART:${stamp(date, hh, mm, offset)}`, `DTEND:${stamp(date, hh, mm, offset + min)}`,
-        `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[wd]}`, `SUMMARY:${icsText(`${name} — ${label}`)}`,
-        `DESCRIPTION:${icsText(`بلوك ${label} · ${min} دقيقة`)}`, 'TRANSP:OPAQUE',
-        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`بعد ${ALARM_MIN} دقايق: ${label}`)}`, `TRIGGER:-PT${ALARM_MIN}M`, 'END:VALARM', 'END:VEVENT');
+        `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[wd]}`, `SUMMARY:${icsText(`${calName} — ${label}`)}`,
+        `DESCRIPTION:${icsText(tr(`${label} block · ${min} min`, `بلوك ${label} · ${min} دقيقة`))}`, 'TRANSP:OPAQUE',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(tr(`In ${ALARM_MIN} min: ${label}`, `بعد ${ALARM_MIN} دقايق: ${label}`))}`, `TRIGGER:-PT${ALARM_MIN}M`, 'END:VALARM', 'END:VEVENT');
       offset += min;
     }
   }

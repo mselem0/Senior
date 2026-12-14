@@ -1,9 +1,9 @@
 // Pure routing helpers: the four tabs, hash <-> ui state, and migration of old `ui.screen` values.
 export const TABS = [
-  { id: 'today', label: 'اليوم', icon: 'today' },
-  { id: 'plan', label: 'الخطة', icon: 'plan' },
-  { id: 'practice', label: 'تمرّن', icon: 'practice' },
-  { id: 'notes', label: 'نوتسي', icon: 'notes' },
+  { id: 'today', en: 'Today', label: 'اليوم', icon: 'today' },
+  { id: 'plan', en: 'Plan', label: 'الخطة', icon: 'plan' },
+  { id: 'practice', en: 'Practice', label: 'تمرّن', icon: 'practice' },
+  { id: 'notes', en: 'Notes', label: 'نوتسي', icon: 'notes' },
 ];
 export const TAB_IDS = TABS.map(t => t.id);
 export const SCREEN_IDS = [...TAB_IDS, 'study'];

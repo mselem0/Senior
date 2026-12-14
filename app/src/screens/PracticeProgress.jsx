@@ -5,9 +5,12 @@ import { PLAN } from '../lib/game.js';
 import { stageProgress } from '../data/plan.js';
 import { dayDone } from '../game/plan.js';
 import { patternStats } from '../game/patternStats.js';
-import { patternName, PATTERN_IDS } from '../game/patterns.js';
+import { patternMeta, PATTERN_IDS } from '../game/patterns.js';
 import { AR, Bx } from '../lib/ui.jsx';
+import { tr } from '../lib/i18n.js';
 import { Card } from '../ui/index.js';
+
+const patternLabel = id => { const m = patternMeta(id); return tr(m.en, m.ar); };
 
 /** One horizontal SVG bar; `value`/`max` in any unit. Decorative: the row carries the label. */
 function Bar({ value, max, tone, label }) {
@@ -25,10 +28,10 @@ export function ProgressCard() {
   const pats = PATTERN_IDS.map(id => stats[id]).filter(s => s.total > 0 || s.solved > 0)
     .sort((a, b) => (b.solved / (b.total || 1)) - (a.solved / (a.total || 1)) || b.solved - a.solved);
   return <Card class="pp-card" aria-labelledby="pp-title" data-testid="practice-progress">
-    <h2 id="pp-title" class="pp-title">تقدمك</h2>
+    <h2 id="pp-title" class="pp-title">{tr('Your progress', 'تقدمك')}</h2>
     <ul class="pp-list">
       {stages.map((s, i) => {
-        const sum = `${AR(s.completed)} من ${AR(s.days.length)} جلسة`;
+        const sum = tr(`${AR(s.completed)} of ${AR(s.days.length)} sessions`, `${AR(s.completed)} من ${AR(s.days.length)} جلسة`);
         return <li key={s.id} class="pp-row">
           <span class="pp-name"><Bx t={s.title} /></span>
           <Bar value={s.completed} max={s.days.length} tone={s.passed ? 'ok' : ''} label={`${s.title}: ${sum}`} />
@@ -37,12 +40,12 @@ export function ProgressCard() {
       })}
     </ul>
     <button type="button" class="pp-toggle" aria-expanded={open} aria-controls="pp-patterns" onClick={() => setOpen(!open)}>
-      <span>الأنماط: المحلول من الإجمالي</span><span class="pp-chev" aria-hidden="true">{open ? '▴' : '▾'}</span>
+      <span>{tr('Patterns: solved / total', 'الأنماط: المحلول من الإجمالي')}</span><span class="pp-chev" aria-hidden="true">{open ? '▴' : '▾'}</span>
     </button>
     {open && <ul id="pp-patterns" class="pp-list" data-testid="pattern-bars">
       {pats.map(s => <li key={s.id} class="pp-row">
-        <span class="pp-name"><Bx t={patternName(s.id)} /></span>
-        <Bar value={s.solved} max={s.total || s.solved} label={`${patternName(s.id)}: ${AR(s.solved)} محلولة من ${AR(s.total)}`} />
+        <span class="pp-name"><Bx t={patternLabel(s.id)} /></span>
+        <Bar value={s.solved} max={s.total || s.solved} label={tr(`${patternLabel(s.id)}: ${AR(s.solved)} solved of ${AR(s.total)}`, `${patternLabel(s.id)}: ${AR(s.solved)} محلولة من ${AR(s.total)}`)} />
         <span class="pp-num num" aria-hidden="true">{AR(s.solved)}/{AR(s.total)}</span>
       </li>)}
     </ul>}

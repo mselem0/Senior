@@ -7,6 +7,8 @@ import './ui/study.css';
 import { boot, useStore, ui, setUi, syncStatus, update, getState } from './sync/store.js';
 import { PLAN, game } from './lib/game.js';
 import { mmss } from './lib/ui.jsx';
+import { applyLang, tr } from './lib/i18n.js';
+import { setLang } from './game/views.js';
 import { timerLeft, timerActive, tickTimer } from './study/timer.js';
 import { today } from './game/dates.js';
 import { Plan } from './screens/Plan.jsx';
@@ -43,12 +45,13 @@ function TimerChip() {
   if (!timerActive(t)) return null;
   const left = timerLeft(t), over = left < 0, tone = !t.running ? 'paused' : over ? 'over' : '';
   const text = (over ? '+' : '') + mmss(Math.abs(left));
-  return <TimerPill text={text} tone={tone} label={`المؤقت ${t.running ? 'شغال' : 'واقف'} · ${text}`} onClick={() => setUi({ screen: 'study', viewDay: t.day, step: t.step })} />;
+  return <TimerPill text={text} tone={tone} label={tr(`Timer ${t.running ? 'running' : 'paused'} · ${text}`, `المؤقت ${t.running ? 'شغال' : 'واقف'} · ${text}`)} onClick={() => setUi({ screen: 'study', viewDay: t.day, step: t.step })} />;
 }
 
 function App() {
   const state = useStore();
   useEffect(() => { const id = setInterval(tickTimer, 1000); return () => clearInterval(id); }, []);
+  useEffect(() => { applyLang(state.settings.lang); }, [state.settings.lang]);
   useEffect(() => {
     applyTheme(state.settings.theme);
     if (state.settings.theme !== 'system') return;
@@ -60,12 +63,13 @@ function App() {
   if (!state.settings.start) return <Setup />;
   const pick = id => (id === cur && id === 'plan' ? setUi({ screen: id, stage: null, planDay: null }) : id === cur && id === 'practice' ? setUi({ screen: id, interview: false, company: null }) : setUi({ screen: id })); // tapping the active tab pops to its root
   const cur = SCREENS[ui.screen] || ui.screen === 'study' ? ui.screen : 'today';
-  const account = <Sheet open={ui.account} onClose={closeAccount} title="حسابك"><div class="account-sheet"><Me /></div></Sheet>;
+  const account = <Sheet open={ui.account} onClose={closeAccount} title={tr('Account', 'حسابك')}><div class="account-sheet"><Me /></div></Sheet>;
   if (cur === 'study') return <div class="shell screen-study"><main class="main" id="main"><Study /></main>{account}</div>;
   const Screen = SCREENS[cur];
+  const nextLang = (state.settings.lang || 'en') === 'ar' ? 'en' : 'ar';
   return (
     <div class={'app screen-' + cur}>
-      <Sidebar tabs={TABS} current={cur} onSelect={pick} onAccount={openAccount} status={syncStatus()} timer={timerActive(state.timer) ? <TimerChip /> : null} />
+      <Sidebar tabs={TABS} current={cur} onSelect={pick} onAccount={openAccount} lang={state.settings.lang || 'en'} onToggleLang={() => update(st => setLang(st, nextLang))} status={syncStatus()} timer={timerActive(state.timer) ? <TimerChip /> : null} />
       <div class="app-body">
         <NavExtra.Provider value={timerActive(state.timer) ? <TimerChip /> : null}><Screen /></NavExtra.Provider>
         <TabBar tabs={TABS} current={cur} onSelect={pick} />
@@ -80,6 +84,7 @@ boot(PLAN).then(() => {
   initRouter();
   // First run on existing progress: acknowledge what was already earned silently.
   const s = getState();
+  applyLang(s.settings?.lang);
   if (!s.seen?.init) {
     const g = game(s);
     update(st => { st.seen = { init: true, level: g.level, badges: Object.fromEntries(g.badges.filter(b => b.earned).map(b => [b.id, 'before'])), rewards: {}, u: Date.now() }; });

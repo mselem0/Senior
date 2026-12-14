@@ -4,51 +4,58 @@ import { addDays, diffDays } from './dates.js';
 import { currentDay } from './plan.js';
 import { initCard, review, gradeFor, cardFromLegacy, RETIRE_DAYS } from './fsrs-core.js';
 import { storyChecks } from './stories.js';
+import { tr } from '../lib/i18n.js';
 
 // Practice rules follow the curriculum's stages, not calendar weeks: the user's current stage
 // (the stage of the first unfinished session) decides the weekly target and which prep rows are "live".
 export const PRACTICE = {
   /** Problems per rolling 7 days by stage id. cpp has none; the DSA stages ask for the most. */
-  weeklyTargets: { cpp: 0, ds: 6, algorithms: 12, engineering: 8, design: 8, systems: 8, backend: 8, frontend: 8, interview: 12 },
+  weeklyTargets: { cpp: 0, ds: 6, algorithms: 12, engineering: 8, design: 8, systems: 8, lld: 10, production: 8, interview: 12 },
   mockFromStage: 'algorithms',   // weekly mock interviews are recommended from here
-  storiesFromStage: 'backend',   // STAR stories + CV/apply checklist start here
+  storiesFromStage: 'lld',       // STAR stories + CV/apply checklist start here
 };
 
 /** LEGACY fixed ladder (1, 7, 21 days), kept only to migrate old entries; scheduling is FSRS-5 now (fsrs-core.js). */
 export const REVIEW_STEPS = { solo: [1, 7, 21], hint: [1, 7, 21], solution: [1, 7, 21], help: [1, 7, 21], fail: [1, 7, 21] };
+const pair = (id, en, ar) => {
+  const row = [id, en];
+  Object.defineProperty(row, 1, { get: () => tr(en, ar), enumerable: true });
+  return row;
+};
+
 /** What a logged result means. `solved` counts toward the goal; `review` queues it. */
 export const RESULTS = {
-  solo: { t: 'لوحدي', i: '💪', c: 'solo', solved: true, review: true },
-  hint: { t: 'بمساعدة', i: '💡', c: 'hint', solved: true, review: true },
-  solution: { t: 'راجعت الحل', i: '📖', c: 'sol', solved: false, review: true },
-  fail: { t: 'معرفتش', i: '🔁', c: 'sol', solved: false, review: true },
+  solo: { get t() { return tr('Solo', 'لوحدي'); }, i: '💪', c: 'solo', solved: true, review: true },
+  hint: { get t() { return tr('With hint', 'بمساعدة'); }, i: '💡', c: 'hint', solved: true, review: true },
+  solution: { get t() { return tr('Reviewed solution', 'راجعت الحل'); }, i: '📖', c: 'sol', solved: false, review: true },
+  fail: { get t() { return tr('Could not solve', 'معرفتش'); }, i: '🔁', c: 'sol', solved: false, review: true },
 };
-export const DIFFS = [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']];
+export const DIFFS = [pair('easy', 'Easy', 'سهل'), pair('medium', 'Medium', 'متوسط'), pair('hard', 'Hard', 'صعب')];
 export const PATTERNS = [
   'Arrays & Hashing', 'Two Pointers', 'Sliding Window', 'Stack', 'Binary Search', 'Linked List', 'Trees', 'Tries',
   'Heap / Priority Queue', 'Backtracking', 'Graphs', 'Advanced Graphs', '1-D DP', '2-D DP', 'Greedy', 'Intervals',
   'Math & Bits', 'SQL', 'Other',
 ];
-export const MOCK_PLACES = [['pramp', 'Pramp'], ['interviewing', 'interviewing.io'], ['friend', 'صاحبي'], ['other', 'حاجة تانية']];
+export const MOCK_PLACES = [['pramp', 'Pramp'], ['interviewing', 'interviewing.io'], pair('friend', 'A friend', 'صاحبي'), pair('other', 'Other', 'حاجة تانية')];
 
 export const STORIES = [
-  { id: 'hard', en: 'A hard project / challenge', ar: 'مشروع أو تحدّي صعب' },
-  { id: 'conflict', en: 'Conflict with a teammate', ar: 'خلاف مع زميل' },
-  { id: 'mistake', en: 'A mistake and how I fixed it', ar: 'غلطة وإزاي صلّحتها' },
-  { id: 'lead', en: 'Taking initiative / leading', ar: 'مبادرة أو قيادة' },
-  { id: 'learn', en: 'Learning something fast', ar: 'اتعلمت حاجة جديدة بسرعة' },
-  { id: 'pressure', en: 'Deadline under pressure', ar: 'ديدلاين وضغط' },
-  { id: 'feedback', en: 'Hard feedback I used', ar: 'فيدباك صعب استفدت منه' },
-  { id: 'proud', en: 'Something I am proud of', ar: 'إنجاز فخور بيه' },
+  { id: 'hard', en: 'A hard project / challenge', ar: 'مشروع أو تحدّي صعب', get t() { return tr(this.en, this.ar); } },
+  { id: 'conflict', en: 'Conflict with a teammate', ar: 'خلاف مع زميل', get t() { return tr(this.en, this.ar); } },
+  { id: 'mistake', en: 'A mistake and how I fixed it', ar: 'غلطة وإزاي صلّحتها', get t() { return tr(this.en, this.ar); } },
+  { id: 'lead', en: 'Taking initiative / leading', ar: 'مبادرة أو قيادة', get t() { return tr(this.en, this.ar); } },
+  { id: 'learn', en: 'Learning something fast', ar: 'اتعلمت حاجة جديدة بسرعة', get t() { return tr(this.en, this.ar); } },
+  { id: 'pressure', en: 'Deadline under pressure', ar: 'ديدلاين وضغط', get t() { return tr(this.en, this.ar); } },
+  { id: 'feedback', en: 'Hard feedback I used', ar: 'فيدباك صعب استفدت منه', get t() { return tr(this.en, this.ar); } },
+  { id: 'proud', en: 'Something I am proud of', ar: 'إنجاز فخور بيه', get t() { return tr(this.en, this.ar); } },
 ];
 export const PREP = [
-  { id: 'pitch', t: 'Tell me about yourself — 30 ثانية بالإنجليزي' },
-  { id: 'cv', t: 'الـ CV صفحة واحدة ومتراجع' },
-  { id: 'projects', t: '2–3 مشاريع على GitHub بـ README واضح' },
-  { id: 'linkedin', t: 'LinkedIn متحدّث' },
-  { id: 'targets', t: 'قايمة 15 شركة مستهدفة' },
-  { id: 'ask', t: '3 أسئلة تسألها للمُقابِل' },
-  { id: 'apply', t: 'قدّمت على أول 5 وظايف' },
+  { id: 'pitch', en: 'Tell me about yourself — 30s in English', ar: 'Tell me about yourself — 30 ثانية بالإنجليزي', get t() { return tr(this.en, this.ar); } },
+  { id: 'cv', en: 'One-page reviewed CV', ar: 'الـ CV صفحة واحدة ومتراجع', get t() { return tr(this.en, this.ar); } },
+  { id: 'projects', en: '2–3 GitHub projects with clear READMEs', ar: '2–3 مشاريع على GitHub بـ README واضح', get t() { return tr(this.en, this.ar); } },
+  { id: 'linkedin', en: 'Updated LinkedIn profile', ar: 'LinkedIn متحدّث', get t() { return tr(this.en, this.ar); } },
+  { id: 'targets', en: 'List of 15 target companies', ar: 'قايمة 15 شركة مستهدفة', get t() { return tr(this.en, this.ar); } },
+  { id: 'ask', en: '3 questions to ask the interviewer', ar: '3 أسئلة تسألها للمُقابِل', get t() { return tr(this.en, this.ar); } },
+  { id: 'apply', en: 'Applied to your first 5 jobs', ar: 'قدّمت على أول 5 وظايف', get t() { return tr(this.en, this.ar); } },
 ];
 
 export const blankPractice = () => ({ log: {}, mocks: {}, stories: {}, prep: {}, storyBank: {} });
@@ -228,7 +235,7 @@ export function problemSummary(state) {
   });
 }
 
-export const MOCK_TYPES = [['coding', 'كود'], ['design', 'تصميم'], ['behavioral', 'سلوكي']];
+export const MOCK_TYPES = [pair('coding', 'Coding', 'كود'), pair('design', 'System Design', 'تصميم'), pair('behavioral', 'Behavioral', 'سلوكي')];
 /** Mocks newest first; entries from before v2 read as `type: 'coding'`. */
 export const mockEntries = state => live(state.practice?.mocks).map(m => ({ ...m, type: m.type || 'coding' })).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
 export const mockThisWeek = (state, from, to) => mockEntries(state).find(m => m.at >= from && m.at <= to) || null;

@@ -4,10 +4,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Frames } from './Frames.jsx';
 import { HeapView } from './HeapView.jsx';
+import { dir, isAr, tr } from '../../lib/i18n.js';
 import '../code.css';
 
 const SPEEDS = [0.5, 1, 2, 4];
-const EVENT_AR = { call: 'استدعاء', line: 'سطر', return: 'عودة', exception: 'استثناء' };
+const eventLabel = ev => ({
+  call: tr('call', 'استدعاء'),
+  line: tr('line', 'سطر'),
+  return: tr('return', 'عودة'),
+  exception: tr('exception', 'استثناء'),
+}[ev] || ev);
 
 export function Visualizer({ trace, result, onLine, onStep, goto }) {
   const steps = trace || [];
@@ -41,23 +47,23 @@ export function Visualizer({ trace, result, onLine, onStep, goto }) {
   };
   const err = result && result.error;
 
-  return <div class="cv" dir="ltr" ref={root} tabIndex={0} onKeyDown={onKey} aria-label="visualizer">
-    {result && result.truncated && <div class="cv-banner warn" dir="rtl" role="status">تم اقتطاع التتبع عند حد الخطوات — الخطوات المعروضة هي البداية فقط.</div>}
-    {err && <div class="cv-banner err" dir="rtl" role="alert">{err.message_ar || err.message_en}{err.line ? <> (سطر <bdi dir="ltr">{err.line}</bdi>)</> : null}</div>}
+  return <div class="cv" dir="ltr" ref={root} tabIndex={0} onKeyDown={onKey} aria-label={tr('visualizer', 'المتتبع البصري')}>
+    {result && result.truncated && <div class="cv-banner warn" dir={dir()} role="status">{tr('Trace truncated at step limit — showing the beginning only.', 'تم اقتطاع التتبع عند حد الخطوات — الخطوات المعروضة هي البداية فقط.')}</div>}
+    {err && <div class="cv-banner err" dir={dir()} role="alert">{isAr() ? (err.message_ar || err.message_en) : (err.message_en || err.message_ar)}{err.line ? <> ({tr('line', 'سطر')} <bdi dir="ltr">{err.line}</bdi>)</> : null}</div>}
     {n === 0
-      ? <div class="cv-empty cv-none" dir="rtl">شغّل الكود لتشاهد التنفيذ خطوة بخطوة.</div>
+      ? <div class="cv-empty cv-none" dir={dir()}>{tr('Run the code to watch execution step by step.', 'شغّل الكود لتشاهد التنفيذ خطوة بخطوة.')}</div>
       : <>
-        <div class="cv-timeline" role="toolbar" aria-label="timeline">
-          <button class="cv-btn" onClick={() => go(0)} disabled={i === 0} aria-label="الخطوة الأولى">⏮</button>
-          <button class="cv-btn" onClick={() => go(i - 1)} disabled={i === 0} aria-label="خطوة للخلف">◀</button>
-          <button class="cv-btn primary" onClick={() => (i >= n - 1 ? (setIdx(0), setPlaying(true)) : setPlaying(p => !p))} aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}>{playing ? '⏸' : '▶'}</button>
-          <button class="cv-btn" onClick={() => go(i + 1)} disabled={i >= n - 1} aria-label="خطوة للأمام">▶❘</button>
-          <button class="cv-btn" onClick={() => go(n - 1)} disabled={i >= n - 1} aria-label="الخطوة الأخيرة">⏭</button>
-          <input class="cv-scrub" type="range" min="0" max={n - 1} value={i} onInput={e => go(+e.currentTarget.value)} aria-label="الخطوة" />
+        <div class="cv-timeline" role="toolbar" aria-label={tr('timeline', 'شريط الخطوات')}>
+          <button class="cv-btn" onClick={() => go(0)} disabled={i === 0} aria-label={tr('First step', 'الخطوة الأولى')}>⏮</button>
+          <button class="cv-btn" onClick={() => go(i - 1)} disabled={i === 0} aria-label={tr('Step back', 'خطوة للخلف')}>◀</button>
+          <button class="cv-btn primary" onClick={() => (i >= n - 1 ? (setIdx(0), setPlaying(true)) : setPlaying(p => !p))} aria-label={playing ? tr('Pause', 'إيقاف مؤقت') : tr('Play', 'تشغيل')}>{playing ? '⏸' : '▶'}</button>
+          <button class="cv-btn" onClick={() => go(i + 1)} disabled={i >= n - 1} aria-label={tr('Step forward', 'خطوة للأمام')}>▶❘</button>
+          <button class="cv-btn" onClick={() => go(n - 1)} disabled={i >= n - 1} aria-label={tr('Last step', 'الخطوة الأخيرة')}>⏭</button>
+          <input class="cv-scrub" type="range" min="0" max={n - 1} value={i} onInput={e => go(+e.currentTarget.value)} aria-label={tr('Step', 'الخطوة')} />
           <span class="cv-count">{i + 1} / {n}</span>
-          <select class="cv-speed" value={speed} onChange={e => setSpeed(+e.currentTarget.value)} aria-label="السرعة">{SPEEDS.map(s => <option key={s} value={s}>{s}x</option>)}</select>
+          <select class="cv-speed" value={speed} onChange={e => setSpeed(+e.currentTarget.value)} aria-label={tr('Speed', 'السرعة')}>{SPEEDS.map(s => <option key={s} value={s}>{s}x</option>)}</select>
         </div>
-        <div class="cv-meta" dir="rtl"><span class="cv-ev">{EVENT_AR[step.event] || step.event}</span> · سطر <bdi dir="ltr">{step.line}</bdi></div>
+        <div class="cv-meta" dir={dir()}><span class="cv-ev">{eventLabel(step.event)}</span> · {tr('line', 'سطر')} <bdi dir="ltr">{step.line}</bdi></div>
         <div class="cv-main">
           <Frames step={step} prev={prev} tick={i} />
           <HeapView step={step} prev={prev} />

@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { mergeIssues, toHighlights, atQps, runAtQps, pickChaos } from './review.js';
+import { mergeIssues, toHighlights, atQps, runAtQps, pickChaos, KIND_AR } from './review.js';
+import { setLangCache } from '../../lib/i18n.js';
 
 const N = (id, type, params = {}) => ({ id, type, label: id, x: 0, y: 0, params });
 const G = { nodes: [N('c', 'client', { qps: 100 }), N('a', 'app'), N('db', 'db')], edges: [{ from: 'c', to: 'a' }, { from: 'a', to: 'db' }] };
 
 describe('design review helpers', () => {
   it('dedupes by nodeId+kind, local first, and sanitises AI input', () => {
-    const out = mergeIssues(G, [{ nodeId: 'db', kind: 'spof', ar: 'محلي' }], [{ nodeId: 'db', kind: 'spof', ar: 'AI' }, { nodeId: 'ghost', kind: 'weird', ar: 'x' }, { nodeId: 'a', kind: 'bottleneck', ar: 'y' }, { nodeId: 'a', kind: 'bottleneck', ar: 'again' }, { ar: '' }]);
+    const out = mergeIssues(G, [{ nodeId: 'db', kind: 'spof', ar: 'local' }], [{ nodeId: 'db', kind: 'spof', ar: 'AI' }, { nodeId: 'ghost', kind: 'weird', ar: 'x' }, { nodeId: 'a', kind: 'bottleneck', ar: 'y' }, { nodeId: 'a', kind: 'bottleneck', ar: 'again' }, { ar: '' }]);
     expect(out.map(i => `${i.nodeId}:${i.kind}:${i.from}`)).toEqual(['db:spof:local', 'null:missing:ai', 'a:bottleneck:ai']);
     expect(mergeIssues(G, [], null)).toEqual([]);
   });
@@ -26,5 +27,14 @@ describe('design review helpers', () => {
     expect(kinds).toEqual(new Set(['kill', 'surge', 'spike']));
     expect(G.nodes.some(n => n.id === pickChaos(G, 0.05).chaos.kill[0])).toBe(true);
     expect(Object.keys(pickChaos({ nodes: [N('c', 'client')], edges: [] }, 0.9).chaos)).toEqual(['surge']);
+  });
+  it('localizes KIND_AR and pickChaos descriptions in EN default and AR mode', () => {
+    expect(KIND_AR.spof).toBe('SPOF');
+    expect(pickChaos(G, 0.4).ar).toBe('10x traffic surge');
+    try {
+      setLangCache('ar');
+      expect(KIND_AR.spof).toBe('نقطة فشل');
+      expect(pickChaos(G, 0.4).ar).toBe('ذروة حمل ×10');
+    } finally { setLangCache('en'); }
   });
 });

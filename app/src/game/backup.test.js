@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { blank } from '../sync/store.js';
 import { mergeBackup, summarizeMerge, summaryText } from './backup.js';
+import { setLangCache } from '../lib/i18n.js';
 
 const mk = (over = {}) => { const s = blank(); s.settings.start = '2026-12-01'; return Object.assign(s, over); };
 const day = (extra = {}) => ({ items: {}, read: {}, problems: {}, recall: {}, u: 10, ...extra });
@@ -18,7 +19,11 @@ describe('mergeBackup', () => {
     expect(merged.days[1].problems['lc:b'].level).toBe('hint');
     expect(merged.practice.stories.s1.title).toBe('Led a migration');
     expect(summary).toMatchObject({ days: 2, problems: 1, stories: 1, minutes: 40 });
-    expect(summaryText(summary)).toBe('2 يوم · 1 مسألة · 1 قصة · 40 دقيقة إضافية');
+    expect(summaryText(summary)).toBe('2 days · 1 problem · 1 story · 40 extra min');
+    try {
+      setLangCache('ar');
+      expect(summaryText(summary)).toBe('2 يوم · 1 مسألة · 1 قصة · 40 دقيقة إضافية');
+    } finally { setLangCache('en'); }
   });
   it('keeps the newer entry per key and never touches this device settings or timer', () => {
     const cur = mk({ days: { 1: day({ u: 50, minutes: 90 }) }, timer: { stopped: true, u: 9 } });
@@ -30,14 +35,18 @@ describe('mergeBackup', () => {
     expect(merged.settings.theme).toBe('dark');
     expect(merged.timer).toEqual({ stopped: true, u: 9 });
     expect(summary.total).toBe(0);
-    expect(summaryText(summary)).toContain('مفيش جديد');
+    expect(summaryText(summary)).toContain('Nothing new');
+    try {
+      setLangCache('ar');
+      expect(summaryText(summary)).toContain('مفيش جديد');
+    } finally { setLangCache('en'); }
   });
   it('does not mutate the current state and rejects invalid files', () => {
     const cur = mk(); const before = JSON.stringify(cur);
     mergeBackup(cur, mk({ days: { 4: day() } }));
     expect(JSON.stringify(cur)).toBe(before);
-    expect(() => mergeBackup(cur, { version: 9 })).toThrow('صيغة النسخة غير مدعومة');
-    expect(() => mergeBackup(cur, mk(), 20_000_000)).toThrow('ملف كبير');
+    expect(() => mergeBackup(cur, { version: 9 })).toThrow('Unsupported backup format.');
+    expect(() => mergeBackup(cur, mk(), 20_000_000)).toThrow('File is too large.');
   });
   it('summarizeMerge counts retry and practice-log changes as problems', () => {
     const a = mk(), b = mk(); b.retry['lc:x'] = { level: 'solo', u: 3, attempts: [] }; b.practice.log['lc:y'] = { u: 4 };

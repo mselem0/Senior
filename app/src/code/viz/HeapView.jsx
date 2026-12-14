@@ -2,10 +2,11 @@
 import { deref } from '../trace.js';
 import { heapRoots } from './layout.js';
 import { ArrayView, GridView, ListView, TreeView, TableView, StackView, QueueView, ObjectView, GraphView } from './views.jsx';
+import { dir, tr } from '../../lib/i18n.js';
 
 export function HeapView({ step, prev }) {
   const roots = heapRoots(step);
-  if (!roots.length) return <div class="cv-empty" dir="rtl">لا توجد هياكل بيانات بعد</div>;
+  if (!roots.length) return <div class="cv-empty" dir={dir()}>{tr('No data structures yet', 'لا توجد هياكل بيانات بعد')}</div>;
   return <div class="cv-heap">{roots.map(r => {
     const obj = deref(step, r.id);
     const common = { step, prev, id: r.id, obj };

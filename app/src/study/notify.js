@@ -1,5 +1,7 @@
 // System notification when a study block ends. Opt-in (settings.notify + browser permission).
 // Scheduled push (a notification while the app is closed) needs a server and is not supported.
+import { tr, getLang, dir } from '../lib/i18n.js';
+
 export const notifySupported = () => typeof Notification !== 'undefined';
 export const notifyPermission = () => (notifySupported() ? Notification.permission : 'unsupported');
 
@@ -13,8 +15,10 @@ export async function enableNotifications() {
 /** Pure notification text for a finished block. `next` is the following step or null. */
 export function blockEndPayload({ step, next }) {
   return {
-    title: `خلص وقت ${step.label}`,
-    body: next ? `الخطة بتقول ننقل لـ «${next.label}» دلوقتي.` : 'ده آخر بلوك النهارده — قفّل اللي في إيدك.',
+    title: tr(`${step.label} time is up`, `خلص وقت ${step.label}`),
+    body: next
+      ? tr(`The plan says switch to “${next.label}” now.`, `الخطة بتقول ننقل لـ «${next.label}» دلوقتي.`)
+      : tr("That's the last block today — wrap up what you're working on.", 'ده آخر بلوك النهارده — قفّل اللي في إيدك.'),
     tag: 'block-end',
   };
 }
@@ -23,7 +27,7 @@ export function blockEndPayload({ step, next }) {
 export async function showBlockEnd(info, settings, base = '/') {
   if (!settings?.notify || notifyPermission() !== 'granted') return false;
   const { title, body, tag } = blockEndPayload(info);
-  const opts = { body, tag, lang: 'ar', dir: 'rtl', icon: base + 'icon-192.png', renotify: true };
+  const opts = { body, tag, lang: getLang(), dir: dir(), icon: base + 'icon-192.png', renotify: true };
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
     if (reg?.showNotification) { await reg.showNotification(title, opts); return true; }

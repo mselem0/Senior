@@ -1,6 +1,7 @@
 // Extra design-system pieces for M2 screens: Field, PushPage (in-tab pushed page), Menu (popover). Styles in ./extra.css.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
+import { tr } from '../lib/i18n.js';
 import './extra.css';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -15,7 +16,8 @@ export function FieldGroup({ label, hint, children, class: c }) {
 }
 
 /** Full-screen page that slides in over the tab (push), with a back button. Pair with history handling in the caller. */
-export function PushPage({ title, onBack, backLabel = 'رجوع', trailing, children, class: c, ...rest }) {
+export function PushPage({ title, onBack, backLabel, trailing, children, class: c, ...rest }) {
+  const lbl = backLabel ?? tr('Back', 'رجوع');
   const [shown, setShown] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -32,7 +34,7 @@ export function PushPage({ title, onBack, backLabel = 'رجوع', trailing, chil
   };
   return <div class={cx('push-page', shown && 'shown', c)} ref={ref} tabIndex={-1} onKeyDown={e => { if (e.key === 'Escape') leave(); }} {...rest}>
     <header class="push-bar">
-      <button class="push-back" onClick={leave} aria-label={backLabel}><Icon name="back" size={20} /><span>{backLabel}</span></button>
+      <button class="push-back" onClick={leave} aria-label={lbl}><Icon name="back" size={20} /><span>{lbl}</span></button>
       <h1 class="push-title">{title}</h1>
       <div class="push-trailing">{trailing}</div>
     </header>

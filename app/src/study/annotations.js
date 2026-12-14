@@ -1,25 +1,26 @@
 // Normalized (0..1) PDF page annotations: colors, sizes, geometry helpers, hit testing, and 2D canvas rendering.
+import { tr } from '../lib/i18n.js';
 
 export const COLORS = {
-  gold: { id: 'gold', label: 'أصفر', pen: '#c98a14', hi: '#facc15' },
-  moss: { id: 'moss', label: 'أخضر', pen: '#3f7d4c', hi: '#4ade80' },
-  seal: { id: 'seal', label: 'أحمر', pen: '#c83e2b', hi: '#fb7185' },
-  sky: { id: 'sky', label: 'أزرق', pen: '#2563eb', hi: '#38bdf8' },
-  ink: { id: 'ink', label: 'حبر', pen: '#22201d', hi: '#a8a29e' },
+  gold: { id: 'gold', get label() { return tr('Yellow', 'أصفر'); }, pen: '#c98a14', hi: '#facc15' },
+  moss: { id: 'moss', get label() { return tr('Green', 'أخضر'); }, pen: '#3f7d4c', hi: '#4ade80' },
+  seal: { id: 'seal', get label() { return tr('Red', 'أحمر'); }, pen: '#c83e2b', hi: '#fb7185' },
+  sky: { id: 'sky', get label() { return tr('Blue', 'أزرق'); }, pen: '#2563eb', hi: '#38bdf8' },
+  ink: { id: 'ink', get label() { return tr('Ink', 'حبر'); }, pen: '#22201d', hi: '#a8a29e' },
 };
 
 export const SIZES = {
-  sm: { id: 'sm', label: 'رفيع', k: 0.75 },
-  md: { id: 'md', label: 'متوسط', k: 1.15 },
-  lg: { id: 'lg', label: 'عريض', k: 1.75 },
+  sm: { id: 'sm', get label() { return tr('Thin', 'رفيع'); }, k: 0.75 },
+  md: { id: 'md', get label() { return tr('Medium', 'متوسط'); }, k: 1.15 },
+  lg: { id: 'lg', get label() { return tr('Thick', 'عريض'); }, k: 1.75 },
 };
 
 export const STAMPS = {
-  important: { id: 'important', emoji: '🔥', label: 'مهم جداً', color: '#c83e2b' },
-  question: { id: 'question', emoji: '❓', label: 'سؤال', color: '#c98a14' },
-  idea: { id: 'idea', emoji: '💡', label: 'فكرة', color: '#2563eb' },
-  trap: { id: 'trap', emoji: '⚠️', label: 'فخ', color: '#b0452c' },
-  done: { id: 'done', emoji: '✅', label: 'مفهوم', color: '#3f7d4c' },
+  important: { id: 'important', emoji: '🔥', get label() { return tr('Important', 'مهم جداً'); }, color: '#c83e2b' },
+  question: { id: 'question', emoji: '❓', get label() { return tr('Question', 'سؤال'); }, color: '#c98a14' },
+  idea: { id: 'idea', emoji: '💡', get label() { return tr('Idea', 'فكرة'); }, color: '#2563eb' },
+  trap: { id: 'trap', emoji: '⚠️', get label() { return tr('Trap', 'فخ'); }, color: '#b0452c' },
+  done: { id: 'done', emoji: '✅', get label() { return tr('Got it', 'مفهوم'); }, color: '#3f7d4c' },
 };
 
 export const pageKey = (pdf, bookPage) => `${pdf || 'vol'}:${bookPage}`;
@@ -351,4 +352,15 @@ export function drawAllStrokes(ctx, strokes, activeStroke, w, h, laserTrail) {
   }
   if (activeStroke) drawStroke(ctx, activeStroke, w, h);
   if (laserTrail?.length) drawLaserTrail(ctx, laserTrail, w, h);
+}
+
+/** Normalize raw PDF TextLayer selection text (strip soft hyphens and rejoin line-wrap hyphens, preserving code indentation). */
+export function cleanPdfSelectionText(raw) {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/\u00AD/g, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/([A-Za-z])-\n([a-z])/g, '$1$2')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
 }
