@@ -45,7 +45,7 @@
      "read": [{"book": "lafore", "from": 157, "to": 186, "start": "أول الفصل 4", "stop": "آخر الفصل 4 (لحد آخر Exercises)"}],
      "focus": ["struct جواه struct", "enum وإزاي هو في الحقيقة int"],
      "skim": ["مثال الكوتشينة — افهم الفكرة بس"],
-     "problems": [["cf","158A","Next Round","array"],["cf","69A","Young Physicist","struct لـ vector ثلاثي"],["lc","richest-customer-wealth","Richest Customer Wealth","2D array"],["lc","average-salary-excluding-the-minimum-and-maximum-salary","Average Salary Excluding Min and Max","min/max"]],
+     "problems": [["cf","158A","Next Round","array"],["cf","69A","Young Physicist","struct لـ vector ثلاثي الأبعاد (3D)"],["lc","richest-customer-wealth","Richest Customer Wealth","2D array"],["lc","average-salary-excluding-the-minimum-and-maximum-salary","Average Salary Excluding Min and Max","min/max"]],
      "exercises": "الفصل 4: *1 و *2 و *3 + تمرين 7",
      "answers": {"book": "lafore", "from": 947, "to": 949},
      "recall": ["الفرق بين struct و class في C++ كلمة واحدة — إيه هي؟", "اعمل struct لـ Point وفنكشن بتحسب المسافة بين نقطتين (على الورق).", "ليه enum class أحسن من enum العادي؟ (دوّر عليها بعد ما تجاوب)"]},
