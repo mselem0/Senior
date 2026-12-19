@@ -58,7 +58,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
   transition: width var(--dur) var(--ease), opacity var(--dur-fast) var(--ease);
 }
 
-/* Native macOS Rehlti.app uses a standard native titlebar for drag, resize & traffic lights. */
+/* Native macOS Senior.app uses a standard native titlebar for drag, resize & traffic lights. */
 
 .sidebar-top {
   display: flex;

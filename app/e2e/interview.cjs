@@ -2,7 +2,7 @@
 // Run: playwright-cli -s=iv run-code --filename=app/e2e/interview.cjs   (server: python3 tracker/server.py 8798)
 async page => {
   const check = (value, message) => { if (!value) throw new Error(message); };
-  const OUT = '/Users/mohamedselem/Documents/GitHub/CS-Roadmap-Books/.playwright-cli/interview/';
+  const OUT = require('path').resolve(__dirname, '../../.playwright-cli/interview') + '/';
   const errors = [], report = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/status of 502/.test(m.text())) errors.push('console: ' + m.text()); });

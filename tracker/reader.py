@@ -1,6 +1,6 @@
 """Stdlib-only web article extractor, sanitizer, offline disk cache, and local PDF scanner.
 
-Powers GET /api/reader and GET /api/books for Rehlti's self-contained study workspace.
+Powers GET /api/reader and GET /api/books for Senior's self-contained study workspace.
 """
 from __future__ import annotations
 

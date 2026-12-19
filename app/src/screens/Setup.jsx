@@ -21,10 +21,10 @@ export function Setup() {
   const dayNames = tr(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']);
   const steps = [
     <>
-      <span class="su-seal" aria-hidden="true">{tr('R', 'ر')}</span>
+      <span class="su-seal" aria-hidden="true">{tr('S', 'س')}</span>
       <p class="su-kicker"><Bx t={tr('Senior — FAANG & Systems Roadmap', PLAN.title)} /></p>
       <h1>{tr('Before we begin…', 'قبل ما نمشي…')}</h1>
-      <p class="su-text"><Bx t={tr('A 9-stage journey in C++, DSA, Software Engineering, OOD, Distributed Systems, LLD & Concurrency, Production Systems, and FAANG Interviews. 3 hrs · 5 days/week, gated by mastery rather than deadlines.', 'رحلة من 9 مراحل في C++ وDSA وهندسة البرمجيات والتصميم والأنظمة الموزعة وLLD والتزامن والإنتاج والمقابلات. 3 ساعات · 5 أيام، والتقدم باختبارات الإتقان من غير موعد نهاية مفروض.')} /></p>
+      <p class="su-text"><Bx t={tr('A 9-stage journey in C++, DSA, Software Engineering, OOD, Distributed Systems, LLD & Concurrency, Production Systems, and FAANG Interviews. 3 hrs · 6 days/week (you choose the days), gated by mastery rather than deadlines.', 'رحلة من 9 مراحل في C++ وDSA وهندسة البرمجيات والتصميم والأنظمة الموزعة وLLD والتزامن والإنتاج والمقابلات. 3 ساعات · 6 أيام في الأسبوع تختارها، والتقدم باختبارات الإتقان من غير موعد نهاية مفروض.')} /></p>
       <SegmentedControl label={tr('Language', 'اللغة')} items={[{ id: 'en', label: 'English' }, { id: 'ar', label: 'العربية' }]} value={lang} onChange={l => { setLangDraft(l); applyLang(l); }} />
     </>,
     <>

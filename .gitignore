@@ -1,13 +1,43 @@
-# Generated study volumes contain pages from copyrighted books — keep local only
-Study-Volumes/
-tools/study-pdf/**/__pycache__/
-tracker-data/
-app/node_modules/
-app/dist/
-My-Study-Notes/Exports/
-/.playwright-mcp
+# OS / tool noise
+.DS_Store
+**/__pycache__/
+*.pyc
+.vite/
+graphify-out/
+.playwright-mcp/
 .playwright-cli/
 app/.playwright-cli/
-tracker/__pycache__/
-cv-2026.tex
+
+# Build output and dependencies
+app/node_modules/
+app/dist/
 tools/out/
+
+# Local-only: your progress, notes and keys
+tracker-data/
+My-Study-Notes/*
+!My-Study-Notes/.gitkeep
+cv-2026.tex
+
+# Personal workspace and AI-tool config
+cpp-notes/
+.claude/
+.codex/
+.agents/
+AGENTS.md
+
+# Generated study volumes contain pages from copyrighted books; only Vol1 ships
+Study-Volumes/*
+!Study-Volumes/Vol1-CPP.pdf
+
+# Books not used by the app (kept locally if you have them, not distributed)
+/1-C++/Paul Deitel, Harvey Deitel - C++ How to Program-Deitel (2017).pdf
+/2-Data Structure/2-c_c-data-structures-and-algorithms-in-c.pdf
+/3-Algorithms/1-dokumen.pub_algorithms-in-c-parts-1-4-fundamentals-data-structure-sorting-searching-3nbsped-0201350882-9780201350883.pdf
+/3-Algorithms/2-Noor-Book.com  algorithms in c part 5 graph algorithms.pdf
+/4-Design Pattern/1-head_first_learn_to_code.pdf
+/4-Design Pattern/2-articulo.pdf
+/Extra/Code Complete 2nd.pdf
+/Extra/Working Effectively with Legacy Code.pdf
+/Extra/writing secure code 2nd edition.pdf
+/mysql/Alan_Beaulieu-Learning_SQL-EN.pdf

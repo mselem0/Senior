@@ -2,7 +2,7 @@
 // Run: playwright-cli -s=de run-code --filename=app/e2e/design-extras.cjs   (server: python3 tracker/server.py 8800)
 async page => {
   const check = (v, m) => { if (!v) throw new Error(m); };
-  const OUT = '/Users/mohamedselem/Documents/GitHub/CS-Roadmap-Books/.playwright-cli/design-extras/';
+  const OUT = require('path').resolve(__dirname, '../../.playwright-cli/design-extras') + '/';
   const errors = [], report = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

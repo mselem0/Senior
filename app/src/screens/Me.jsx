@@ -22,13 +22,13 @@ const getDays = () => tr(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ['ا
 
 const downloadBackup = () => {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' }));
-  a.href = url; a.download = `rehlti-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  a.href = url; a.download = `senior-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 const downloadIcs = (settings, time) => {
   const text = weeklyIcs({ start: settings.start, settings, time }), a = document.createElement('a');
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-  a.href = url; a.download = 'rehlti-schedule.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  a.href = url; a.download = 'senior-schedule.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   return text;
 };
 
