@@ -13,9 +13,10 @@
 .iv-part-bar{height:6px;border-radius:99px;background:var(--fill);overflow:hidden}
 .iv-part-bar i{display:block;height:100%;border-radius:99px;background:var(--tint)}
 .iv-part-n{text-align:end}
-.iv-hero{display:flex;align-items:center;gap:var(--sp-5);background:linear-gradient(155deg,var(--glass-bg-strong) 0%,color-mix(in srgb,var(--tint) 9%,var(--glass-bg)) 100%);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-color:color-mix(in srgb,var(--tint) 16%,var(--glass-border));box-shadow:var(--glass-specular),var(--shadow-card)}
+.iv-hero{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;background:var(--bg-panel);border:1px solid var(--border-subtle)}
+.iv-career-btns{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .iv-hero-main{flex:1;min-width:0}
-.iv-kicker{margin:0;font-size:var(--t-footnote);font-weight:600;color:var(--tint)}
+.iv-kicker{margin:0;font-size:var(--t-footnote);font-weight:600;color:var(--accent)}
 .iv-level{margin:2px 0 0;font-weight:600;text-align:start;overflow-wrap:anywhere}
 .iv-startgrid{display:grid;grid-template-columns:1fr;gap:var(--sp-2);margin-block:var(--sp-4)}
 .iv-startgrid .btn-ui{min-height:var(--target)}

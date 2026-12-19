@@ -3,6 +3,12 @@
 // avoided because each Latin token is isolated on its own). "::" (std::vector) stays inside a run.
 const RUN_STRICT = /(?:[A-Za-z0-9#*'"<(\[](?:[A-Za-z0-9+#/<>&.,'"\\_\-=*\[\](){}!? \u2014\u2013]|::)*[A-Za-z0-9+)\]'">*]|[A-Za-z])/g;
 
+/** Pure Latin/technical string with no Arabic characters — isolate as a single LTR run so colons/arrows stay ordered. */
+export const isPureLatin = str => {
+  const s = String(str ?? '');
+  return /[A-Za-z]/.test(s) && !/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s);
+};
+
 /** Split a string into [{ text, ltr }] segments. */
 export function bidiSegments(str) {
   const s = String(str ?? ''), out = [];

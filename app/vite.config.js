@@ -16,6 +16,8 @@ const swManifest = () => ({
     const list = assets.filter(a => !/^(sw\.js|sw-manifest\.json)$/.test(a) && !a.endsWith('.map') && !a.startsWith('pyodide/')).sort(); // pyodide/ is cached lazily by sw.js in its own cache
     const version = createHash('sha1').update(list.join('\n')).digest('hex').slice(0, 10);
     writeFileSync(join(out, 'sw-manifest.json'), JSON.stringify({ version, assets: list }));
+    const sw = join(out, 'sw.js');
+    if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, 'utf8').replaceAll('__BUILD_VERSION__', version));
   },
 });
 

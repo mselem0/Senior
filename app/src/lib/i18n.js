@@ -20,7 +20,7 @@ export function applyLang(lang) {
   if (typeof document !== 'undefined') {
     document.documentElement.lang = next;
     document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr';
-    document.title = next === 'ar' ? 'رحلتي — مذاكرة يوم بيوم' : 'Rehlti — Day-by-Day Study';
+    document.title = next === 'ar' ? 'سنيور — مذاكرة يوم بيوم' : 'Senior — Day-by-Day Study';
   }
   return next;
 }

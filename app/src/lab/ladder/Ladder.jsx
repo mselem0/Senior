@@ -5,6 +5,7 @@ import { Page, Card, Button, Badge, Bx, EmptyState } from '../../ui/index.js';
 import { BackButton } from '../../ui/components.jsx';
 import { goBack, openAccount } from '../../ui/router.js';
 import { PLAN } from '../../lib/game.js';
+import { allPlanDays } from '../../data/plan.js';
 import { isAr, tr } from '../../lib/i18n.js';
 import { Canvas, Glyph, useSimLoop } from '../sim/Canvas.jsx';
 import { caseById, fmtUsers } from './cases.js';
@@ -23,7 +24,7 @@ export function Ladder({ id, onOpenSim }) {
   const choose = o => { if (revealed) return; setPick(o); if (o === step.answer) setScore(s => s + 1); };
   const next = () => { if (last) setFinished(true); else { setI(i + 1); setPick(null); } };
   const restart = () => { setI(0); setPick(null); setScore(0); setFinished(false); };
-  const lesson = () => { const d = PLAN.days.find(x => x.id === step.lesson); setUi({ screen: 'plan', lab: false, labCase: null, stage: d?.stageId || 'systems', planDay: d ? d.id : null }); };
+  const lesson = () => { const d = allPlanDays(PLAN).find(x => x.id === step.lesson); setUi({ screen: 'plan', lab: false, labCase: null, stage: d?.stageId || 'systems', planDay: d ? d.id : null }); };
   const openSim = () => { onOpenSim(step.graph); setUi({ lab: true, labCase: null }); };
   const hl = revealed ? [{ nodeId: step.answer, kind: step.chaos ? 'spof' : 'bottleneck', ar: step.chaos ? tr('Single point of failure', 'نقطة فشل واحدة') : tr('Bottleneck here', 'عنق الزجاجة هنا') }] : [];
   return <Page title={isAr() ? <Bx t={c.en} /> : c.en} wide onAvatar={openAccount} leading={<BackButton label={tr('Lab', 'المعمل')} onClick={back} />} data-testid="ladder">

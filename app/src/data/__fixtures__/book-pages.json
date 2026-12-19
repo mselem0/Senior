@@ -1,0 +1,74 @@
+{
+  "lafore": {
+    "path": "1-C++/2-ObjectOrientedProgramminginC4thEdition.pdf",
+    "pages": 1038
+  },
+  "modern-cpp": {
+    "path": "1-C++/Modern_CPP_Tutorial_C++11_14_17_20.pdf",
+    "pages": 111
+  },
+  "ds-weiss": {
+    "path": "2-Data Structure/1-DataStructures.pdf",
+    "pages": 654
+  },
+  "cph": {
+    "path": "3-Algorithms/Competitive_Programmers_Handbook_Antti_Laaksonen.pdf",
+    "pages": 296
+  },
+  "ctci": {
+    "path": "3-Algorithms/Cracking_the_Coding_Interview_6th_Edition.pdf",
+    "pages": 708
+  },
+  "hfdp": {
+    "path": "4-Design Pattern/Head_First_Design_Patterns.pdf",
+    "pages": 681
+  },
+  "clean-code": {
+    "path": "Extra/Clean.Code.A.Handbook.of.Agile.Software.Craftsmanship.pdf",
+    "pages": 462
+  },
+  "alex-xu": {
+    "path": "Extra/System_Design_Interview_Alex_Xu.pdf",
+    "pages": 269
+  },
+  "ostep-26": {
+    "path": "Extra/OSTEP/threads-intro.pdf",
+    "pages": 16
+  },
+  "ostep-27": {
+    "path": "Extra/OSTEP/threads-api.pdf",
+    "pages": 12
+  },
+  "ostep-28": {
+    "path": "Extra/OSTEP/threads-locks.pdf",
+    "pages": 22
+  },
+  "ostep-29": {
+    "path": "Extra/OSTEP/threads-locks-usage.pdf",
+    "pages": 16
+  },
+  "ostep-30": {
+    "path": "Extra/OSTEP/threads-cv.pdf",
+    "pages": 19
+  },
+  "ostep-31": {
+    "path": "Extra/OSTEP/threads-sema.pdf",
+    "pages": 20
+  },
+  "ostep-32": {
+    "path": "Extra/OSTEP/threads-bugs.pdf",
+    "pages": 16
+  },
+  "ostep-33": {
+    "path": "Extra/OSTEP/threads-events.pdf",
+    "pages": 12
+  },
+  "ddia": {
+    "path": "Extra/DDIA.pdf",
+    "pages": 491
+  },
+  "ai-engineering": {
+    "path": "Extra/AI_Engineering.pdf",
+    "pages": 991
+  }
+}

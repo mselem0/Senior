@@ -52,7 +52,7 @@
 .v-page-badges{display:inline-flex;gap:8px;font-size:var(--t-footnote);color:var(--label-2)}
 .v-page{position:relative;align-self:flex-start;direction:ltr;user-select:none;-webkit-user-select:none}
 .v-page:not(.tool-pan){-webkit-touch-callout:none}
-.v-page.tool-pan{touch-action:pan-x pan-y pinch-zoom}
+.v-page.tool-pan{touch-action:pan-x pan-y pinch-zoom;user-select:text;-webkit-user-select:text}
 .v-page.tool-highlight,.v-page.tool-pen,.v-page.tool-underline,.v-page.tool-rect,.v-page.tool-arrow,.v-page.tool-laser,.v-page.tool-crop{cursor:crosshair;touch-action:none}
 .v-page.tool-eraser{cursor:cell;touch-action:none}
 .v-page.tool-note,.v-page.tool-stamp{cursor:copy;touch-action:manipulation}
@@ -66,9 +66,13 @@
 .v-pdf-canvas{display:block;background:#fff;border-radius:var(--radius-s);box-shadow:0 1px 2px color-mix(in srgb,#000 10%,transparent),0 12px 30px -12px color-mix(in srgb,#000 35%,transparent);direction:ltr}
 .v-text-layer{position:absolute;inset:0;overflow:clip;line-height:1;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none}
 .v-text-layer :is(span,br){color:transparent;position:absolute;white-space:pre;transform-origin:0% 0%}
+.v-text-layer > :not(.markedContent),.v-text-layer .markedContent span:not(.markedContent){z-index:1}
+.v-text-layer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none;-webkit-user-select:none}
+.v-text-layer.selecting .endOfContent{top:0}
 .v-page.tool-pan .v-text-layer{pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:text;z-index:4}
 .v-page.tool-pan .v-text-layer span{pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:text}
 .v-page.tool-pan .v-text-layer ::selection{background:color-mix(in srgb,var(--blue) 28%,transparent)}
+.v-page.tool-pan .v-text-layer br::selection{background:transparent}
 .v-ink-canvas{position:absolute;inset:0;display:block;background:transparent;border-radius:var(--radius-s);pointer-events:none;mix-blend-mode:multiply;z-index:3}
 .v-textbox{position:absolute;z-index:8;min-width:110px;max-width:72%;border-radius:var(--radius-m);padding:4px 8px;transition:box-shadow var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
 .v-textbox.boxed{background:var(--glass-bg-strong);-webkit-backdrop-filter:var(--blur-sm);backdrop-filter:var(--blur-sm);border:1px solid var(--glass-border);box-shadow:var(--glass-specular),var(--shadow-card)}
@@ -225,6 +229,10 @@
 .rec-lbl{font-size:var(--t-footnote);font-weight:700;font-variant-numeric:tabular-nums}
 .dots{display:inline-flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--label-3);animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{opacity:.25;transform:translateY(-3px)}}
+.chat-model-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;border-top:1px solid var(--glass-border-subtle);background:var(--surface)}
+.chat-select{appearance:auto;height:26px;padding:0 8px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-canvas);color:var(--label);font-size:11.5px;font-weight:500;cursor:pointer;max-width:100%}
+.chat-select-model{flex:1;min-width:110px}
+.chat-select:disabled{opacity:.6;cursor:not-allowed}
 .chat-in{display:flex;gap:6px;align-items:flex-end;padding:10px;border-top:1px solid var(--glass-border-subtle);background:var(--glass-bg-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);flex-wrap:wrap}
 .chat-in textarea{flex:1;border:1px solid var(--glass-border-subtle);background:var(--surface-2);border-radius:var(--radius-m);padding:9px 12px;resize:none;line-height:1.6;max-height:140px}
 .chat-in textarea:focus{outline:none;border-color:var(--label-3)}

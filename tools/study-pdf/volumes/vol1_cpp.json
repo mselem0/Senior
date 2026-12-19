@@ -73,7 +73,8 @@
      "read": [{"book": "lafore", "from": 225, "to": 240, "start": "عنوان Scope and Storage Class", "stop": "آخر الفصل 5 (لحد آخر Exercises)"}],
      "focus": ["local vs global vs static local", "returning by reference — وخطر ترجع reference لمتغير local"],
      "skim": [],
-     "problems": [["lc","running-sum-of-1d-array","Running Sum of 1d Array","prefix sum — أول مرة تشوفه"],["lc","concatenation-of-array","Concatenation of Array","vector"],["cf","467A","George and Accommodation","عدّ"],["lc","final-value-of-variable-after-performing-operations","Final Value of Variable","strings"]],
+     "note": "مسائل النهاردة تسخين منطقي (LeetCode نادرًا بيختبر scope/static/const). التطبيق الحقيقي للموضوع في تمارين الفصل 5؛ وكمان اكتب دالة nextId() بـ static local وخد المدخلات const&.",
+     "problems": [["lc","running-sum-of-1d-array","Running Sum of 1d Array","prefix sum — أول مرة تشوفه؛ خد المدخل const vector<int>& وارجع vector جديد"],["lc","concatenation-of-array","Concatenation of Array","vector — المدخل const& والناتج بترجعه بالقيمة (من غير reference لمتغير local)"],["cf","467A","George and Accommodation","عدّ"],["lc","final-value-of-variable-after-performing-operations","Final Value of Variable","strings"]],
      "exercises": "الفصل 5: *1 و *2 و *3 و *4 + تمرين 10",
      "answers": {"book": "lafore", "from": 950, "to": 953},
      "recall": ["static local variable بيعيش لحد إمتى؟", "ليه ترجع int& لمتغير local تبقى كارثة؟", "إيه الـ prefix sum وليه بيوفر وقت؟"]},
@@ -194,7 +195,7 @@
      "focus": ["virtual و late binding", "pure virtual و abstract class", "virtual destructor — ليه لازم"],
      "skim": [],
      "problems": [["lc","min-stack","Min Stack","stack + تصميم"],["cf","41A","Translation","reverse string"]],
-     "extra": "كمّل Shape من يوم 19: خلّي area() pure virtual، وحط vector<Shape*> واعمل loop عليه.",
+     "extra": "كمّل Shape من يوم Inheritance — الأساسيات: خلّي area() pure virtual، وحط vector<Shape*> واعمل loop عليه.",
      "recall": ["إيه اللي يحصل لو الـ destructor مش virtual و عملت delete لـ Base*؟", "الـ vtable إيه بالتقريب؟", "abstract class في C++ vs interface في PHP."]},
 
     {"day": 30, "week": 5, "kind": "study", "title": "friend، static functions، assignment و copy",
@@ -237,11 +238,11 @@
 
     {"day": 36, "week": 6, "kind": "study", "title": "STL ١: المقدمة والـ algorithms",
      "read": [{"book": "lafore", "from": 751, "to": 769, "start": "أول الفصل 15", "stop": "قبل عنوان Sequence Containers"}],
-     "focus": ["containers + iterators + algorithms — الفكرة الكبيرة", "sort و find و count"],
+     "focus": ["containers + iterators + algorithms — الفكرة الكبيرة", "sort و find و count", "تعقيد عمليات الـ containers (جدول في اليوم ٣٧ و٣٨) و iterator invalidation"],
      "skim": [],
      "note": "الكتاب قديم شوية (1998) — بعد القراءة افتح cppreference.com لأي function وشوف النسخة الحديثة.",
-     "problems": [["lc","contains-duplicate","Contains Duplicate","sort أو set"],["lc","two-sum","Two Sum","unordered_map — أشهر مسألة"],["lc","valid-anagram","Valid Anagram","sort أو counting"],["lc","height-checker","Height Checker","sort"]],
-     "recall": ["Two Sum بـ O(n) إزاي؟", "sort تعقيدها كام؟", "iterator إيه وإزاي شبه الـ pointer؟"]},
+     "problems": [["lc","contains-duplicate","Contains Duplicate","sort أو set"],["lc","third-maximum-number","Third Maximum Number","sort + std::unique (أو set بعد يوم ٣٨)"],["lc","height-checker","Height Checker","sort"],["lc","valid-anagram","Valid Anagram","sort أو counting"]],
+     "recall": ["sort تعقيدها كام؟ وإزاي تعرف إن مصفوفة فيها تكرار بعد الـ sort؟", "ليه std::sort محتاج random-access iterators (مش بيشتغل على list)؟", "iterator إيه وإزاي شبه الـ pointer؟"]},
 
     {"day": 37, "week": 6, "kind": "study", "title": "STL ٢: vector و list و deque والـ iterators",
      "read": [{"book": "lafore", "from": 769, "to": 789, "start": "عنوان Sequence Containers", "stop": "قبل عنوان Specialized Iterators"}],
@@ -254,8 +255,9 @@
      "read": [{"book": "lafore", "from": 789, "to": 812, "start": "عنوان Specialized Iterators", "stop": "قبل عنوان Function Objects (التاني)"}],
      "focus": ["set و map — أهم حاجتين في حل المسائل", "Storing User-Defined Objects — operator<"],
      "skim": ["Stream Iterators"],
-     "problems": [["lc","ransom-note","Ransom Note","counting"],["lc","first-unique-character-in-a-string","First Unique Character","map"],["lc","intersection-of-two-arrays","Intersection of Two Arrays","set"],["cf","4C","Registration system","map<string,int>"]],
-     "recall": ["map vs unordered_map: التعقيد والترتيب؟", "ليه object جوه set محتاج operator<؟", "multiset بيفرق إيه؟"]},
+     "note": "unordered_map مش في كتاب Lafore (قديم) — اقراها من cppreference: متوسط O(1) للـ insert/find وأسوأ حالة O(n)، عكس map (red-black tree) = O(log n) ومرتّبة.",
+     "problems": [["lc","two-sum","Two Sum","unordered_map — أشهر مسألة (hash: متوسط O(1) للـ find)"],["lc","ransom-note","Ransom Note","counting"],["lc","first-unique-character-in-a-string","First Unique Character","map"],["lc","intersection-of-two-arrays","Intersection of Two Arrays","set"],["cf","4C","Registration system","map<string,int>"]],
+     "recall": ["map vs unordered_map: التعقيد والترتيب؟", "ليه object جوه set محتاج operator<؟", "multiset بيفرق إيه؟", "Two Sum بـ O(n) إزاي؟ وليه unordered_map هنا أحسن من map؟"]},
 
     {"day": 39, "week": 6, "kind": "study", "title": "STL ٤: Function objects والـ comparators",
      "read": [{"book": "lafore", "from": 812, "to": 826, "start": "عنوان Function Objects (التاني)", "stop": "آخر الفصل 15 (لحد آخر Exercises)"}],
@@ -298,7 +300,8 @@
      "recall": ["unique_ptr vs shared_ptr؟", "ليه make_unique أحسن من new؟", "LRU Cache: كل عملية O(1) إزاي؟"]},
 
     {"day": 46, "week": 7, "kind": "project", "title": "يوم المشروع — Library Management System",
-     "focus": ["مفيش قراءة. ابني مشروع console كامل في ٣ ساعات"],
+     "read": [{"book": "lafore", "from": 659, "to": 706, "start": "أول الفصل 13", "stop": "آخر الفصل 13 (Multifile Programs)"}],
+     "focus": ["اقرا الأول الفصل 13 (Multifile Programs) — ص ٦٥٩ لـ ٧٠٦ — بعدين ابني مشروع console كامل في ٣ ساعات"],
      "project": ["class Book و class Member و class Library", "Library بيستخدم unordered_map<int, Book> و vector", "Item abstract → Book و DVD (virtual + pure virtual)", "استخدم unique_ptr بدل new/delete", "exceptions لو حد استعار كتاب مش موجود", "sort بـ lambda (حسب العنوان / السنة)", "ارفعه على GitHub في repo لوحده"],
      "recall": ["أنهي جزء أخد منك وقت أكتر؟ ده الموضوع اللي محتاج تراجعه."]},
 

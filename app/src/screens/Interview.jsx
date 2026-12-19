@@ -4,6 +4,7 @@ import { useStore, setUi, ui } from '../sync/store.js';
 import { PLAN } from '../lib/game.js';
 import { COMPANIES, companyById } from '../data/companies.js';
 import { readiness, coverage, storyList } from '../game/stories.js';
+import { careerTrackSummary } from '../game/views.js';
 import { mockEntries } from '../game/practice.js';
 import { AR, Bx, fmtDate } from '../lib/ui.jsx';
 import { isAr, tr } from '../lib/i18n.js';
@@ -25,18 +26,32 @@ function PartBars({ parts }) {
 
 /* ---------- list ---------- */
 function CompanyList({ onBank }) {
-  const state = useStore(), stories = storyList(state);
-  return <Page title={tr('FAANG Readiness', 'جاهز لشركات FAANG')} large leading={<BackButton label={tr('Practice', 'تمرّن')} onClick={() => goBack({ interview: false, company: null })} />} onAvatar={openAccount} data-testid="interview-list">
-    <p class="pz-sub iv-intro"><Bx t={tr('Your readiness for L4 / SDE II interviews at each company: coding, design, behavioral, and mock interviews.', 'مدى جاهزيتك لمقابلات مستوى L4 / SDE II في كل شركة: كود، تصميم، سلوكي، ومقابلات تجريبية.')} /></p>
-    <ListSection header={tr('Companies', 'الشركات')}>
+  const state = useStore(), stories = storyList(state), cw = careerTrackSummary(PLAN, state);
+  return <Page title={tr('Career & Stories', 'المسار المهني والقصص')} onAvatar={openAccount} data-testid="interview-list">
+    <p class="pz-sub iv-intro"><Bx t={tr('Your readiness for L4 / SDE II interviews at target companies, parallel Saturday career tasks, Story Bank (STAR), and AI mock interviews.', 'جاهزيتك لمقابلات L4 / SDE II، مهام المسار المهني أيام السبت، بنك قصص STAR، ومقابلات AI التجريبية.')} /></p>
+
+    {cw && cw.total > 0 && <Card class="iv-hero iv-career-bar">
+      <div class="iv-hero-main">
+        <p class="iv-kicker">{tr('Parallel Career Track · Saturdays', 'المسار المهني الموازي · أيام السبت')}</p>
+        <p class="iv-level num">{tr(`${AR(cw.completed)} / ${AR(cw.total)} career tasks completed`, `أنجزت ${AR(cw.completed)} / ${AR(cw.total)} مهمة مهنية`)}</p>
+        {cw.thisWeekTask && <p class="pz-sub">{tr('Next up:', 'التالية:')} <Bx t={cw.thisWeekTask.day.title} /> · {fmtDate(cw.thisWeekTask.targetDate, { month: 'short', day: 'numeric' })}</p>}
+      </div>
+      <div class="iv-career-btns">
+        {cw.thisWeekTask && <Button size="sm" variant="primary" onClick={() => setUi({ screen: 'study', viewDay: cw.thisWeekTask.day.day, step: null })}>{tr('Open Task', 'افتح المهمة')}</Button>}
+        <Button size="sm" variant="secondary" onClick={() => setUi({ screen: 'plan', stage: 'interview', planDay: null })}>{tr('View Schedule', 'اعرض الجدول')}</Button>
+      </div>
+    </Card>}
+
+    <ListSection header={tr('Prepare your stories', 'جهّز قصصك')}>
+      <ListRow icon="user" tone="orange" title={tr('Story Bank (STAR)', 'بنك القصص (STAR)')} subtitle={stories.length ? tr(`${AR(stories.length)} ${stories.length === 1 ? 'story' : 'stories'} · map to company leadership values`, `${AR(stories.length)} قصة · ربط بقيم الشركات`) : tr('Start with your first STAR story', 'ابدأ بقصتك الأولى')} chevron onClick={onBank} data-testid="open-bank" />
+    </ListSection>
+
+    <ListSection header={tr('Companies (L4 / SDE II)', 'الشركات المستهدفة')}>
       {COMPANIES.map(c => { const r = readiness(state, PLAN, c.id);
         return <li key={c.id} class="row"><button type="button" class="row-hit iv-company" onClick={() => setUi({ company: c.id })} data-testid={`company-${c.id}`} aria-label={tr(`${c.name}, readiness ${r.score}%`, `${c.name}، جاهزية ${r.score}%`)}>
           <ProgressRing value={r.score / 100} size={64} stroke={7} tone={ringTone(r.score)} label={tr(`${c.name} readiness`, `جاهزية ${c.name}`)}><span class="num iv-ring">{AR(r.score)}</span></ProgressRing>
           <span class="iv-company-main"><b class="iv-company-name" dir="ltr">{c.name}</b><span class="iv-company-level" dir="ltr">{c.levelName}</span><PartBars parts={r.parts} /></span>
         </button></li>; })}
-    </ListSection>
-    <ListSection header={tr('Prepare your stories', 'جهّز قصصك')}>
-      <ListRow icon="user" tone="orange" title={tr('Story Bank', 'بنك القصص')} subtitle={stories.length ? tr(`${stories.length} ${stories.length === 1 ? 'story' : 'stories'}`, `${stories.length} قصة`) : tr('Start with your first story', 'ابدأ بقصتك الأولى')} chevron onClick={onBank} data-testid="open-bank" />
     </ListSection>
   </Page>;
 }

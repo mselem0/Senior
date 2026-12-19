@@ -2,6 +2,7 @@
 // Pure helpers (no store access) so the schedule is testable; the screens call them with state.
 import { addDays, diffDays } from './dates.js';
 import { currentDay } from './plan.js';
+import { allCoreDays } from '../data/plan.js';
 import { initCard, review, gradeFor, cardFromLegacy, RETIRE_DAYS } from './fsrs-core.js';
 import { storyChecks } from './stories.js';
 import { tr } from '../lib/i18n.js';
@@ -12,7 +13,9 @@ export const PRACTICE = {
   /** Problems per rolling 7 days by stage id. cpp has none; the DSA stages ask for the most. */
   weeklyTargets: { cpp: 0, ds: 6, algorithms: 12, engineering: 8, design: 8, systems: 8, lld: 10, production: 8, interview: 12 },
   mockFromStage: 'algorithms',   // weekly mock interviews are recommended from here
-  storiesFromStage: 'lld',       // STAR stories + CV/apply checklist start here
+  storiesFromStage: 'lld',       // STAR stories + CV/apply checklist start here (plans without a dated career track)
+  /** With a career track the prep rows follow its dates: they open on the target date of these sessions. */
+  mockFromSession: 'int.mock.coding1', storiesFromSession: 'int.cv',
 };
 
 /** LEGACY fixed ladder (1, 7, 21 days), kept only to migrate old entries; scheduling is FSRS-5 now (fsrs-core.js). */
@@ -73,7 +76,7 @@ const stageIdx = (plan, id) => (plan?.curriculum?.stages || []).findIndex(x => x
 /** Problems every core lesson asks for, deduplicated by canonical key. Optional lessons are not part of the goal. */
 export function planProblemKeys(plan) {
   const keys = new Set();
-  for (const d of plan?.days || []) for (const [src, id] of d.problems || []) keys.add(normKey(`${src}:${id}`));
+  for (const d of allCoreDays(plan)) for (const [src, id] of d.problems || []) keys.add(normKey(`${src}:${id}`));
   return keys;
 }
 /** The practice goal: how many distinct problems the curriculum itself assigns (never an invented round number). */
@@ -91,15 +94,20 @@ export const weeklyTarget = stageId => PRACTICE.weeklyTargets[stageId] ?? 0;
 
 /**
  * Which parts of the practice layer are relevant at `stageId`. Nothing is locked: `open: false`
- * only means "not recommended yet" and carries the stage title it starts from.
+ * only means "not recommended yet" and carries the stage title it starts from, plus `fromDate` when
+ * the plan has a dated career track (then reaching that date opens it, whatever the stage).
  */
-export function practiceGates(plan, stageId, state = null) {
+export function practiceGates(plan, stageId, state = null, now = null) {
   const i = stageIdx(plan, stageId), title = id => plan?.curriculum?.stages?.find(s => s.id === id)?.title || '';
   const gate = from => ({ open: i >= 0 && i >= stageIdx(plan, from), from: title(from) });
-  const behavioral = gate(PRACTICE.storiesFromStage);
+  const dated = (g, sessionId) => {
+    const fromDate = plan?.careerDays?.find(d => d.id === sessionId)?.targetDate || null;
+    return { ...g, open: g.open || Boolean(fromDate && now && now >= fromDate), fromDate };
+  };
+  const behavioral = dated(gate(PRACTICE.storiesFromStage), PRACTICE.storiesFromSession);
   // A learner who already wrote a good story is not told to wait for the stage.
   if (!behavioral.open && goodBankStories(state) > 0) behavioral.open = true;
-  return { target: gate('ds'), mocks: gate(PRACTICE.mockFromStage), behavioral };
+  return { target: gate('ds'), mocks: dated(gate(PRACTICE.mockFromStage), PRACTICE.mockFromSession), behavioral };
 }
 
 const problemUrl = (src, id) => src === 'lc' ? `https://leetcode.com/problems/${id}/` : `https://codeforces.com/problemset/problem/${id.slice(0, -1)}/${id.slice(-1)}`;

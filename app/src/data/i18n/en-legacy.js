@@ -10,14 +10,16 @@ export const EN_LEGACY = {
     skim: ['The section on comments and whitespace — you already know this from PHP'],
     recall: [
       "What is the difference between endl and '\\n'?",
-      'Why does 1A need long long? What happens if you use int?',
+      'How do you compute ceiling integer division (like 617A: ceil(x / 5)) cleanly using only integers without double?',
       'Write from memory a program that reads two numbers and prints their sum.',
     ],
     problems: {
       '4A': 'if and % only',
+      '617A': 'Ceiling division',
+    },
+    optionalProblems: {
       '1A': 'long long and ceiling division without double',
       '50A': 'Simple arithmetic',
-      '617A': 'Ceiling division',
     },
   },
   2: {
@@ -35,8 +37,10 @@ export const EN_LEGACY = {
       'When does int overflow? Roughly what is its maximum value?',
     ],
     problems: {
-      '546A': 'long long and arithmetic series sum',
       'subtract-the-product-and-sum-of-digits-of-an-integer': '% 10 and / 10',
+    },
+    optionalProblems: {
+      '546A': 'long long and arithmetic series sum',
       'palindrome-number': 'Reverse the number without using a string',
       '977A': 'Simple loop',
     },
@@ -58,6 +62,8 @@ export const EN_LEGACY = {
     problems: {
       'fizz-buzz': 'loop + if',
       'number-of-steps-to-reduce-a-number-to-zero': 'while loop',
+    },
+    optionalProblems: {
       '791A': 'while loop',
       '116A': 'Track the running maximum',
     },
@@ -79,6 +85,8 @@ export const EN_LEGACY = {
     problems: {
       '282A': 'Simple string + if',
       '231A': 'Counting',
+    },
+    optionalProblems: {
       'reverse-integer': 'Overflow check',
       'sqrtx': 'Loop or simple binary search',
     },
@@ -97,10 +105,12 @@ export const EN_LEGACY = {
       'Why is enum class better than plain enum? (Look it up after answering.)',
     ],
     problems: {
+      'rectangle-overlap': 'struct Rect and the overlap condition',
+      'average-salary-excluding-the-minimum-and-maximum-salary': 'min/max',
+    },
+    optionalProblems: {
       '158A': 'Array',
       '69A': 'Struct for a 3D vector',
-      'richest-customer-wealth': '2D array',
-      'average-salary-excluding-the-minimum-and-maximum-salary': 'min/max',
     },
   },
   6: {
@@ -112,6 +122,8 @@ export const EN_LEGACY = {
     problems: {
       '1A': 'long long and ceiling division without double',
       'palindrome-number': 'Reverse the number without using a string',
+    },
+    optionalProblems: {
       '69A': 'Struct for a 3D vector',
     },
   },
@@ -129,9 +141,11 @@ export const EN_LEGACY = {
     ],
     problems: {
       'fibonacci-number': 'Function + loop',
+      'find-numbers-with-even-number-of-digits': 'Helper function',
+    },
+    optionalProblems: {
       'n-th-tribonacci-number': 'Same idea',
       '263A': '2D + abs',
-      'find-numbers-with-even-number-of-digits': 'Helper function',
     },
   },
   9: {
@@ -149,6 +163,8 @@ export const EN_LEGACY = {
     problems: {
       'reverse-string': 'Swap by reference',
       'power-of-two': 'Recursion',
+    },
+    optionalProblems: {
       'power-of-three': 'Recursion',
       '136A': 'Array indexing',
     },
@@ -159,6 +175,7 @@ export const EN_LEGACY = {
       'local vs global vs static local',
       'Returning by reference — and the danger of returning a reference to a local variable',
     ],
+    note: "Today's LeetCode problems are a logic warm-up (LeetCode rarely tests scope/static/const). The real practice for this topic is the Ch. 5 exercises; also write a nextId() function using a static local and take inputs as const&.",
     exercises: 'Ch. 5: *1, *2, *3, *4 + Exercise 10',
     recall: [
       'How long does a static local variable live?',
@@ -166,8 +183,10 @@ export const EN_LEGACY = {
       'What is a prefix sum and why does it save time?',
     ],
     problems: {
-      'running-sum-of-1d-array': 'Prefix sum — first time seeing it',
-      'concatenation-of-array': 'vector',
+      'running-sum-of-1d-array': 'Prefix sum — first time seeing it; take the input as const vector<int>& and return a new vector',
+      'concatenation-of-array': 'vector — const& input, return the result by value (never a reference to a local)',
+    },
+    optionalProblems: {
       '467A': 'Counting',
       'final-value-of-variable-after-performing-operations': 'Strings',
     },
@@ -187,6 +206,8 @@ export const EN_LEGACY = {
     ],
     problems: {
       'design-parking-system': 'First class',
+    },
+    optionalProblems: {
       'simple-bank-system': 'Class + validation',
       '734A': 'Counting in a string',
     },
@@ -206,9 +227,11 @@ export const EN_LEGACY = {
       'Where is a static member variable declared and where is it stored?',
     ],
     problems: {
-      'design-hashset': 'Array or vector<bool>',
       'design-an-ordered-stream': 'Class + pointer index',
       'shuffle-the-array': 'Indexing',
+    },
+    optionalProblems: {
+      'design-hashset': 'Array or vector<bool>',
     },
   },
   13: {
@@ -220,6 +243,8 @@ export const EN_LEGACY = {
     problems: {
       'reverse-string': 'Swap by reference',
       'running-sum-of-1d-array': 'Prefix sum',
+    },
+    optionalProblems: {
       'design-parking-system': 'Basic class design',
     },
   },
@@ -238,7 +263,10 @@ export const EN_LEGACY = {
     problems: {
       'how-many-numbers-are-smaller-than-the-current-number': 'Nested loops then counting',
       'transpose-matrix': '2D',
+    },
+    optionalProblems: {
       'matrix-diagonal-sum': '2D indexing',
+      'richest-customer-wealth': '2D array',
       '266B': 'Simulation',
     },
   },
@@ -258,6 +286,8 @@ export const EN_LEGACY = {
     problems: {
       '71A': 'String length',
       '112A': 'tolower + compare',
+    },
+    optionalProblems: {
       'longest-common-prefix': 'Strings',
       'length-of-last-word': 'Scan from the end',
     },
@@ -278,6 +308,8 @@ export const EN_LEGACY = {
     problems: {
       'roman-to-integer': 'map or switch',
       'defanging-an-ip-address': 'String building',
+    },
+    optionalProblems: {
       '339A': 'Sort characters',
     },
   },
@@ -297,6 +329,8 @@ export const EN_LEGACY = {
     problems: {
       'add-binary': 'Add from the end',
       'add-strings': 'Same idea',
+    },
+    optionalProblems: {
       '236A': 'set or counting',
     },
   },
@@ -314,8 +348,10 @@ export const EN_LEGACY = {
       'What relationship does public inheritance represent? (is-a)',
     ],
     problems: {
-      'design-browser-history': 'vector + index',
       'valid-palindrome': 'Two pointers',
+    },
+    optionalProblems: {
+      'design-browser-history': 'vector + index',
       '59A': 'Count uppercase/lowercase',
     },
   },
@@ -328,6 +364,8 @@ export const EN_LEGACY = {
     problems: {
       'longest-common-prefix': 'Strings',
       'roman-to-integer': 'map or switch',
+    },
+    optionalProblems: {
       'add-binary': 'Add from the end',
     },
   },
@@ -345,9 +383,11 @@ export const EN_LEGACY = {
       'When should you use multiple inheritance? (Almost only for interfaces.)',
     ],
     problems: {
+      '110A': 'Digits',
+    },
+    optionalProblems: {
       'implement-queue-using-stacks': 'Design + stack',
       'implement-stack-using-queues': 'The reverse',
-      '110A': 'Digits',
     },
   },
   23: {
@@ -365,6 +405,8 @@ export const EN_LEGACY = {
     problems: {
       'move-zeroes': 'Two pointers',
       'remove-duplicates-from-sorted-array': 'Slow/fast pointer',
+    },
+    optionalProblems: {
       'squares-of-a-sorted-array': 'Two pointers from both ends',
       'merge-sorted-array': 'Merge from the back',
     },
@@ -384,6 +426,8 @@ export const EN_LEGACY = {
     problems: {
       'reverse-vowels-of-a-string': 'Two pointers',
       'reverse-string-ii': 'Indexing',
+    },
+    optionalProblems: {
       'merge-strings-alternately': 'Two pointers',
     },
   },
@@ -402,6 +446,8 @@ export const EN_LEGACY = {
     problems: {
       'reverse-linked-list': 'The most important pointers problem',
       'merge-two-sorted-lists': 'Dummy node',
+    },
+    optionalProblems: {
       'middle-of-the-linked-list': 'Slow/fast pointers',
       'remove-duplicates-from-sorted-list': 'next->next',
     },
@@ -420,9 +466,11 @@ export const EN_LEGACY = {
       'Floyd cycle detection — explain it out loud to yourself.',
     ],
     problems: {
-      'design-linked-list': 'Full class using pointers',
       'linked-list-cycle': 'Floyd cycle detection',
       'remove-linked-list-elements': 'Dummy node',
+    },
+    optionalProblems: {
+      'design-linked-list': 'Full class using pointers',
       'valid-parentheses': 'Stack',
     },
   },
@@ -435,6 +483,8 @@ export const EN_LEGACY = {
     problems: {
       'reverse-linked-list': 'Pointer reversal',
       'merge-two-sorted-lists': 'Dummy node',
+    },
+    optionalProblems: {
       'design-linked-list': 'Full class using pointers',
     },
   },
@@ -445,15 +495,17 @@ export const EN_LEGACY = {
       'pure virtual and abstract classes',
       'virtual destructor — why it is required',
     ],
-    extra: 'Extend Shape from Day 19: make area() pure virtual, store Shape* in a vector<Shape*>, and loop over it.',
+    extra: 'Extend Shape from the Inheritance basics day: make area() pure virtual, store Shape* in a vector<Shape*>, and loop over it.',
     recall: [
       'What happens if the destructor is not virtual and you delete a Base*?',
       'Roughly what is a vtable?',
       'Abstract class in C++ vs interface in PHP.',
     ],
     problems: {
-      'min-stack': 'Stack + design',
       '41A': 'Reverse string',
+    },
+    optionalProblems: {
+      'min-stack': 'Stack + design',
     },
   },
   30: {
@@ -469,7 +521,8 @@ export const EN_LEGACY = {
       'Shallow copy vs deep copy — give an example with a pointer.',
       'Can a static member function access this? Why or why not?',
     ],
-    problems: {
+    problems: {},
+    optionalProblems: {
       'design-a-stack-with-increment-operation': 'Design',
       'design-circular-queue': 'Array + indices',
     },
@@ -488,8 +541,10 @@ export const EN_LEGACY = {
       'Summarize OOP in C++ in 5 bullet points.',
     ],
     problems: {
-      'design-circular-deque': 'Design',
       'palindrome-linked-list': 'Slow/fast + reverse',
+    },
+    optionalProblems: {
+      'design-circular-deque': 'Design',
     },
   },
   32: {
@@ -505,7 +560,8 @@ export const EN_LEGACY = {
       'Why is template code written in header files?',
       'Compare C++ templates with generics in other languages.',
     ],
-    problems: {
+    problems: {},
+    optionalProblems: {
       'baseball-game': 'Stack',
       'next-greater-element-i': 'Monotonic stack — first time',
     },
@@ -524,8 +580,10 @@ export const EN_LEGACY = {
       'Exceptions in C++ vs PHP.',
     ],
     problems: {
-      'evaluate-reverse-polish-notation': 'Stack',
       'remove-all-adjacent-duplicates-in-string': 'Stack',
+    },
+    optionalProblems: {
+      'evaluate-reverse-polish-notation': 'Stack',
       '266A': 'Counting',
     },
   },
@@ -533,12 +591,14 @@ export const EN_LEGACY = {
     recall: [
       'Write a complete Shape hierarchy with virtual, pure virtual, and a virtual destructor.',
       'Write the Rule of Three for a class that owns a char*.',
-      'Solve Reverse Linked List again (yes, again).',
+      'Valid Parentheses & Stack: trace mismatched-bracket and empty-stack edge cases cleanly before submitting.',
     ],
     problems: {
+      'valid-parentheses': 'Stack',
+    },
+    optionalProblems: {
       'min-stack': 'Stack + design',
       'design-circular-queue': 'Array + indices',
-      'valid-parentheses': 'Stack',
     },
   },
   36: {
@@ -546,18 +606,21 @@ export const EN_LEGACY = {
     focus: [
       'Containers + iterators + algorithms — the big picture',
       'sort, find, and count',
+      'Container operation costs (table on days 37 and 38) and iterator invalidation',
     ],
     note: 'The book is a bit dated (1998) — after reading, check cppreference.com for any function to see its modern form.',
     recall: [
-      'How do you solve Two Sum in O(n)?',
-      'What is the time complexity of std::sort?',
+      'What is the time complexity of std::sort, and how do you detect a duplicate after sorting?',
+      'Why does std::sort need random-access iterators (so it does not work on list)?',
       'What is an iterator and how is it similar to a pointer?',
     ],
     problems: {
       'contains-duplicate': 'sort or set',
-      'two-sum': 'unordered_map — classic problem',
-      'valid-anagram': 'sort or counting',
+      'third-maximum-number': 'sort + std::unique (or a set after day 38)',
+    },
+    optionalProblems: {
       'height-checker': 'sort',
+      'valid-anagram': 'sort or counting',
     },
   },
   37: {
@@ -574,6 +637,8 @@ export const EN_LEGACY = {
     problems: {
       'number-of-good-pairs': 'Counting',
       'kids-with-the-greatest-number-of-candies': 'max_element',
+    },
+    optionalProblems: {
       'find-the-difference-of-two-arrays': 'set',
       '158B': 'Greedy + counting',
     },
@@ -585,13 +650,18 @@ export const EN_LEGACY = {
       'Storing User-Defined Objects — operator<',
     ],
     skim: ['Stream Iterators'],
+    note: 'unordered_map is not in Lafore (dated) — read it on cppreference: average O(1) insert/find, worst case O(n), unlike map (red-black tree) = O(log n) and ordered.',
     recall: [
       'map vs unordered_map: complexity and ordering?',
       'Why does an object stored in a set need operator<?',
       'How is multiset different?',
+      'How do you solve Two Sum in O(n), and why is unordered_map better than map here?',
     ],
     problems: {
+      'two-sum': 'unordered_map — classic problem (hash: average O(1) find)',
       'ransom-note': 'Counting',
+    },
+    optionalProblems: {
       'first-unique-character-in-a-string': 'map',
       'intersection-of-two-arrays': 'set',
       '4C': 'map<string, int>',
@@ -606,14 +676,16 @@ export const EN_LEGACY = {
     exercises: 'Ch. 15: *1, *2, *3',
     recall: [
       'Write std::sort with a comparator that sorts in descending order without looking.',
-      'Top K Frequent — how many ways did you solve it?',
+      'Group Anagrams: what canonical key represents an anagram group, and what is its time complexity?',
       'What is priority_queue? (Look it up on cppreference.)',
     ],
     problems: {
       'sort-array-by-increasing-frequency': 'Custom comparator',
+      'group-anagrams': 'map<string, vector>',
+    },
+    optionalProblems: {
       'sort-characters-by-frequency': 'map + sort',
       'top-k-frequent-elements': 'First Medium problem',
-      'group-anagrams': 'map<string, vector>',
     },
   },
   40: {
@@ -628,6 +700,8 @@ export const EN_LEGACY = {
     problems: {
       'unique-number-of-occurrences': 'map + set',
       'find-lucky-integer-in-an-array': 'Counting',
+    },
+    optionalProblems: {
       'isomorphic-strings': '2 maps',
       'word-pattern': 'map + stringstream',
       '520A': 'set',
@@ -642,6 +716,8 @@ export const EN_LEGACY = {
     problems: {
       'two-sum': 'unordered_map',
       'group-anagrams': 'map<string, vector>',
+    },
+    optionalProblems: {
       'top-k-frequent-elements': 'Frequency map + sort/heap',
     },
   },
@@ -661,6 +737,8 @@ export const EN_LEGACY = {
     problems: {
       'check-if-two-string-arrays-are-equivalent': 'range-for',
       'count-items-matching-a-rule': 'auto',
+    },
+    optionalProblems: {
       'truncate-sentence': 'string',
     },
   },
@@ -678,6 +756,8 @@ export const EN_LEGACY = {
     problems: {
       'sorting-the-sentence': 'lambda',
       'sort-the-people': 'sort with lambda',
+    },
+    optionalProblems: {
       'reorder-data-in-log-files': 'Complex comparator',
     },
   },
@@ -690,15 +770,18 @@ export const EN_LEGACY = {
     recall: [
       'unique_ptr vs shared_ptr?',
       'Why is make_unique better than new?',
-      'LRU Cache: how is every operation O(1)?',
+      'Why pick unordered_map over map here, and what does a composite/pair key need?',
     ],
     problems: {
-      'lru-cache': 'list + unordered_map — classic Medium',
       'design-underground-system': 'unordered_map + pair',
+    },
+    optionalProblems: {
+      'lru-cache': 'list + unordered_map — classic Medium',
     },
   },
   46: {
-    focus: ['No reading. Build a complete console project in 3 hours'],
+    read: [['Start of Ch. 13', 'End of Ch. 13 (Multifile Programs)']],
+    focus: ['First read Ch. 13 (Multifile Programs), pp. 659-706, then build a complete console project in 3 hours'],
     project: [
       'class Book, class Member, and class Library',
       'Library uses unordered_map<int, Book> and vector',
@@ -721,6 +804,8 @@ export const EN_LEGACY = {
       'reverse-linked-list': 'Pointer reversal',
       'two-sum': 'unordered_map',
       'valid-parentheses': 'Stack',
+    },
+    optionalProblems: {
       'lru-cache': 'list + unordered_map',
     },
   },

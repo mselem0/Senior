@@ -151,9 +151,9 @@ export const AR_CURRICULUM = {
           "skip": "لا تدرس الذاكرة الافتراضية والتخزين بتعمق؛ الجزء المختار فقط هو المطلوب لفهم التزامن."
         },
         {
-          "scope": "الطبعة الثانية الفصول 1–12: trade-offs، nonfunctional requirements، data models، storage، encoding، replication، sharding، transactions، distributed trouble، consistency/consensus، batch، stream.",
+          "scope": "الطبعة الأولى الفصول 1–11 (ملف Extra/DDIA.pdf): reliability/scalability/maintainability، data models، storage، encoding، replication، partitioning، transactions، distributed trouble، consistency/consensus، batch، stream.",
           "why": "الكتاب المرجعي للأنظمة المعتمدة على البيانات؛ يربط ما تطبقه في Laravel بالأسباب العميقة.",
-          "skip": "الفصل 13 (الأخلاقيات) خارج هذا المسار؛ لا تنقل أرقام فصول الطبعة الأولى، ولا تتعمق في الإثباتات الصورية للـ consensus."
+          "skip": "لا تتعمق في الإثباتات الصورية للـ consensus."
         },
         {
           "scope": "الفصول 1–15: scale from zero، estimation، framework، rate limiter، consistent hashing، key-value store، unique ID، URL shortener، crawler، notifications، news feed، chat، autocomplete، YouTube، Google Drive.",
@@ -283,13 +283,14 @@ export const AR_CURRICULUM = {
       "evidence": "بناء نظيف وأربع حالات اختبار وتشخيص موثق للـ bug.",
       "sessionScope": "جلسة واحدة؛ المؤقّت يتبع تقسيم وقتك في الإعدادات. بوابات الإتقان والمخرجات التي تتطلب تكرارًا تمتد عبر جلسات مستقلة.",
       "resources": [
-        "ارجع إلى مفاهيم الفصول الأساسية في أيام PDF لا لإعادة قراءتها."
+        "ما الذي تفعّله -Wall و-Wextra و-Wpedantic؛ تصفّح القائمة واقرأ ما يظهر لك.",
+        "كيف تبني بـ -fsanitize=address وتقرأ تقريره للـ runtime bug."
       ],
       "problems": []
     },
     "cpp.multifile": {
       "goal": "تنظيم declarations/definitions والقراءة والكتابة للملفات دون خلط compile/link.",
-      "learn": "بعد Lafore 13 (Multifile Programs)، طبّق header/source/main. استخدم Lafore 12 (Streams and Files) فقط إذا اختير تمرين ملفات؛ والفصل 14 (Templates and Exceptions) مرجع عند الحاجة للقوالب والاستثناءات.",
+      "learn": "بعد Lafore 13 (Multifile Programs، PDF pp. 659-706)، طبّق header/source/main. استخدم Lafore 12 (Streams and Files، PDF pp. 593-658) فقط إذا اختير تمرين ملفات؛ والفصل 14 (Templates and Exceptions) مرجع عند الحاجة للقوالب والاستثناءات.",
       "apply": "قسّم CLI صغيرًا إلى header وsource وmain، أضف قراءة ملف اختياري وحالات الملف المفقود/الفارغ/المشوه.",
       "recall": "ما الذي يوضع في header؟ ما الذي يحله linker؟ كيف يبلغ الخطأ للمستخدم؟",
       "evidence": "تشغيل من بناء نظيف واختبارات للملف المفقود والفارغ والمدخل المشوه.",
@@ -301,7 +302,7 @@ export const AR_CURRICULUM = {
     },
     "cpp.ownership": {
       "goal": "اكتب كودًا يحرر الموارد تلقائيًا ويعبّر عن الملكية بوضوح.",
-      "learn": "بعد يوم Lafore 6 (classes) و10 (pointers)، راجع constructors/destructors وcopy/move؛ تعلم RAII وsmart pointers من C++ الحديث لا منسوبة إلى Lafore.",
+      "learn": "بعد الفصل 6 (classes) والفصل 10 (pointers) في Lafore، سدّ فجوتين تتخطاهما الأيام الأساسية: copy constructor الافتراضي (Lafore PDF pp. 264-266) وconst member functions وconst objects (Lafore PDF pp. 278-282)، واجعل كل دالة لا تعدّل الكائن const ومرّر الكائنات الكبيرة بـ const T&. ثم تعلم RAII وunique_ptr من Modern C++ Tutorial PDF الفصل 5 (القسمان 5.1 و5.3، pp. 68-72) وcppreference لا منسوبة إلى Lafore؛ قاعدة عملية: reference = مستعار وغير فارغ، raw pointer = مستعار اختياري، unique_ptr = المالك.",
       "apply": "طبّق unique_ptr على مورد حصري، قارنه بـ shared_ptr، واختبر مسار فشل مع destructor تلقائي.",
       "recall": "متى نستخدم reference أو pointer أو unique_ptr؟ لماذا نقل الملكية أفضل من shared ownership أحيانًا؟",
       "evidence": "اختبارات نجاح وفشل لا تترك موردًا مفتوحًا ولا تستخدم new/delete يدويًا في مسار التطبيق.",
@@ -313,19 +314,20 @@ export const AR_CURRICULUM = {
     },
     "cpp.stl": {
       "goal": "استخدام الحاويتين الأساسيتين بأمان قبل تعمق STL في أيام الخطة.",
-      "learn": "تُدرج هذه الجلسة بعد Lafore 4: قدّم string وvector وrange-for والفهرسة والحجم مع loops بسيطة. بعد Lafore 5–7 و15، ارجع في جلسة لاحقة لتوسيعها إلى iterators وmap/unordered_map/set والخوارزميات العامة. لا تفترض معرفة functions أو arrays في المدخل المبكر.",
-      "apply": "اكتب قائمة مهام قصيرة في vector<string>؛ أضف/احذف عنصرًا، اعرضها بـ range-for، واختبر القائمة الفارغة والفهرسة خارج الحدود. سجّل أن فرز المكتبة والحاويات الترابطية مؤجلة.",
+      "learn": "تُدرج هذه الجلسة بعد Lafore 3 (الحلقات والقرارات): قدّم string وvector والفهرسة والحجم مع حلقات for بسيطة بالفهرس (حلقة range-for تُشرح لاحقًا في Modern C++ 1). بعد Lafore 5–7، ارجع في جلسة لاحقة لتوسيعها إلى iterators وmap/unordered_map/set والخوارزميات العامة. لا تفترض معرفة functions أو arrays في المدخل المبكر.",
+      "apply": "اكتب قائمة مهام قصيرة في vector<string>؛ أضف/احذف عنصرًا، اعرضها بحلقة for بالفهرس، واختبر القائمة الفارغة والفهرسة خارج الحدود. سجّل أن فرز المكتبة والحاويات الترابطية مؤجلة.",
       "recall": "متى تستخدم vector بدل array ثابتة؟ ما خطر الوصول بفهرس خارج الحجم؟",
       "evidence": "برنامج صغير قابل للبناء يختبر الإضافة والعرض والحالة الفارغة ويتجنب الوصول غير الصالح؛ قائمة بما يؤجل إلى مراجعة STL.",
       "sessionScope": "جلسة واحدة؛ المؤقّت يتبع تقسيم وقتك في الإعدادات. بوابات الإتقان والمخرجات التي تتطلب تكرارًا تمتد عبر جلسات مستقلة.",
       "resources": [
-        "تُستخدم هذه الجلسة مبكرًا كتمهيد عملي محدود، ثم يُراجع الفصل 15 بعد دراسته في خطة PDF."
+        "اقرأ فقط size وoperator[] وat وpush_back والدمج والمقارنة، وتجاهل الباقي.",
+        "اقرأ فقط push_back وpop_back وsize وempty والفرق بين operator[] وat والحذف بالموضع، وأجّل allocators وiterators."
       ],
       "problems": []
     },
     "cpp.move": {
       "goal": "شرح lvalue/rvalue وكتابة نوع يتبع rule of 0/3/5 بنسخ ونقل صحيحين.",
-      "learn": "cppreference: Rule of three/five/zero، std::move وstd::forward (مبدأ فقط)، move constructor وmove assignment، copy elision؛ مراجعة destructors في Lafore الفصل 6.",
+      "learn": "cppreference: Rule of three/five/zero، std::move وstd::forward (مبدأ فقط)، move constructor وmove assignment، copy elision؛ مراجعة destructors (Lafore PDF pp. 258-259) وassignment operator وcopy initialization (Lafore PDF pp. 558-566) وقسم rvalue reference في Modern C++ Tutorial PDF القسم 3.3 (pp. 49-57).",
       "apply": "اكتب class Buffer يملك مصفوفة ديناميكية بدون smart pointer: نفذ rule of five ثم أعد كتابته بـ std::vector (rule of zero) وقارن الكود.",
       "recall": "متى يولّد المترجم move تلقائيًا؟ لماذا الكائن بعد std::move في حالة valid but unspecified؟",
       "evidence": "اختبار يعدّ النسخ والنقل ويثبت عدم double free تحت sanitizer.",
@@ -336,13 +338,13 @@ export const AR_CURRICULUM = {
         "مقطع عن move semantics."
       ],
       "problems": [
-        "مسألة C++ سهلة بمؤشرين وswap.",
-        "تدريب على string وvector."
+        "مؤشران في المكان مع std::swap (ينفَّذ بالنقل فلا نسخ للعناصر).",
+        "ابنِ string جديدًا وأرجعه بالقيمة: المترجم يحذف النسخة أو ينقلها (NRVO) فلا deep copy."
       ]
     },
     "cpp.smartptr": {
       "goal": "تصميم ملكية واضحة بين الكائنات وكسر الدورات بـ weak_ptr.",
-      "learn": "cppreference: unique_ptr (deleters، make_unique)، shared_ptr (control block، make_shared)، weak_ptr (lock)، enable_shared_from_this؛ قاعدة: unique افتراضيًا، shared عند ملكية فعلية مشتركة.",
+      "learn": "cppreference: unique_ptr (deleters، make_unique)، shared_ptr (control block، make_shared)، weak_ptr (lock)، enable_shared_from_this؛ قاعدة: unique افتراضيًا، shared عند ملكية فعلية مشتركة؛ وكذلك Modern C++ Tutorial PDF الفصل 5 (pp. 68-73).",
       "apply": "ابنِ شجرة/رسمًا بـ parent و children: children يملكها unique_ptr وparent عبر raw أو weak_ptr؛ أنشئ دورة shared_ptr عمدًا ثم أصلحها.",
       "recall": "متى تمرر shared_ptr بالقيمة؟ كيف يسبب shared_ptr دورة تسرّب؟",
       "evidence": "اختبار يكشف التسرب تحت sanitizer قبل الإصلاح ويختفي بعده، وجدول يبين المالك لكل مؤشر.",
@@ -354,16 +356,16 @@ export const AR_CURRICULUM = {
         "قاعدة اختيار المؤشر."
       ],
       "problems": [
-        "مسألة C++ على string وunordered_map.",
-        "تدريب C++ حسابي."
+        "deque بسعة ثابتة يملك مخزنه: اكتبه كـ class خاص (مخزن vector أو unique_ptr<int[]> بدون delete يدوي).",
+        "عقد مترابطة بمؤشرات: اكتب جدول ملكية يبين من يملك كل عقدة وأي مؤشر مستعار فقط (LeetCode يعطي raw nodes)."
       ]
     },
     "cpp.lambdas": {
       "goal": "كتابة lambdas بأمان واختيار capture وstd::function أو template عند الحاجة.",
-      "learn": "cppreference: Lambda expressions (captures by value/reference، mutable، generic lambdas)، std::function وكلفة type erasure، تمرير callable كـ template parameter.",
+      "learn": "cppreference: Lambda expressions (captures by value/reference، mutable، وinit-capture وgeneric lambdas من C++14؛ والـ capture الضمني لـ this عبر [=] مهجور في C++20)، std::function وكلفة type erasure، تمرير callable كـ template parameter؛ وكذلك Modern C++ Tutorial PDF القسم 3.1 Lambda Expression (pp. 44-46) والقسم 3.2 Function Object Wrapper (pp. 47-48).",
       "apply": "اكتب دالة filter/transform تقبل callable بثلاث طرق (template، std::function، function pointer)، واختبر capture بالمرجع لمتغير انتهت حياته لتفهم dangling.",
       "recall": "ما الفرق بين [=] و[&]؟ متى يكلّف std::function أكثر من template؟",
-      "evidence": "اختبارات للطرق الثلاث وملاحظة مكتوبة عن dangling capture مع تشغيل sanitizer.",
+      "evidence": "اختبارات للطرق الثلاث وملاحظة مكتوبة عن dangling capture مع تشغيل ASan (اضبط ASAN_OPTIONS=detect_stack_use_after_return=1 ليلتقط المتغير المحلي المنتهي).",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "المرجع الرسمي للـ captures.",
@@ -371,16 +373,16 @@ export const AR_CURRICULUM = {
         "مقطع عن lambdas."
       ],
       "problems": [
-        "مسألة C++ باستخدام predicate.",
-        "تدريب C++ بسيط."
+        "مرّر predicate على شكل lambda (يغلّف std::isalpha) إلى حلقة المؤشرين.",
+        "رتّب بـ lambda comparator (std::popcount في C++20 أو __builtin_popcount في GCC/Clang)."
       ]
     },
     "cpp.algorithms": {
       "goal": "استبدال الحلقات اليدوية بخوارزميات STL مع فهم فئات iterators وإبطالها.",
-      "learn": "cppreference: Iterator library (categories، invalidation rules للحاويات)، <algorithm> (sort، find_if، transform، accumulate، remove-erase idiom، lower_bound)، مدخل إلى C++20 ranges وviews.",
-      "apply": "أعد كتابة 4 حلقات يدوية من تمارين سابقة بـ STL algorithms، ثم اكتب كودًا يبطل iterator عمدًا وأصلحه.",
-      "recall": "متى يبطل push_back الـ iterators؟ لماذا remove لا يحذف فعليًا؟",
-      "evidence": "قبل/بعد للأربع حلقات مع اختبارات متطابقة، وأمثلة إبطال موثقة.",
+      "learn": "cppreference: Iterator library (categories، invalidation rules للحاويات)، <algorithm> (sort يحتاج random-access iterators، find_if، transform، accumulate من <numeric>، remove-erase idiom وstd::erase/erase_if في C++20، lower_bound على نطاق مرتب)، مدخل إلى C++20 ranges وviews (يحتاج -std=c++20 ومترجمًا حديثًا). وتعلّم جدول كلفة الحاويات: vector الوصول O(1) وpush_back amortized O(1) والإدراج/الحذف في الوسط O(n)؛ deque الوصول O(1) والإضافة/الحذف من الطرفين O(1) والوسط O(n)؛ list الإدراج/الحذف O(1) بوجود iterator ولا وصول عشوائي والبحث O(n)؛ set/map الإدراج/الحذف/البحث O(log n) ومرتبة؛ unordered_set/unordered_map المتوسط O(1) وأسوأ حالة O(n)؛ priority_queue الإضافة/السحب O(log n) وtop هو O(1) بلا بحث ولا مرور. إبطال iterators: إعادة تخصيص vector تبطل الجميع والإدراج/الحذف يبطلان من الموضع فصاعدًا؛ الإدراج عند طرفي deque يبطل iterators دون references؛ list/set/map تبطل المحذوف فقط؛ إعادة rehash تبطل iterators الحاويات غير المرتبة.",
+      "apply": "أعد كتابة 4 حلقات يدوية من تمارين سابقة بـ STL algorithms، ثم اكتب كودًا يبطل iterator عمدًا وأصلحه؛ وأخيرًا اكتب جدول كلفة الحاويات من الذاكرة مع مثال إبطال لكل حاوية.",
+      "recall": "متى يبطل push_back الـ iterators؟ لماذا remove لا يحذف فعليًا؟ أي حاوية تعطي find بمتوسط O(1) وما أسوأ حالة لها؟",
+      "evidence": "قبل/بعد للأربع حلقات مع اختبارات متطابقة، وأمثلة إبطال موثقة وجدول الكلفة.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "فهرس الخوارزميات.",
@@ -388,8 +390,8 @@ export const AR_CURRICULUM = {
         "مدخل إلى ranges."
       ],
       "problems": [
-        "مسألة C++ على vector متداخل.",
-        "تدريب على vector<vector> بتعديل صفوف المصفوفة."
+        "رتّب بـ std::sort ثم اجمع العناصر المتجاورة في أزواج بحلقة بفهرس.",
+        "قارن std::sort مع تمريرات nth_element/max_element واذكر كلفة كل منها."
       ]
     },
     "cpp.cmake": {
@@ -405,8 +407,8 @@ export const AR_CURRICULUM = {
         "مرجع الترويسات المستعملة."
       ],
       "problems": [
-        "مسألة C++ تُختبر بحالات حدية.",
-        "تدريب C++ مع unordered_map."
+        "استخدمها كالكود المختبَر: ضعها في library target واكتب 5 حالات ctest على الأقل للحالات الحدية.",
+        "دالة ثانية في نفس الـ library؛ غطِّ المدخل الفارغ ومدخل كل عناصره مكررة بـ ctest."
       ]
     },
     "cpp.debug": {
@@ -422,13 +424,13 @@ export const AR_CURRICULUM = {
         "أمثلة على السلوك غير المعرّف."
       ],
       "problems": [
-        "مسألة C++ على الفهارس والحدود.",
-        "مسألة C++ على التجاوز."
+        "حساب فهارس: أدخل خطأ off-by-one عمدًا ودع ASan يبلّغ عن الوصول خارج الحدود.",
+        "a*a في int يتجاوز عند c كبير: أعد إنتاجه بـ UBSan ثم أصلحه بـ long long."
       ]
     },
     "ds.analysis": {
       "goal": "قدّر الزمن والذاكرة قبل اختيار البنية.",
-      "learn": "Weiss 2.1–2.2: ما معنى النمو، Big-O وOmega وTheta، وأمثلة الدوال الشائعة (log n، n log n، n²).",
+      "learn": "Weiss 2.1–2.4: ما معنى النمو، Big-O وOmega وTheta، وأمثلة الدوال الشائعة (log n، n log n، n²)، وحسابات زمن التنفيذ؛ مع amortized O(1) لـ push_back عند مضاعفة vector (cppreference: std::vector).",
       "apply": "قِس نسختين من lookup وإدراج على أحجام مختلفة، ثم اكتب جدول عمليات للبنى المرشحة.",
       "recall": "ما أسوأ حالة ومتوسطها؟ وما الذي تخفيه الثوابت؟",
       "evidence": "جدول قياسات وتبرير مكتوب لاختيار بنية في 3 سيناريوهات.",
@@ -437,7 +439,7 @@ export const AR_CURRICULUM = {
         "تعريفات النمو والتدوين الرمزي. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "hash set للوجود مقابل الفرز.",
+        "عدّ التكرار بـ hash map مقابل الفرز وعدّ المتتاليات.",
         "قارن set بفرز ومؤشرين."
       ]
     },
@@ -505,7 +507,7 @@ export const AR_CURRICULUM = {
     },
     "ds.linear": {
       "goal": "تنفيذ list بمؤشرات والحفاظ على invariants.",
-      "learn": "Weiss 3.1–3.2: ADT list، المصفوفة مقابل linked list، إدراج وحذف وعقدة head وتسرب الذاكرة.",
+      "learn": "Weiss 3.1–3.3 (اقرأها بتركيز): ADT list، المصفوفة مقابل linked list (3.2.2 القوائم المترابطة البسيطة)، إدراج وحذف وعقدة head، وvector/list والـ iterators في STL؛ و3.4–3.5 (تنفيذ vector وlist) كمرجع.",
       "apply": "نفذ singly linked list بـ push_front وpush_back وremove وfind واختبر الفارغة والعقدة الواحدة.",
       "recall": "ما invariant القائمة؟ أين يحدث تسرب الذاكرة؟",
       "evidence": "اختبارات empty/single/remove head/tail مع sanitizer نظيف.",
@@ -514,8 +516,12 @@ export const AR_CURRICULUM = {
         "ADT list والتنفيذ المترابط. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
+        "عكس المؤشرات تكراريًا وبالاستدعاء الذاتي.",
+        "كشف الدورة بمؤشرين سريع وبطيء."
+      ],
+      "optionalProblems": [
         "تبديل المؤشرات بحذر.",
-        "حذف مع dummy."
+        "حذف العقدة الوسطى مع dummy."
       ]
     },
     "ds.linear.dll": {
@@ -559,9 +565,12 @@ export const AR_CURRICULUM = {
         "الـ stack ADT وتطبيقاته. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "stack للأقواس المتوازنة.",
+        "مطابقة الأقواس الكلاسيكية بالـ stack.",
         "حفظ حالة إضافية مع stack.",
         "postfix مباشر."
+      ],
+      "optionalProblems": [
+        "stack لموازنة الأقواس وحذف الزائد."
       ]
     },
     "ds.linear.queue": {
@@ -590,15 +599,18 @@ export const AR_CURRICULUM = {
         "مسائل Linked List الأساسية."
       ],
       "problems": [
-        "dummy node وقائمتان.",
-        "fast/slow وإيجاد بداية الدورة.",
+        "دمج قائمتين بمؤشر رأس وهمي (dummy head).",
         "مؤشران بفاصل ثابت.",
-        "جمع الأنماط."
+        "دمج إيجاد المنتصف والعكس والدمج.",
+        "عكس مجموعات k مع إعادة توصيل المؤشرات (الأصعب؛ حدد لها وقتًا)."
+      ],
+      "optionalProblems": [
+        "dummy node وتجميع العقد بين الأصفار."
       ]
     },
     "ds.linear.lru": {
       "goal": "دمج hash map مع قائمة ثنائية لتصميم بنية O(1).",
-      "learn": "LRU cache: hash map + doubly linked list، وcopy list with random pointer بخريطة؛ مراجعة invariants.",
+      "learn": "ابدأ بالقائمة مزدوجة الربط (Weiss 3.5: عقد sentinel للرأس والذيل، وحذف O(1) بمعلومية العقدة)، ثم LRU cache = hash map + doubly linked list، وcopy list with random pointer بخريطة، وجمع الأرقام بالـ carry على القوائم؛ مراجعة invariants.",
       "apply": "نفذ LRU مع اختبار eviction وتحديث المفتاح الموجود وcapacity=1.",
       "recall": "لماذا تحتاج الخريطة والقائمة معًا؟ ما invariant ترتيب الاستخدام؟",
       "evidence": "LRU يجتاز اختبار تعاقب get/put والـ eviction بالترتيب الصحيح.",
@@ -607,9 +619,9 @@ export const AR_CURRICULUM = {
         "مسائل Linked List المتقدمة والتصميم."
       ],
       "problems": [
-        "تصميم بنيتين.",
+        "carry على قوائم.",
         "خريطة نسخ.",
-        "carry على قوائم."
+        "تصميم بنيتين."
       ]
     },
     "ds.linear.monotonic-stack": {
@@ -617,14 +629,14 @@ export const AR_CURRICULUM = {
       "learn": "NeetCode Stack: daily temperatures، next greater element، largest rectangle in histogram، car fleet؛ invariant ترتيب المكدس.",
       "apply": "اكتب invariant المكدس قبل الكود لكل مسألة وتتبّع مثالًا من 8 عناصر.",
       "recall": "لماذا كل عنصر يُدفع ويُسحب مرة واحدة فقط؟",
-      "evidence": "ثلاثة حلول O(n) مع trace للمكدس وتبرير التعقيد.",
+      "evidence": "أربعة حلول O(n) مع trace للمكدس وتبرير التعقيد.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مسائل Stack وmonotonic stack."
       ],
       "problems": [
-        "monotonic decreasing.",
         "next greater.",
+        "monotonic decreasing.",
         "مكدس مع ترتيب.",
         "حد صعب للنمط."
       ]
@@ -655,8 +667,8 @@ export const AR_CURRICULUM = {
         "مقدمة recursion وقواعده. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "recursion وbase case وعمق الاستدعاء.",
-        "recursion/تكرار بسيط ببناء الصف من السابق."
+        "تقسيم المسألة للنصف في كل استدعاء: base case وprogress وعمق O(log n).",
+        "recursion وbase case وعمق الاستدعاء (أصعب: ارسم الصفوف الأولى)."
       ]
     },
     "ds.recursion.divide": {
@@ -676,7 +688,7 @@ export const AR_CURRICULUM = {
     },
     "ds.trees": {
       "goal": "تطبيق preorder/inorder/postorder وفهم الارتفاع والعمق.",
-      "learn": "Weiss 4.1: preliminaries، تنفيذ الشجرة، traversals، ارتفاع الشجرة وعدد العقد.",
+      "learn": "Weiss 4.1–4.2: preliminaries، تنفيذ الشجرة، traversals، ارتفاع الشجرة وعدد العقد، والأشجار الثنائية وأشجار التعبيرات.",
       "apply": "ابنِ شجرة ثنائية يدويًا واكتب traversals الثلاثة عوديًا وارتفاعها واختبر الشجرة الفارغة.",
       "recall": "ما علاقة الارتفاع بالتعقيد؟ ما ترتيب كل traversal؟",
       "evidence": "ترتيب traversal صحيح لثلاثة أشجار واختبار عقدة واحدة وشجرة مائلة.",
@@ -707,17 +719,18 @@ export const AR_CURRICULUM = {
     },
     "ds.trees.bst": {
       "goal": "تنفيذ بحث وإدراج وfindMin/findMax مع invariant الترتيب.",
-      "learn": "Weiss 4.3.1–4.3.4 (contains وfindMin/Max وinsert وremove): BST property، contains، findMin/Max، insert؛ تحليل متوسط الارتفاع.",
-      "apply": "نفذ BST يدعم insert وcontains وفحص invariant؛ اختبر إدخال مرتب وعشوائي وقارن الارتفاع.",
+      "learn": "Weiss 4.3.1–4.3.4 (contains وfindMin/Max وinsert وremove) و4.3.6 (تحليل الحالة المتوسطة): خاصية BST والعمليات الأساسية، ولماذا يعطي الإدراج العشوائي عمقًا متوسطًا O(log n).",
+      "apply": "نفذ BST يدعم insert وcontains وremove (ورقة، ابن واحد، ابنان عبر inorder successor) وفحص invariant؛ اختبر إدخال مرتب وعشوائي وقارن الارتفاع.",
       "recall": "لماذا يسوء BST عند إدخال مرتب؟",
       "evidence": "اختبارات تكرار/فارغ/مرتب مع قياس الارتفاع.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
-        "خصائص BST والعمليات الأساسية. (القراءة الأساسية للجلسة)"
+        "خصائص BST والعمليات الأساسية والعمق المتوسط. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
         "بحث BST بخاصية الترتيب.",
         "إدراج.",
+        "الحالات الثلاث للحذف.",
         "invariant بحدود."
       ]
     },
@@ -732,8 +745,8 @@ export const AR_CURRICULUM = {
         "حذف العقدة وتحليل متوسط العمق. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "الحالات الثلاث.",
-        "inorder مرتب."
+        "inorder مرتب.",
+        "إعادة هيكلة عودية مع الحفاظ على invariant."
       ]
     },
     "ds.trees.avl": {
@@ -769,7 +782,7 @@ export const AR_CURRICULUM = {
     },
     "ds.trees.practice": {
       "goal": "حل مسائل الأشجار بصياغة ما يعيده كل استدعاء.",
-      "learn": "NeetCode Trees: DFS يعيد معلومة (height/bool)، same/subtree، diameter، balanced، LCA في BST.",
+      "learn": "NeetCode Trees: DFS يعيد معلومة (height/bool)، same tree وsubtree وdiameter وLCA في BST.",
       "apply": "قبل الكود اكتب: ماذا يعيد الاستدعاء؟ وكيف نجمع نتيجة الأبناء؟ نفذ أربع مسائل.",
       "recall": "متى تحتاج تمرير حالة للأسفل ومتى تعيدها للأعلى؟",
       "evidence": "أربعة حلول مستقلة مع تعريف قيمة الإرجاع لكل منها.",
@@ -786,7 +799,7 @@ export const AR_CURRICULUM = {
     },
     "ds.trees.practice2": {
       "goal": "حل مسائل متوسطة تتطلب مسارًا أو بناء شجرة.",
-      "learn": "NeetCode Trees: count good nodes، kth smallest، construct from preorder+inorder، max path sum، serialize.",
+      "learn": "NeetCode Trees: تمرير حالة للأسفل (count good nodes)، وبناء شجرة من preorder+inorder، وmax path sum (أفضل قيمة عالمية مقابل ما يُرجَع من الفرع).",
       "apply": "نفذ ثلاث مسائل وفسّر لماذا ينجح التقسيم باستخدام inorder map.",
       "recall": "كيف يحدد preorder الجذر وinorder حجم اليسار؟",
       "evidence": "ثلاثة حلول مع تعقيد مكتوب وحالات شجرة فارغة/مائلة.",
@@ -832,7 +845,7 @@ export const AR_CURRICULUM = {
     },
     "ds.hashheap": {
       "goal": "فهم كيف تُبنى hash table وما الذي يسبب التصادم.",
-      "learn": "Weiss 5.1–5.3: hash function، collision، separate chaining، load factor.",
+      "learn": "Weiss 5.1–5.4: hash function، collision، separate chaining، load factor، والعنونة المفتوحة (linear وquadratic وdouble hashing)؛ ثم rehashing (Weiss 5.5، ولماذا النمو amortized O(1)) وكيف يعرض std::unordered_map الـ buckets وload_factor وreserve (Weiss 5.6 وcppreference).",
       "apply": "نفذ hash table بسلاسل واختبر توزيع المفاتيح على أطوال buckets مختلفة.",
       "recall": "متى لا يحافظ hash map على ترتيب؟ كيف يؤثر load factor؟",
       "evidence": "اختبارات تصادم وحذف وبحث عن غير موجود مع إحصاء أطوال السلاسل.",
@@ -894,7 +907,7 @@ export const AR_CURRICULUM = {
     },
     "ds.heap": {
       "goal": "تنفيذ heap وفهم invariant الترتيب.",
-      "learn": "Weiss 6.1–6.3: priority queue ADT، binary heap بمصفوفة، insert (percolate up) وdeleteMin (percolate down).",
+      "learn": "Weiss 6.1–6.3: priority queue ADT، binary heap بمصفوفة، insert (percolate up) وdeleteMin (percolate down)، وbuildHeap بزمن O(n) (6.3.4)؛ وstd::priority_queue هو max-heap افتراضيًا.",
       "apply": "نفذ min-heap واختبر الفارغ والعنصر الواحد والتكرار، وتحقق من heap-order بعد كل عملية.",
       "recall": "ما invariant heap؟ لماذا الفهرسة 2i+1/2i+2؟",
       "evidence": "heap يجتاز اختبار 1000 عملية عشوائية مقارنًا بـ std::priority_queue.",
@@ -949,8 +962,8 @@ export const AR_CURRICULUM = {
         "مسائل Heap المتقدمة."
       ],
       "problems": [
-        "كومتان.",
         "k-way merge.",
+        "كومتان.",
         "دمج مع heap."
       ]
     },
@@ -1031,17 +1044,20 @@ export const AR_CURRICULUM = {
     },
     "ds.sorting.quickselect": {
       "goal": "إيجاد k-th بدون فرز كامل.",
-      "learn": "Weiss 7.7.6: quickselect بمتوسط O(n)؛ مقارنة مع heap وnth_element.",
+      "learn": "Weiss 7.7.1–7.7.2 (اختيار pivot والـ partitioning) ثم 7.7.6: quickselect بمتوسط O(n)؛ مقارنة مع heap وnth_element.",
       "apply": "نفذ quickselect وقارنه بـ heap وبـ std::nth_element على 10^6 عنصر.",
       "recall": "ما كلفة quickselect المتوقعة وأسوأ حالتها؟",
       "evidence": "قياس لثلاث طرق مع شرح اختيار الأنسب.",
       "sessionScope": "تقدير محتوى الجلسة: 120 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
-        "Quickselect. (القراءة الأساسية للجلسة)"
+        "اختيار pivot والـ partitioning في Quicksort (7.7.1–7.7.2) ثم quickselect (7.7.6)؛ تصفّح 7.7.3–7.7.5. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "selection على نصوص.",
+        "Quickselect أو min-heap لاختيار العنصر k.",
         "فرز أو counting."
+      ],
+      "optionalProblems": [
+        "selection على نصوص رقمية."
       ]
     },
     "ds.sorting.radix": {
@@ -1064,16 +1080,16 @@ export const AR_CURRICULUM = {
       "learn": "NeetCode Two Pointers: مصفوفة مرتبة، تقليص من الطرفين، invariant تحريك الطرف.",
       "apply": "حل مسائل بمحاولة مستقلة؛ لكل حل اكتب شرط تحريك كل مؤشر وسبب عدم فوات الحل.",
       "recall": "ما الذي يضمن عدم تفويت الحل عند تحريك المؤشر؟",
-      "evidence": "ثلاثة حلول مع إثبات موجز لسبب صحة التحريك.",
+      "evidence": "أربعة حلول مع إثبات موجز لسبب صحة التحريك.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مسائل Two Pointers."
       ],
       "problems": [
-        "مؤشران من الطرفين.",
         "تقليص مجال.",
-        "فرز ثم two-pointers.",
-        "قرار تحريك الحد."
+        "مؤشران من الطرفين.",
+        "قرار تحريك الحد.",
+        "فرز ثم two-pointers."
       ]
     },
     "ds.practice.sliding-window": {
@@ -1081,7 +1097,7 @@ export const AR_CURRICULUM = {
       "learn": "NeetCode Sliding Window: نافذة ثابتة ومتغيرة، invariant النافذة، حالة بـ map أو عدّاد.",
       "apply": "حدد invariant النافذة قبل الكود لكل مسألة ثم نفذ واختبر النافذة الفارغة والتكرار.",
       "recall": "متى توسّع النافذة ومتى تضيّقها؟ ما الحالة المحفوظة؟",
-      "evidence": "ثلاثة حلول O(n) مع invariant مكتوب.",
+      "evidence": "أربعة حلول O(n) مع invariant مكتوب.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مسائل Sliding Window."
@@ -1098,20 +1114,21 @@ export const AR_CURRICULUM = {
       "learn": "NeetCode Binary Search: على مصفوفة مرتبة/مدورة، وعلى مجال الإجابة؛ اكتب المجال المرشح بعد كل خطوة.",
       "apply": "اكتب نسخة lower_bound ثم طبقها على rotated array وعلى مسألة إجابة؛ اختبر مدخلًا واحدًا وغير موجود.",
       "recall": "ما المجال المرشح بعد كل خطوة؟ لماذا mid بهذه الصيغة؟",
-      "evidence": "ثلاثة حلول مع invariant واختبارات الحدود.",
+      "evidence": "أربعة حلول مع invariant واختبارات الحدود.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مسائل Binary Search."
       ],
       "problems": [
         "الأساس.",
+        "موضع الإدراج بدلالة lower_bound.",
         "تحديد النصف المرتب.",
         "binary search على الإجابة."
       ]
     },
     "ds.disjoint": {
       "goal": "تمثيل مجموعات منفصلة وتنفيذ union وfind.",
-      "learn": "Weiss 8.1–8.3: equivalence relations، الـ forest representation، مدخل smart unions (8.4).",
+      "learn": "Weiss 8.1–8.5: equivalence relations، الـ forest representation، smart unions (8.4)، وpath compression (8.5).",
       "apply": "نفذ DSU بـ union by size؛ احسب المكونات بعد كل اتصال واختبر union مكررًا.",
       "recall": "ما فائدة union by size؟ ما كلفة find بدونه؟",
       "evidence": "DSU يجتاز اختبارات union مكرر ومكون واحد وجميع الأفراد منفصلون.",
@@ -1135,7 +1152,7 @@ export const AR_CURRICULUM = {
         "ضغط المسار وتحليل الكلفة. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "كشف الدورة بـ DSU.",
+        "DSU على grid.",
         "دمج مجموعات."
       ]
     },
@@ -1150,9 +1167,9 @@ export const AR_CURRICULUM = {
         "مسائل DSU/Graphs."
       ],
       "problems": [
+        "كشف الدورة: union يرجع false إذا كانا متصلين أصلًا.",
         "تقسيم إلى مجموعات.",
-        "ربط صفوف وأعمدة.",
-        "DSU على grid."
+        "ربط صفوف وأعمدة."
       ]
     },
     "ds.graphs": {
@@ -1219,7 +1236,7 @@ export const AR_CURRICULUM = {
     },
     "alg.sorting": {
       "goal": "استخدام الفرز لتبسيط المسألة قبل الحل الرئيسي.",
-      "learn": "CPH 3: sorting، event sorting وsweep line، والبحث على مصفوفة مرتبة.",
+      "learn": "CPH 3.1–3.3: نظرية الفرز، الفرز في C++ مع comparators مخصصة، والبحث الثنائي على مصفوفة مرتبة؛ فكرة sweep line (حوّل الفترات إلى أحداث +1/-1 ثم رتبها بالزمن وامسحها) تتدرب عليها عبر Car Pooling.",
       "apply": "حل مسائل تصبح أسهل بعد الفرز، واكتب لكل منها ما الذي يضمنه الفرز وكلفته.",
       "recall": "ما الخاصية التي يوفرها الفرز هنا؟",
       "evidence": "ثلاثة حلول مع تبرير الفرز وتعقيده.",
@@ -1228,6 +1245,7 @@ export const AR_CURRICULUM = {
         "الفرز وتطبيقاته. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
+        "فرز بالقيمة لكل صندوق.",
         "أحداث مرتبة.",
         "فرز بفارق الكلفة.",
         "فرز بالتكرار."
@@ -1287,6 +1305,7 @@ export const AR_CURRICULUM = {
       "evidence": "حلول صحيحة مع عدّاد عقد يظهر أثر التقليم.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
+        "توليد permutations ثم Backtracking مع مثال N-Queens وتقليم البحث. (القراءة الأساسية للجلسة)",
         "مسائل Backtracking المتوسطة."
       ],
       "problems": [
@@ -1303,11 +1322,12 @@ export const AR_CURRICULUM = {
       "evidence": "ثلاثة حلول مع التعقيد الأسي وموضع التقليم.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
+        "تقليم البحث: أعد قراءته وحدّد أي قيود للتجزئة تسمح بقطع مبكر. (القراءة الأساسية للجلسة)",
         "مسائل Backtracking للتجزئة."
       ],
       "problems": [
-        "قطع وتحقق.",
         "مستوى لكل رقم.",
+        "قطع وتحقق.",
         "قيود على القطع."
       ]
     },
@@ -1323,8 +1343,11 @@ export const AR_CURRICULUM = {
       ],
       "problems": [
         "مطابقة جشعة.",
-        "قرار محلي.",
+        "invariant كادين (Kadane) الجشع للمصفوفة الفرعية.",
         "جمع المكاسب."
+      ],
+      "optionalProblems": [
+        "اختيار محلي لتبادل الفكة."
       ]
     },
     "alg.greedy.intervals": {
@@ -1346,7 +1369,7 @@ export const AR_CURRICULUM = {
     },
     "alg.greedy.neetcode": {
       "goal": "تطبيق الجشع على القفز والمحطات والتقسيم.",
-      "learn": "NeetCode Greedy: jump game، gas station، hand of straights، partition labels، valid parenthesis string.",
+      "learn": "NeetCode Greedy: jump game بجزأيه، gas station، partition labels؛ أما hand of straights وvalid parenthesis string فإضافتان اختياريتان.",
       "apply": "حل أربع مسائل وكتابة سبب صحة كل قاعدة اختيار.",
       "recall": "كيف تكشف أن الحل الجشع خاطئ؟",
       "evidence": "أربعة حلول مع تعليل الصحة.",
@@ -1359,6 +1382,10 @@ export const AR_CURRICULUM = {
         "نافذة مستويات.",
         "مجموع تراكمي.",
         "آخر ظهور."
+      ],
+      "optionalProblems": [
+        "تجميع جشع بخريطة عدّادات مرتبة.",
+        "تتبع نطاق الأقواس المفتوحة."
       ]
     },
     "alg.review.1": {
@@ -1411,23 +1438,24 @@ export const AR_CURRICULUM = {
     },
     "alg.dp.lis": {
       "goal": "صياغة state بالفهرس وحل LIS بـ O(n²) وO(n log n).",
-      "learn": "CPH 7.2–7.3: longest increasing subsequence، paths in a grid.",
-      "apply": "نفذ LIS بالطريقتين وقارن؛ ثم حل مسألة مسار في grid.",
+      "learn": "CPH 7.2: علاقة LIS بكلفة O(n²) (الكتاب يلمّح فقط إلى O(n log n))؛ تعلّم مصفوفة tails مع lower_bound من شرح LeetCode؛ وCPH 7.3 مسارات الـ grid كتمهيد لجلسة Grid DP.",
+      "apply": "نفذ LIS بالطريقتين وقارن على اختبارات عشوائية؛ ثم اكتب بيدك علاقة مسار الـ grid من CPH 7.3 على grid بحجم 4×4.",
       "recall": "لماذا تعمل طريقة tails للـ O(n log n)؟",
       "evidence": "نسختا LIS متطابقتان على اختبارات عشوائية.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
-        "LIS ومسارات الـ grid. (القراءة الأساسية للجلسة)"
+        "LIS ومسارات الـ grid. (القراءة الأساسية للجلسة)",
+        "LIS: طريقة مصفوفة tails."
       ],
       "problems": [
         "الطريقتان.",
-        "عدّ مع الطول.",
-        "state مزدوج."
+        "state مزدوج.",
+        "عدّ مع الطول."
       ]
     },
     "alg.dp.knapsack": {
       "goal": "حل 0/1 knapsack وتخفيض الذاكرة لبعد واحد.",
-      "learn": "CPH 7.4: knapsack، subset sum bitset، ترتيب الحلقة العكسي لتجنب إعادة الاستخدام.",
+      "learn": "CPH 7.4: المجاميع الممكنة (subset sum) وعلاقة knapsack؛ اشتق نسخة البعد الواحد بنفسك ولماذا تعمل حلقتها الداخلية عكسيًا حتى لا يُستخدم عنصر مرتين (اختصار bitset نصيحة اختيارية في C++).",
       "apply": "نفذ 0/1 knapsack ببعدين ثم بمصفوفة واحدة، واختبر التطابق.",
       "recall": "لماذا نعكس الحلقة في النسخة ذات البعد الواحد؟",
       "evidence": "نسختان متطابقتان واختبار أن العنصر لا يُستخدم مرتين.",
@@ -1460,23 +1488,25 @@ export const AR_CURRICULUM = {
     },
     "alg.dp.grid": {
       "goal": "مسائل مسارات وتكلفة على grid.",
-      "learn": "unique paths، minimum path sum، maximal square؛ تخفيض الذاكرة لصف واحد.",
-      "apply": "نفذ الثلاث، وسجل ترتيب الملء وكيف تتعامل مع العوائق.",
+      "learn": "unique paths (بعوائق وبدونها)، minimum path sum، maximal square؛ تخفيض الذاكرة لصف واحد.",
+      "apply": "نفذ الأربع، وسجل ترتيب الملء وكيف تتعامل مع العوائق.",
       "recall": "ما حالة الحدود؟ كيف تقلل الذاكرة؟",
-      "evidence": "ثلاثة حلول مع base cases واختبار العوائق.",
+      "evidence": "أربعة حلول مع base cases واختبار العوائق.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
+        "مسارات الـ grid: العلاقة وترتيب الملء. (القراءة الأساسية للجلسة)",
         "مسائل 2-D DP."
       ],
       "problems": [
         "عدّ مسارات.",
+        "عوائق على المسار.",
         "تكلفة دنيا.",
         "state بالمربع."
       ]
     },
     "alg.dp.2d-patterns": {
       "goal": "حل مسائل 2-D متوسطة وصعبة.",
-      "learn": "NeetCode 2-D DP: coin change II، interleaving string، best time with cooldown، distinct subsequences.",
+      "learn": "NeetCode 2-D DP: coin change II (جدول بعدين ثم بعد واحد)، best time with cooldown (آلة حالات)، interleaving string؛ وdistinct subsequences تمرين إضافي اختياري.",
       "apply": "حل ثلاث مسائل واكتب state وانتقال لكل منها قبل الكود.",
       "recall": "متى تحتاج بعدًا ثانيًا للحالة؟",
       "evidence": "ثلاثة حلول مع تعريف state وtransition وbase case مكتوبة لكل واحد.",
@@ -1486,8 +1516,11 @@ export const AR_CURRICULUM = {
       ],
       "problems": [
         "عدّ تركيبات.",
-        "state بفهرسين.",
-        "آلة حالات."
+        "آلة حالات.",
+        "state بفهرسين."
+      ],
+      "optionalProblems": [
+        "عدّ تطابقات subsequence في جدول ثنائي."
       ]
     },
     "alg.dp.1d-patterns": {
@@ -1540,25 +1573,26 @@ export const AR_CURRICULUM = {
     },
     "alg.prefix": {
       "goal": "الإجابة عن استعلامات نطاق بكلفة منخفضة.",
-      "learn": "CPH 9: prefix sums أساسي؛ Fenwick tree اختياري عند تحديثات واستعلامات متكررة.",
+      "learn": "CPH 9.1: استعلامات المصفوفة الثابتة (prefix sums وprefix ثنائي)؛ difference arrays للتحديثات الدفعية على النطاقات؛ Fenwick tree (9.2) اختياري عند تحديثات واستعلامات متكررة.",
       "apply": "ابنِ prefix sum لاستعلامات الحجوزات اليومية واختبر حدود النطاق.",
-      "recall": "كيف تتحول [l,r) إلى عمليتين؟ متى لا تكفي prefix ثابتة؟",
+      "recall": "كيف تتحول [l,r) إلى عمليتين؟ متى لا تكفي prefix ثابتة؟ متى تستخدم difference array؟",
       "evidence": "إثبات فهرسة صحيح واختبارات نطاق بطول صفر ونطاق كامل.",
       "sessionScope": "تقدير محتوى الجلسة: 120 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
-        "الـ prefix sums؛ أوقف قبل البنى المتقدمة إن لم تلزم. (القراءة الأساسية للجلسة)"
+        "استعلامات المصفوفة الثابتة والـ prefix sums؛ أوقف قبل binary indexed tree إن لم يلزم. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
         "بناء prefix.",
         "prefix ثنائي.",
-        "مجموع يمين/يسار."
+        "مجموع يمين/يسار.",
+        "difference array للتحديثات الدفعية."
       ]
     },
     "alg.prefix.practice": {
       "goal": "تحويل مسائل المجموع الجزئي إلى فروق prefix.",
-      "learn": "prefix مع hash للتكرار، difference array للتحديثات الدفعية.",
+      "learn": "prefix مع hash لعدّ المصفوفات الجزئية حسب المجموع أو الباقي.",
       "apply": "حل ثلاث مسائل وسجل كيف تتحول إلى prefix[r]-prefix[l].",
-      "recall": "متى تستخدم difference array؟",
+      "recall": "متى يتفوق prefix مع hash على النافذة المتحركة؟",
       "evidence": "ثلاثة حلول مع إثبات الفهرسة.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
@@ -1568,7 +1602,7 @@ export const AR_CURRICULUM = {
       "problems": [
         "تحويل 0 إلى -1.",
         "باقي القسمة.",
-        "difference array."
+        "باقي القسمة مع طول لا يقل عن 2."
       ]
     },
     "alg.bits": {
@@ -1662,19 +1696,22 @@ export const AR_CURRICULUM = {
     },
     "alg.two-pointers": {
       "goal": "حل مسائل نافذة صعبة بحالة مركبة.",
-      "learn": "CPH 8.1–8.3 مراجعة two pointers وsliding window؛ NeetCode: minimum window substring، max consecutive ones III، trapping rain water.",
+      "learn": "CPH 8.1–8.3 مراجعة two pointers وsliding window؛ NeetCode: minimum window substring، sliding window maximum، trapping rain water.",
       "apply": "اكتب invariant النافذة والحالة (عدّادات) قبل الكود لكل مسألة.",
       "recall": "ما invariant النافذة؟ متى يلزم فرز المدخل؟",
       "evidence": "ثلاثة حلول من الصفر مع اختبار empty/duplicate/negative.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
-        "مراجعة المؤشرات والفرز. (القراءة الأساسية للجلسة)",
+        "مراجعة two pointers وsliding window. (القراءة الأساسية للجلسة)",
         "مسائل نافذة صعبة."
       ],
       "problems": [
-        "نافذة مع تغطية.",
-        "نافذة بحد أخطاء.",
-        "مؤشران بحدين."
+        "أصغر نافذة تغطي الأحرف.",
+        "monotonic deque على نافذة منزلقة.",
+        "مؤشران بحدين من اليسار واليمين."
+      ],
+      "optionalProblems": [
+        "نافذة بحد أقصى k تقلبات."
       ]
     },
     "alg.binary": {
@@ -1688,6 +1725,7 @@ export const AR_CURRICULUM = {
         "البحث الثنائي وفضاء الإجابة. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
+        "predicate على نطاق المقسوم عليه.",
         "predicate للسعة.",
         "minimize max.",
         "تقسيم ثنائي."
@@ -1710,7 +1748,7 @@ export const AR_CURRICULUM = {
     },
     "alg.graph.bfs": {
       "goal": "استخدام BFS لأقصر مسار بعدد الحواف وعلى grid.",
-      "learn": "CPH 12: BFS، distances، multi-source BFS، word ladder كحالة ضمنية.",
+      "learn": "CPH 12.2: BFS ومصفوفات المسافات؛ وmulti-source BFS (rotting oranges) والرسم الضمني (word ladder) امتدادان تتدرب عليهما عبر المسائل.",
       "apply": "نفذ BFS مع مصفوفة مسافات ومسار سابق، واختبر multi-source.",
       "recall": "لماذا يعطي BFS أقصر مسار غير موزون؟",
       "evidence": "ثلاثة حلول مع مسافات صحيحة واختبار multi-source.",
@@ -1726,8 +1764,8 @@ export const AR_CURRICULUM = {
     },
     "alg.graph.dfs": {
       "goal": "استخدام DFS للمكونات والدورات وأوقات الدخول والخروج.",
-      "learn": "CPH 12: DFS، connected components، cycle detection، وأوقات tin/tout.",
-      "apply": "نفذ DFS بحالات (غير مزار/جارٍ/منتهٍ) لكشف الدورة في رسم موجه.",
+      "learn": "CPH 12.1 و12.3: DFS، connected components، وكشف الدورات؛ أما حالات الألوان الثلاث (غير مزار/جارٍ/منتهٍ) وأوقات الدخول والخروج tin/tout فامتدادات تشتقها بنفسك.",
+      "apply": "نفذ DFS بحالات (غير مزار/جارٍ/منتهٍ) لكشف الدورة في رسم موجه، وDFS مع تتبع الأب لرسم غير موجه.",
       "recall": "ما معنى اللون الرمادي في DFS؟",
       "evidence": "كشف دورة صحيح في رسم موجه وغير موجه.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -1742,7 +1780,7 @@ export const AR_CURRICULUM = {
     },
     "alg.graph.neetcode": {
       "goal": "حل مسائل رسوم متوسطة بتمثيل مناسب.",
-      "learn": "NeetCode Graphs: flood fill، 01 matrix، keys and rooms؛ اختيار BFS/DFS/DSU.",
+      "learn": "NeetCode Graphs: 01 matrix (multi-source BFS)، فحص bipartite (تلوين بلونين)، وعدّ الاتصال؛ اختيار BFS/DFS/DSU (flood fill وkeys and rooms غُطّيتا في مرحلة هياكل البيانات).",
       "apply": "لكل مسألة اكتب التمثيل ونوع الاجتياز ومبرر اختياره.",
       "recall": "متى أختار BFS ومتى DFS ومتى DSU لمسألة اتصال؟",
       "evidence": "ثلاثة حلول مع جدول اختيار الاجتياز.",
@@ -1753,7 +1791,7 @@ export const AR_CURRICULUM = {
       "problems": [
         "multi-source.",
         "تلوين.",
-        "ترتيب طوبولوجي."
+        "عدّ المكونات: DSU أو DFS."
       ]
     },
     "alg.graph.shortest-bf": {
@@ -1773,18 +1811,19 @@ export const AR_CURRICULUM = {
     },
     "alg.graph.dijkstra": {
       "goal": "تنفيذ Dijkstra بـ priority queue وفهم شرطه.",
-      "learn": "CPH 13.2: Dijkstra، priority queue، شرط الأوزان غير السالبة، إعادة بناء المسار.",
-      "apply": "نفذ Dijkstra واكسر الفكرة بوزن سالب لترى الفشل.",
-      "recall": "ما شرط Dijkstra؟ لماذا نتجاهل المدخل المتقادم؟",
-      "evidence": "تنفيذ صحيح مع مثال فشل بوزن سالب.",
+      "learn": "CPH 13.1 (Bellman-Ford: relaxation، جولات n - 1، الدورات السالبة) ثم 13.2 (Dijkstra: priority queue، شرط الأوزان غير السالبة، إعادة بناء المسار)؛ تعلّم متى تفرض الحواف السالبة أو حد القفزات استخدام Bellman-Ford.",
+      "apply": "نفذ Dijkstra واكسر الفكرة بوزن سالب لترى الفشل، ثم شغّل Bellman-Ford على نفس الرسم.",
+      "recall": "ما شرط Dijkstra؟ لماذا نتجاهل المدخل المتقادم؟ متى تستخدم Bellman-Ford بدلًا منه؟",
+      "evidence": "تنفيذ صحيح، ومثال فشل بوزن سالب، وتشغيل Bellman-Ford يعالجه.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
+        "Bellman-Ford: جولات relaxation والدورات السالبة. (القراءة الأساسية للجلسة)",
         "Dijkstra. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
         "Dijkstra بالضرب.",
         "minimax.",
-        "أقل أقصى ارتفاع."
+        "جولات Bellman-Ford كحد للقفزات."
       ]
     },
     "alg.graph.floyd": {
@@ -1804,32 +1843,41 @@ export const AR_CURRICULUM = {
     },
     "alg.graph.advanced": {
       "goal": "اختيار الخوارزمية في مسائل رسوم متقدمة.",
-      "learn": "NeetCode Advanced Graphs: min cost connect points، alien dictionary pattern، shortest path variants.",
-      "apply": "لكل مسألة قرر Dijkstra أم MST أم topological ولماذا.",
+      "learn": "CPH 15 (الأشجار الممتدة: Kruskal مع union-find وPrim)، ثم NeetCode Advanced Graphs: min cost to connect points وتنويعات أقصر المسارات؛ والجسور بـ Tarjan تمرين إضافي.",
+      "apply": "لكل مسألة قرر Dijkstra أم MST أم BFS/DFS ولماذا؛ ونفذ Kruskal مع union-find مرة من الصفر.",
       "recall": "ما معيار الاختيار بين Dijkstra وMST؟",
       "evidence": "ثلاثة حلول مع سبب اختيار MST أو Dijkstra أو غيرهما مكتوبًا لكل واحد.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
+        "Kruskal وunion-find وPrim: الأشجار الممتدة الدنيا. (القراءة الأساسية للجلسة)",
         "مسائل Advanced Graphs."
       ],
       "problems": [
         "MST بـ Kruskal أو Prim.",
+        "أقل أقصى ارتفاع.",
+        "Dijkstra مع عدّ المسارات."
+      ],
+      "optionalProblems": [
         "جسور في الرسم."
       ]
     },
     "alg.graph.trees": {
-      "goal": "حل مسائل الأشجار بـ DFS وbinary lifting.",
-      "learn": "CPH 14: tree traversal، diameter، all longest paths، binary lifting لـ LCA (CPH 18).",
-      "apply": "احسب قطر شجرة بطريقتين (DFS مرتين وDP) ونفذ LCA بـ binary lifting.",
-      "recall": "لماذا يجد DFS مرتين القطر؟ كيف يعمل binary lifting؟",
+      "goal": "حل مسائل الأشجار الخوارزمية عبر DFS والقطر وLCA.",
+      "learn": "CPH 14.1–14.3: اجتياز الأشجار والقطر وأطول المسارات؛ وLCA العام لشجرة ثنائية بـ DFS بعدي يُشرح هنا (مرحلة هياكل البيانات غطت حالة BST فقط؛ وCPH 18.3 وbinary lifting إضافات اختيارية لـ Kth Ancestor).",
+      "apply": "احسب قطر شجرة بطريقتين (DFS مرتين وDP) ونفذ Lowest Common Ancestor.",
+      "recall": "لماذا يجد DFS مرتين القطر؟ كيف يحسب DFS البعدي LCA (ومتى يفيد binary lifting)؟",
       "evidence": "قطر بطريقتين متطابقتين وLCA يجتاز اختبارات عشوائية.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "خوارزميات الأشجار. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
-        "مركز الشجرة.",
-        "binary lifting."
+        "LCA عبر DFS بعدي (Post-order).",
+        "الشجرة كرسم: خريطة الأب ثم BFS.",
+        "مركز الشجرة عبر إزالة الأوراق."
+      ],
+      "optionalProblems": [
+        "قفزات binary lifting."
       ]
     },
     "alg.graph.mst": {
@@ -1849,7 +1897,7 @@ export const AR_CURRICULUM = {
     },
     "alg.graph.directed": {
       "goal": "ترتيب الاعتماديات وحل DP على DAG.",
-      "learn": "CPH 16: topological sorting، DP على DAG، successor paths، cycle detection.",
+      "learn": "CPH 16.1 و16.2 و16.4: topological sorting (بـ DFS)، DP على DAG، وكشف الدورات؛ وخوارزمية Kahn تُشرح هنا: احسب indegree لكل عقدة، وضع كل عقدة indegree لها 0 في queue، ثم أخرج عقدة إلى الترتيب وأنقص indegree جيرانها وأضف من يصل إلى 0؛ لو الترتيب أقل من V عقدة فالرسم فيه دورة. ونمط alien dictionary يطبق نفس الفكرة بعد استخراج الحواف من أول حرف مختلف بين كل كلمتين متتاليتين.",
       "apply": "نفذ Kahn وDFS للترتيب الطوبولوجي وحل مسألة DP على DAG.",
       "recall": "متى لا يوجد ترتيب طوبولوجي؟",
       "evidence": "ترتيب صحيح وكشف دورة وحل DAG DP.",
@@ -1858,6 +1906,7 @@ export const AR_CURRICULUM = {
         "الرسوم الموجهة. (القراءة الأساسية للجلسة)"
       ],
       "problems": [
+        "ترتيب طوبولوجي للمتطلبات.",
         "DP على DAG.",
         "عقد خارج الدورات."
       ]
@@ -2096,14 +2145,15 @@ export const AR_CURRICULUM = {
     },
     "eng.tests.integration": {
       "goal": "اختبر مسارًا كاملًا عبر HTTP وقاعدة بيانات اختبار.",
-      "learn": "Laravel: HTTP Tests وDatabase Testing (RefreshDatabase، assertDatabaseHas، assertStatus، assertJson).",
+      "learn": "unit مقابل integration وهرم الاختبارات؛ Clean Code 9 وقواعد F.I.R.S.T. (سريع، مستقل، قابل للتكرار، يتحقق ذاتيًا، في وقته) وبنية Arrange-Act-Assert؛ ثم Laravel: HTTP Tests وDatabase Testing (RefreshDatabase، assertDatabaseHas، assertStatus، assertJson).",
       "apply": "اكتب 4 feature tests لـ endpoint حجز: نجاح، validation، تعارض، غير مصرح، مع قاعدة اختبار معزولة.",
       "recall": "متى يكفي unit ومتى أحتاج integration؟ ما كلفة كل منهما؟",
       "evidence": "اختبارات HTTP تغطي success/validation/conflict/auth وتبقى مستقلة عند تغيير الترتيب.",
-      "sessionScope": "تقدير محتوى الجلسة: 140 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
+      "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "طلبات واستجابات واختبار JSON.",
-        "إعادة تهيئة القاعدة واختبار الحالة."
+        "إعادة تهيئة القاعدة واختبار الحالة.",
+        "قواعد F.I.R.S.T. ومفهوم واحد لكل اختبار."
       ],
       "problems": [
         "مراجعة تجزئة نصوص وحالات حدّية."
@@ -2158,15 +2208,16 @@ export const AR_CURRICULUM = {
     },
     "eng.http.rest": {
       "goal": "صمم resource API متسقًا يسهل استهلاكه.",
-      "learn": "تسمية resources، pagination (page/cursor)، filtering، صيغة أخطاء موحدة (problem details)، Laravel API Resources وValidation.",
+      "learn": "دلالات الـ methods (safe مقابل idempotent: GET وHEAD وPUT وDELETE مقابل POST وPATCH) وأكواد الحالة (200/201/204/400/401/403/404/409/422/429)؛ تسمية resources، pagination (page/cursor)، filtering، صيغة أخطاء موحدة (problem details)، Laravel API Resources وValidation.",
       "apply": "ارسم API كامل لـ bookings: routes، pagination بـ cursor، شكل خطأ موحد، واكتب Resource class.",
       "recall": "متى cursor أفضل من offset؟ كيف أعبّر عن خطأ validation بشكل ثابت؟",
       "evidence": "تصميم routes مكتوب وأمثلة JSON تتطابق مع تنفيذ Resource واختبار واحد.",
-      "sessionScope": "تقدير محتوى الجلسة: 140 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
+      "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "تحويل النماذج إلى JSON ثابت.",
         "قواعد وأخطاء 422.",
-        "simple/cursor pagination."
+        "simple/cursor pagination.",
+        "دلالات safe وidempotent للـ methods."
       ],
       "problems": [
         "نافذة منزلقة وعدّ تكرارات (مراجعة)."
@@ -2221,7 +2272,7 @@ export const AR_CURRICULUM = {
     },
     "eng.debug": {
       "goal": "تتبع خلل من الأثر إلى السبب الجذري.",
-      "learn": "Clean Code 7–8: error handling وboundaries؛ منهج: reproduce، isolate، hypothesize، fix، regress؛ قراءة stack trace وLaravel error pages.",
+      "learn": "Clean Code 7–8: معالجة الأخطاء والحدود؛ المنهج: reproduce ثم isolate ثم فرضية ثم إصلاح ثم regression test؛ قراءة stack traces وصفحات أخطاء Laravel؛ واستخدام git bisect لإيجاد الـ commit الذي أدخل الانحدار.",
       "apply": "خذ عطلًا متعمدًا: ثبّت خطوات إعادة الإنتاج، حدد السبب الجذري من stack trace، أصلح وأضف اختبار منع رجوع.",
       "recall": "ما الفرق بين symptom وroot cause؟ كيف أقسّم المشكلة بالنصف؟",
       "evidence": "إعادة إنتاج واضحة، تشخيص قابل للمراجعة واختبار منع رجوع.",
@@ -2380,9 +2431,7 @@ export const AR_CURRICULUM = {
         "تكلفة الكود السيئ ومعنى الجودة.",
         "اقرأه لتميز نموذج المجال عن persistence."
       ],
-      "problems": [
-        "نمذجة موارد وقيود الحجز."
-      ]
+      "problems": []
     },
     "design.cc.names": {
       "goal": "اجعل الأسماء تروي نية الكود.",
@@ -2488,15 +2537,18 @@ export const AR_CURRICULUM = {
     },
     "design.creation": {
       "goal": "فصل إنشاء الاعتمادات عن استعمالها عند وجود كلفة أو بدائل.",
-      "learn": "HFDP 4: Factory Method وAbstract Factory، dependency inversion؛ Laravel service container.",
+      "learn": "HFDP 4: Factory Method وAbstract Factory وdependency inversion؛ Laravel service container؛ مع Singleton (HFDP 5: لماذا تضر الـ globals بالاختبار، وlazy initialization آمن للـ threads) وBuilder كأنماط متكررة في المقابلات.",
       "apply": "اختبر خدمة الحجز عبر fake notifier/repository من غير قاعدة بيانات حية.",
       "recall": "كيف يحسن injection الاختبار؟ متى يصير factory عبئًا؟",
       "evidence": "اختبار unit سريع لا يعتمد على خدمة خارجية.",
-      "sessionScope": "تقدير محتوى الجلسة: 140 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
+      "sessionScope": "تقدير محتوى الجلسة: 170 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "Factory وdependency inversion. (القراءة الأساسية للجلسة)",
+        "Singleton: النسخة الكلاسيكية والمتزامنة والمبكرة، ولماذا يضر بالاختبار.",
         "حقن الاعتماد في Laravel.",
-        "مخطط مصور. (مرجع ثانٍ مصور)"
+        "مخطط مصور. (مرجع ثانٍ مصور)",
+        "Singleton ومخاطره في الاختبار والـ threads.",
+        "بناء الكائنات المعقدة خطوة بخطوة."
       ],
       "problems": [
         "مراجعة تجريد خوارزمي."
@@ -2688,10 +2740,11 @@ export const AR_CURRICULUM = {
       "apply": "اعثر على class ينتهك SRP في الحجز، قسّمه، وأضف سلوكًا جديدًا دون تعديل الكود القديم.",
       "recall": "ما المقصود بـ سبب واحد للتغيير؟",
       "evidence": "قبل/بعد مع إضافة ميزة بلا تعديل الأصل.",
-      "sessionScope": "تقدير محتوى الجلسة: 130 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
+      "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مبدأ المسؤولية الواحدة.",
-        "تركيب الأجزاء."
+        "تركيب الأجزاء.",
+        "عرض موجز لمبادئ SOLID الخمسة مع أمثلة."
       ],
       "problems": [
         "تمرين يحتاج تقسيم مسؤوليات داخل الحل."
@@ -2699,14 +2752,15 @@ export const AR_CURRICULUM = {
     },
     "design.solid.lsp": {
       "goal": "اضمن بدائل صالحة وواجهات صغيرة وتبعية للتجريد.",
-      "learn": "LSP وISP وDIP؛ ربط DIP بحقن Laravel ومثال interface لمزوّد الإشعارات.",
+      "learn": "LSP (الأنواع الفرعية تحافظ على عقد الأب: لا precondition أقوى ولا postcondition أضعف؛ فخ Square/Rectangle)، وISP، وDIP (الاعتماد على abstractions؛ وهو غير dependency injection)؛ وربط DIP بـ bindings في Laravel container وواجهة مزود الإشعارات.",
       "apply": "راجع interface كبيرة وقسّمها، وتأكد أن fake provider يحقق العقد نفسه (اختبار عقد).",
       "recall": "ما علامة انتهاك LSP؟",
       "evidence": "اختبار عقد مشترك يمر على التطبيق الحقيقي والـ fake.",
-      "sessionScope": "تقدير محتوى الجلسة: 130 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
+      "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "تبعيات وحدود.",
-        "ربط التجريد بالتنفيذ."
+        "ربط التجريد بالتنفيذ.",
+        "عرض موجز لمبادئ SOLID الخمسة مع أمثلة."
       ],
       "problems": [
         "مراجعة sliding window متغيرة"
@@ -2901,7 +2955,7 @@ export const AR_CURRICULUM = {
     },
     "sys.index.explain": {
       "goal": "قراءة خطة EXPLAIN وتحديد scan مقابل seek وسبب اختيار المحسّن.",
-      "learn": "EXPLAIN وEXPLAIN ANALYZE: type وkey وrows وfiltered في MySQL، وSeq Scan/Index Scan/Bitmap/Nested Loop في PostgreSQL؛ الفرق بين الخطة المقدّرة والمنفذة. Use The Index, Luke: Testing and Scalability (تقدير الكلفة).",
+      "learn": "EXPLAIN وEXPLAIN ANALYZE: type وkey وrows وfiltered في MySQL، وSeq Scan/Index Scan/Bitmap/Nested Loop في PostgreSQL؛ الفرق بين الخطة المقدّرة والمنفذة. Use The Index, Luke: Performance and Scalability وملحق Execution Plans.",
       "apply": "سجّل خطط EXPLAIN لثلاثة استعلامات من تطبيق الحجز؛ وجد واحدًا يمسح الجدول وأصلحه بـ index أو إعادة صياغة.",
       "recall": "ما معنى rows مقابل actual rows؟ لماذا قد يتجاهل المحسّن index موجودًا؟",
       "evidence": "ثلاث خطط قبل/بعد مع نص يشرح كل عقدة ودليل قياس مستقل.",
@@ -2949,7 +3003,7 @@ export const AR_CURRICULUM = {
     },
     "sys.transactions": {
       "goal": "تحديد حدود transaction اللازمة لحفظ invariants.",
-      "learn": "ACID: atomicity وconsistency وisolation وdurability؛ BEGIN/COMMIT/ROLLBACK وsavepoints؛ WAL وfsync (durability)؛ DDIA 2e الفصل 8 (The Slippery Concept of a Transaction).",
+      "learn": "ACID: atomicity وconsistency وisolation وdurability؛ BEGIN/COMMIT/ROLLBACK وsavepoints؛ WAL وfsync (durability)؛ DDIA 1st ed. الفصل 7 (The Slippery Concept of a Transaction).",
       "apply": "نفذ حجزًا داخل DB::transaction يخصم رصيد/سعة ويُدرج الحجز؛ اختبر فشلًا في منتصف التنفيذ والتحقق من rollback كامل.",
       "recall": "ما الذي يضمنه atomicity وما الذي لا يضمنه؟ ما الذي يعنيه consistency في ACID حقًا؟",
       "evidence": "اختبار rollback يثبت عدم بقاء أثر جزئي، وخريطة تحدد الكتابات داخل وخارج transaction.",
@@ -2965,7 +3019,7 @@ export const AR_CURRICULUM = {
     },
     "sys.tx.isolation": {
       "goal": "تسمية anomaly (dirty read, non-repeatable read, phantom, lost update, write skew) وربطها بمستوى العزل.",
-      "learn": "DDIA 2e الفصل 8 (Weak Isolation Levels: read committed، snapshot isolation/MVCC، preventing lost updates، write skew وphantoms)؛ وثائق MySQL InnoDB isolation وPostgreSQL Transaction Isolation.",
+      "learn": "DDIA 1st ed. الفصل 7 (Weak Isolation Levels: read committed، snapshot isolation/MVCC، preventing lost updates، write skew وphantoms)؛ وثائق MySQL InnoDB isolation وPostgreSQL Transaction Isolation. فرق المحركات: REPEATABLE READ في PostgreSQL هو snapshot isolation ويُفشل التحديث المتزامن المتعارض بخطأ serialization، أما في InnoDB فقد يمر lost update من نمط قراءة ثم كتابة ما لم تقفل الصف أو تستخدم UPDATE ذريًا.",
       "apply": "اكتب جلستي SQL يدويتين تُظهران lost update وnon-repeatable read على REPEATABLE READ/READ COMMITTED، وسجل النتيجة لكل مستوى.",
       "recall": "ما الفرق بين snapshot isolation وserializable؟ لماذا write skew لا تمنعه snapshot isolation؟",
       "evidence": "جدول: anomaly × مستوى عزل × النتيجة الفعلية، مع سكربتات SQL قابلة لإعادة التشغيل.",
@@ -2981,7 +3035,7 @@ export const AR_CURRICULUM = {
     },
     "sys.concurrency": {
       "goal": "منع lost update وdouble booking باستخدام row locks أو version column.",
-      "learn": "SELECT ... FOR UPDATE وFOR SHARE وlock scope (row/gap/next-key في InnoDB)؛ optimistic locking بعمود version؛ unique constraint كخط دفاع؛ DDIA 2e الفصل 8 (Preventing Lost Updates).",
+      "learn": "SELECT ... FOR UPDATE وFOR SHARE وlock scope (row/gap/next-key في InnoDB)؛ optimistic locking بعمود version؛ unique constraint كخط دفاع؛ DDIA 1st ed. الفصل 7 (Preventing Lost Updates).",
       "apply": "نفذ حجز slot بنسختين: pessimistic (lockForUpdate) وoptimistic (version)؛ اكتب اختبار تنافس بـ 20 طلبًا متزامنًا على slot واحد.",
       "recall": "متى يفيد lockForUpdate ومتى يسبب انتظارًا؟ ما الذي يحدث إذا لم يوجد الصف (gap lock)؟",
       "evidence": "الاختبار ينتج حجزًا واحدًا فقط عبر 20 تشغيلًا متتاليًا للطريقتين.",
@@ -3103,7 +3157,7 @@ export const AR_CURRICULUM = {
     },
     "sys.review.os": {
       "goal": "ربط ما تعلمته عن الأقفال والخيوط بقواعد البيانات والـ queues.",
-      "learn": "راجع ملاحظاتك عن الجلسات 10–19؛ أعد الفصول التي لم تفهمها فقط.",
+      "learn": "راجع ملاحظاتك عن المعاملات والقفل والـ deadlocks وفصول OSTEP للتزامن؛ أعد الفصول التي لم تفهمها فقط.",
       "apply": "اشرح بخريطة واحدة كيف يتحول طلبا حجز متزامنان من thread race إلى unique constraint/lock داخل DB؛ وأعد تنفيذ اختبار التنافس على المسار الكامل.",
       "recall": "اشرح بدون ملاحظات: lost update, deadlock, condition variable, وكيف يمنع كل منها double booking.",
       "evidence": "خريطة مكتوبة وتشغيل اختبار التنافس 100 مرة بلا فشل.",
@@ -3163,7 +3217,7 @@ export const AR_CURRICULUM = {
     },
     "sys.net.scale": {
       "goal": "استخدام أرقام الكمون في التقدير وفهم موازنة الحمل وCDN كأدوات للتحجيم.",
-      "learn": "Latency numbers every programmer should know (ذاكرة، SSD، شبكة داخل مركز البيانات وبين القارات)، موازنة L4 مقابل L7، خوارزميات round robin وleast connections وconsistent hashing، health checks، وCDN وcache hierarchy وinvalidation.",
+      "learn": "Latency numbers every programmer should know (ذاكرة، SSD، شبكة داخل مركز البيانات وبين القارات)، موازنة L4 مقابل L7، خوارزميات round robin وleast connections وconsistent hashing، health checks، وCDN وcache hierarchy وinvalidation؛ وobject storage (مثل S3) للملفات المرفوعة مع تقديمها عبر CDN واستخدام pre-signed URLs للرفع المباشر.",
       "apply": "احسب زمن طلب يمر بـ CDN ثم LB ثم تطبيق ثم DB بأرقام الكمون، وقارن حالة cache hit وmiss؛ ثم صمم LB بسيطًا (reverse proxy) أو اضبط nginx بخادمين وأسقط أحدهما وراقب health check.",
       "recall": "ما الفرق بين L4 وL7 load balancing؟ متى يضر cache invalidation؟ كم يستغرق round trip عبر قارتين؟",
       "evidence": "جدول زمن طلب بأرقام الكمون لحالتي hit/miss، وتجربة nginx موثقة مع سقوط خادم وتعافيه.",
@@ -3193,7 +3247,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.tradeoffs": {
       "goal": "التفريق بين OLTP وOLAP وبين single-node وdistributed قبل اختيار أداة.",
-      "learn": "DDIA 2e الفصل 1: Analytical vs Operational Systems، Cloud vs Self-Hosting، Distributed vs Single-Node Systems، Data Systems, Law, and Society (قراءة سريعة).",
+      "learn": "DDIA 1st ed. الفصل 1 (Thinking About Data Systems؛ Reliability)، والفصل 3 قسم Transaction Processing or Analytics? (OLTP مقابل OLAP وdata warehouses)، ومقدمة Part II (scale up مقابل scale out، shared-nothing، replication مقابل partitioning). قراءة سريعة؛ فصلا الـ trade-offs والأخلاقيات في الطبعة الثانية غير موجودين في ملف PDF عندك.",
       "apply": "صنّف مكونات مشروع الحجز (Laravel/MySQL/Redis/queue) إلى operational/analytical، واكتب سطرين يبرران بقاء النظام على node واحدة الآن.",
       "recall": "متى يبرر distributed system تعقيده؟ ما الفرق بين OLTP وOLAP؟",
       "evidence": "جدول مكونات المشروع بتصنيفها، وقرار مكتوب بحدود الانتقال إلى distributed.",
@@ -3209,7 +3263,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.requirements": {
       "goal": "قياس الأداء بالـ percentiles وربط reliability/scalability/maintainability بقرارات فعلية.",
-      "learn": "DDIA 2e الفصل 2: Case study social network home timelines، Describing Performance (response time، percentiles، tail latency، SLO/SLA)، Reliability and Fault Tolerance، Scalability، Maintainability.",
+      "learn": "DDIA 1st ed. الفصل 1: Reliability (أعطال hardware وأخطاء software وأخطاء بشرية)، Scalability (وصف الحمل بمثال Twitter timeline، وصف الأداء: response time مقابل throughput وpercentiles وtail latency amplification، التعامل مع الحمل)، Maintainability (operability وsimplicity وevolvability). عبّر عن الـ SLO بالـ percentiles.",
       "apply": "احسب p50/p95/p99 لـ endpoint من تشغيل محلي بتجربة حمل؛ حدد SLO واحدًا وأسوأ سيناريو فشل لمسار الحجز.",
       "recall": "لماذا percentiles أفضل من المتوسط؟ ما tail latency amplification؟",
       "evidence": "جدول percentiles وSLO مكتوب مع قرار ناتج عنه.",
@@ -3224,7 +3278,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.models": {
       "goal": "اختيار نموذج (relational/document/graph) بحسب علاقات البيانات وأنماط القراءة.",
-      "learn": "DDIA 2e الفصل 3: Relational vs Document Model (object-relational mismatch، normalization vs denormalization)، Graph-Like Data Models، Event Sourcing and CQRS، Dataframes/Matrices.",
+      "learn": "DDIA 1st ed. الفصل 2: Relational Model مقابل Document Model (object-relational mismatch، علاقات many-to-one وmany-to-many، schema-on-read مقابل schema-on-write، data locality)، Query Languages for Data (declarative مقابل imperative)، وGraph-Like Data Models (property graphs وtriple-stores).",
       "apply": "اكتب نموذج حجز بصيغتين (جداول مطبَّعة وdocument JSON) وقارن 3 استعلامات على كل منهما.",
       "recall": "متى يكون document model أنسب؟ ما كلفة denormalization عند التحديث؟",
       "evidence": "جدول مقارنة لنموذجين مع ثلاثة استعلامات وكلفة كل منها.",
@@ -3239,8 +3293,8 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.storage": {
       "goal": "شرح الفرق بين LSM-tree وB-tree وأثرهما على الكتابة والقراءة.",
-      "learn": "DDIA 2e الفصل 4: Storage and Indexing for OLTP (log-structured: SSTables وLSM-trees وbloom filters؛ B-trees؛ مقارنة)، Column-oriented storage، OLAP، secondary indexes، in-memory databases.",
-      "apply": "اربط ما تعلمته في Use The Index, Luke بهذا الفصل: صنّف InnoDB وPostgreSQL وRedis إلى LSM أو B-tree أو in-memory وبرر.",
+      "learn": "DDIA 1st ed. الفصل 3: Data Structures That Power Your Database (append-only log وhash indexes وSSTables وLSM-trees وbloom filters وB-trees وWAL ومقارنة B-trees وLSM-trees)، بنى فهرسة أخرى (secondary وclustered وcovering وmulti-column وin-memory)، وTransaction Processing or Analytics (data warehouses وstar schema وcolumn-oriented storage).",
+      "apply": "اربط ما تعلمته في Use The Index, Luke بهذا الفصل: صنّف InnoDB وPostgreSQL وRedis وRocksDB/Cassandra إلى B-tree أو LSM-tree أو in-memory وبرر.",
       "recall": "ما write amplification؟ لماذا يعيد compaction كتابة البيانات؟",
       "evidence": "جدول: محرك × بنية التخزين × نقطة قوة وضعف.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -3254,7 +3308,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.encoding": {
       "goal": "مقارنة JSON وProtobuf وAvro من حيث التوافق والحجم والـ schema.",
-      "learn": "DDIA 2e الفصل 5: Formats for Encoding Data (JSON/XML/CSV، Protocol Buffers، Avro، schema evolution)، backward وforward compatibility.",
+      "learn": "DDIA 1st ed. الفصل 4: Formats for Encoding Data (صيغ خاصة باللغات، JSON/XML ونسخها الثنائية، Thrift وProtocol Buffers، Avro، مزايا الـ schemas)، backward وforward compatibility.",
       "apply": "عرّف رسالة حجز بصيغتي JSON وProtobuf؛ أضف حقلًا جديدًا وتحقق من توافق القراءة القديمة/الجديدة.",
       "recall": "ما الفرق بين backward وforward compatibility؟ لماذا field tags في Protobuf؟",
       "evidence": "تجربة توافق موثقة (قديم يقرأ جديد وجديد يقرأ قديم) للصيغتين.",
@@ -3269,7 +3323,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.evolution": {
       "goal": "تصميم تغيير schema/API دون كسر العملاء أو العمل الخلفي.",
-      "learn": "DDIA 2e الفصل 5: Modes of Dataflow (عبر قواعد البيانات، REST/RPC، workflow engines، event-driven messaging/brokers)، rolling upgrades.",
+      "learn": "DDIA 1st ed. الفصل 4: Modes of Dataflow (عبر قواعد البيانات، عبر الخدمات: REST وRPC، عبر message passing غير متزامن: brokers وactors)، وrolling upgrades.",
       "apply": "ضع خطة migration آمنة (expand/contract) لإعادة تسمية عمود في جدول حجوزات مع queue يحمل رسائل قديمة.",
       "recall": "لماذا لا تُعاد تسمية عمود في خطوة واحدة؟ كيف تتعايش رسائل بإصدارين؟",
       "evidence": "خطة من 3 خطوات مع اختبار يثبت عمل النسخة القديمة والجديدة معًا.",
@@ -3285,7 +3339,7 @@ export const AR_CURRICULUM = {
     },
     "sys.replication": {
       "goal": "شرح قراءة قديمة محتملة بعد كتابة وتحديد حاجات النظام.",
-      "learn": "DDIA 2e الفصل 6: Leaders and Followers (synchronous/asynchronous، failover)، Problems with Replication Lag (read-your-writes، monotonic reads، consistent prefix reads).",
+      "learn": "DDIA 1st ed. الفصل 5: Leaders and Followers (synchronous/asynchronous/semi-synchronous، إعداد follower جديد، التعامل مع سقوط العقد، مخاطر failover، طرق تنفيذ replication log)، Problems with Replication Lag (read-your-writes وmonotonic reads وconsistent prefix reads). نظرة مسبقة على quorum لجلسة تصميم الـ key-value: مع n نسخ يجعل w + r > n مجموعتي القراءة والكتابة تتقاطعان (استخدم quorum widget)؛ المعالجة الكاملة لـ leaderless تأتي لاحقًا.",
       "apply": "اكتب سيناريو read-after-write لحجز جديد؛ قرر قراءة من primary أو آلية تحقق في الواجهة، وجرّب read replica محلية إن أمكن.",
       "recall": "ما الفرق بين availability وfreshness في هذا المسار؟ ما ضمان read-your-writes؟",
       "evidence": "قرار موثق يحدد الاتساق المطلوب وحدود قبوله مع مثال فشل.",
@@ -3302,9 +3356,9 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.multileader": {
       "goal": "مقارنة تصاميم النسخ وطرق حل التعارض.",
-      "learn": "DDIA 2e الفصل 6: Multi-Leader Replication (conflict resolution، LWW، CRDTs)، Leaderless Replication (quorums، read repair، sloppy quorums، hinted handoff، version vectors).",
+      "learn": "DDIA 1st ed. الفصل 5: Multi-Leader Replication (multi-datacenter وعملاء offline والتحرير التعاوني؛ تعارضات الكتابة: LWW والدمج وحل مخصص) وLeaderless Replication (read repair وanti-entropy وquorums وsloppy quorums وhinted handoff وكشف الكتابات المتزامنة وversion vectors).",
       "apply": "اختر لسيناريو واحد (حجز عبر منطقتين) بين single/multi/leaderless وبرر، مع اختبار ذهني لتعارض حجزين.",
-      "recall": "متى يبرر multi-leader تعقيد حل التعارض؟ ما معنى w + r > n؟",
+      "recall": "متى يبرر multi-leader تعقيد حل التعارض؟ ما معنى w + r > n ولماذا لا يضمن linearizability مع ذلك؟",
       "evidence": "مذكرة قرار مع جدول تعارضات وحلها.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
@@ -3318,8 +3372,8 @@ export const AR_CURRICULUM = {
       ]
     },
     "sys.review.repl": {
-      "goal": "تثبيت الفصول 1–6 قبل الانتقال إلى sharding والمعاملات الموزعة.",
-      "learn": "راجع ملاحظاتك عن الفصول 1–6 فقط؛ لا قراءة جديدة.",
+      "goal": "تثبيت الفصول 1–5 من DDIA قبل الانتقال إلى partitioning والمعاملات الموزعة.",
+      "learn": "راجع ملاحظاتك عن الفصول 1–5 من DDIA فقط؛ لا قراءة جديدة.",
       "apply": "ارسم مخطط معمارية لمشروع الحجز يبين التخزين والنسخ والـ queue، واكتب 5 مخاطر وإجراء لكل منها.",
       "recall": "اشرح بدون ملاحظات: LSM vs B-tree، schema compatibility، replication lag.",
       "evidence": "مخطط موثق مع جدول مخاطر.",
@@ -3334,7 +3388,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.sharding": {
       "goal": "اختيار shard key مناسب وفهم hot spots.",
-      "learn": "DDIA 2e الفصل 7: Pros and Cons of Sharding، Sharding of Key-Value Data (key range، hash، consistent hashing)، skewed workloads وhot spots.",
+      "learn": "DDIA 1st ed. الفصل 6: Partitioning and Replication، Partitioning of Key-Value Data (key range مقابل hash of key، skewed workloads وhot spots). يذكر الكتاب أن consistent hashing بالشكل المستخدم في CDNs نادرًا ما تستخدمه قواعد البيانات؛ والمعالجة بأسلوب المقابلات تأتي في جلسة Alex Xu.",
       "apply": "حلل جدول حجوزات: اقترح shard key بديلين، وحدد أي استعلام يصبح scatter-gather وأي hot spot ينتج.",
       "recall": "ما الفرق بين key-range وhash sharding؟ لماذا hot key خطر حتى مع hash؟",
       "evidence": "مقارنة كتابية لمفتاحين مع استعلامات متأثرة.",
@@ -3349,7 +3403,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.routing": {
       "goal": "تصميم إعادة توازن وتوجيه طلبات وفهارس ثانوية على shards.",
-      "learn": "DDIA 2e الفصل 7: Rebalancing Shards، Request Routing، Operations (automatic/manual rebalancing)، Sharding and Secondary Indexes (local vs global).",
+      "learn": "DDIA 1st ed. الفصل 6: Partitioning and Secondary Indexes (document-partitioned/local مقابل term-partitioned/global)، Rebalancing Partitions (عدد ثابت من الـ partitions، dynamic partitioning، لماذا يفشل hash mod N، automatic مقابل manual)، Request Routing.",
       "apply": "ارسم خطة نقل shard دون توقف (dual write/copy/switch) وحدد كلفة الفهرس الثانوي المحلي مقابل العالمي.",
       "recall": "لماذا لا يصلح hash mod N للـ rebalancing؟ ما كلفة global secondary index؟",
       "evidence": "خطة نقل بخطوات ونقطة رجوع وتقدير زمن.",
@@ -3364,7 +3418,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.tx": {
       "goal": "ربط ما طبقته في SQL بتفسير DDIA للعزل وللـ distributed transactions.",
-      "learn": "DDIA 2e الفصل 8: Transactions concept، Weak Isolation Levels (read committed، snapshot isolation، lost updates، write skew)، Distributed Transactions and Two-Phase Commit (2PC، XA).",
+      "learn": "DDIA 1st ed. الفصل 7: Weak Isolation Levels (read committed وsnapshot isolation وpreventing lost updates وwrite skew وphantoms)، ومن الفصل 9: Atomic Commit and Two-Phase Commit (2PC وXA وdistributed transactions عمليًا).",
       "apply": "أعد اختبار write skew على قاعدة بيانات ثم اشرح لماذا لا يكفي snapshot isolation؛ وصف سيناريو 2PC ونقطة فشل المنسّق.",
       "recall": "ما حدود 2PC؟ لماذا يتعطل المشاركون عند فشل المنسق؟",
       "evidence": "اختبار write skew موثق ومخطط 2PC مع حالات الفشل.",
@@ -3380,7 +3434,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.serial": {
       "goal": "شرح الطرق الثلاث لتحقيق serializability وكلفتها.",
-      "learn": "DDIA 2e الفصل 8: Serializability (actual serial execution، two-phase locking 2PL، serializable snapshot isolation SSI)، predicate locks وindex-range locks.",
+      "learn": "DDIA 1st ed. الفصل 7: Serializability (actual serial execution وtwo-phase locking 2PL وserializable snapshot isolation SSI)، predicate locks وindex-range locks.",
       "apply": "شغّل transaction بـ SERIALIZABLE على PostgreSQL وأنتج خطأ serialization failure ثم نفذ retry ينجح.",
       "recall": "لماذا SSI optimistic؟ ما كلفة 2PL على التزامن؟",
       "evidence": "تجربة تظهر الخطأ وإعادة المحاولة الناجحة مع اختبار.",
@@ -3396,7 +3450,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.faults": {
       "goal": "تحديد أعطال جزئية وشبكة وساعات لا يمكن الوثوق بها.",
-      "learn": "DDIA 2e الفصل 9: Faults and Partial Failures، Unreliable Networks (timeouts، network partitions، detecting faults)، Unreliable Clocks (time-of-day vs monotonic، clock sync، process pauses).",
+      "learn": "DDIA 1st ed. الفصل 8: Faults and Partial Failures، Unreliable Networks (timeouts، network partitions، detecting faults)، Unreliable Clocks (time-of-day vs monotonic، clock sync، process pauses).",
       "apply": "اكتب جدول أعطال لطلب حجز يمر عبر API وDB وqueue (ما يحدث عند timeout بعد commit)، وخطة retry آمنة بـ idempotency key.",
       "recall": "لماذا timeout لا يعني فشل العملية؟ لماذا لا تقارن ساعات عقدتين؟",
       "evidence": "جدول أعطال بإجراء لكل حالة، وتنفيذ idempotency key واختباره.",
@@ -3414,7 +3468,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.time": {
       "goal": "شرح leases وfencing tokens وكيف يمنعان split-brain.",
-      "learn": "DDIA 2e الفصل 9: Knowledge, Truth, and Lies (majority truth، distributed locks وleases، fencing tokens، Byzantine faults باختصار)، system model (synchronous/partially synchronous)، correctness وsafety/liveness.",
+      "learn": "DDIA 1st ed. الفصل 8: Knowledge, Truth, and Lies (majority truth، distributed locks وleases، fencing tokens، Byzantine faults باختصار)، system model (synchronous/partially synchronous)، correctness وsafety/liveness.",
       "apply": "صمم lock موزع لعمل خلفي مع lease وfencing token يمنع عاملًا بطيئًا من الكتابة بعد انتهاء lease.",
       "recall": "ما مشكلة lock بلا fencing بعد GC pause؟ ما الفرق بين safety وliveness؟",
       "evidence": "رسم تسلسل زمني يوضح الفشل والإصلاح بالـ token.",
@@ -3431,8 +3485,8 @@ export const AR_CURRICULUM = {
       ]
     },
     "sys.review.tx": {
-      "goal": "تثبيت الفصول 7–9 وربطها بتطبيق الحجز.",
-      "learn": "راجع ملاحظاتك عن الفصول 7–9؛ دوّن الأسئلة المفتوحة.",
+      "goal": "تثبيت الفصول 6–8 من DDIA وربطها بتطبيق الحجز.",
+      "learn": "راجع ملاحظاتك عن الفصول 6–8 من DDIA؛ دوّن الأسئلة المفتوحة.",
       "apply": "اكتب مذكرة قصيرة: لو تضاعف حجم الحجوزات 100 مرة، ما الذي ينكسر أولًا وكيف تعالجه (sharding/replica/queue)؟",
       "recall": "اشرح بدون ملاحظات: hot spot، 2PC، fencing token، write skew.",
       "evidence": "مذكرة بقرارين على الأقل مع قياسات تدعمهما.",
@@ -3446,16 +3500,17 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.linear": {
       "goal": "شرح linearizability وما لا يضمنه eventual consistency.",
-      "learn": "DDIA 2e الفصل 10: Linearizability (ما هو، الاعتماد عليه في locks وuniqueness constraints، تكلفته CAP)، ID Generators and Logical Clocks (Lamport clocks، version vectors).",
+      "learn": "DDIA 1st ed. الفصل 9: Linearizability (التعريف، الاعتماد عليه في locks وleader election وuniqueness constraints، وكلفته: نظرية CAP) وOrdering Guarantees (causality وLamport timestamps وtotal order broadcast)؛ وversion vectors من الفصل 5. قارن linearizability (ضمان حداثة على كائن واحد) بـ serializability (ضمان عزل لمعاملات متعددة الكائنات).",
       "apply": "ضع جدولًا يصنف عمليات مشروع الحجز (unique booking، عرض القائمة، عدّاد المشاهدات) إلى تحتاج linearizability أو تكفيها eventual consistency.",
-      "recall": "لماذا uniqueness constraint يحتاج linearizability؟ ما كلفة linearizability؟",
+      "recall": "لماذا uniqueness constraint يحتاج linearizability؟ ماذا تتنازل عنه أثناء network partition (CAP)، وماذا يضيف PACELC (Abadi) عند عدم وجود partition؟ ما الفرق بين linearizability وserializability؟",
       "evidence": "جدول تصنيف مع تبرير سطر لكل عملية.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "الجزء الأول.",
         "تصور بصري لعلاقة Happens-Before والأحداث المتزامنة دون ساعات متطابقة.",
         "شرح ساعات لامبورت (Lamport) وVector Clocks بمخططات رسائل واضحة.",
-        "تعريف بصري دقيق للـ Linearizability وتكلفتها على التأخير ونظرية CAP."
+        "تعريف بصري دقيق للـ Linearizability وتكلفتها على التأخير ونظرية CAP.",
+        "الورقة التي تعرّف PACELC؛ الطبعة الأولى من DDIA لا تغطيها."
       ],
       "problems": [
         "مراجعة binary search على الإجابة"
@@ -3463,7 +3518,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.consensus": {
       "goal": "فهم ما يحله consensus وأين يستخدم عمليًا (etcd/ZooKeeper).",
-      "learn": "DDIA 2e الفصل 10: Consensus (single-value، total order broadcast، epochs وquorums، Raft/Paxos باختصار)، Distributed Transactions revisited، Coordination Services (ZooKeeper/etcd).",
+      "learn": "DDIA 1st ed. الفصل 9: Distributed Transactions and Consensus (atomic commit وإعادة النظر في 2PC، fault-tolerant consensus: total order broadcast وepoch numbering وquorums والحدود) وMembership and Coordination Services (ZooKeeper/etcd). Raft نفسه من موقع Raft ومحاضرات Kleppmann؛ الكتاب يذكره فقط.",
       "apply": "اقرأ شرح Raft البصري؛ ثم اشرح كيف يختار cluster leader ولماذا يحتاج أغلبية، وطبقه على سيناريو failover لقاعدة البيانات.",
       "recall": "ما الذي يضمنه consensus؟ لماذا يحتاج الأغلبية (2f+1)؟",
       "evidence": "شرح مكتوب لانتخاب قائد في 5 عقد مع فشل عقدتين.",
@@ -3481,7 +3536,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.batch": {
       "goal": "تصميم job دفعي قابل لإعادة التشغيل والـ idempotency.",
-      "learn": "DDIA 2e الفصل 11: Batch Processing with Unix Tools، Batch Processing with MapReduce/dataflow engines، joins وgrouping في الدفعات، مخرجات الـ batch وuse cases.",
+      "learn": "DDIA 1st ed. الفصل 10: Batch Processing with Unix Tools، MapReduce and Distributed Filesystems (joins وgrouping ومخرجات الـ batch workflows)، وBeyond MapReduce (dataflow engines).",
       "apply": "صمم تقرير ليلي لإيرادات الحجوزات كـ job قابل لإعادة التشغيل (idempotent) وطبّقه كأمر Artisan مع اختبار إعادة التشغيل.",
       "recall": "لماذا مخرجات الـ batch immutable؟ كيف تعيد تشغيل job بلا تكرار أثر؟",
       "evidence": "اختبار يشغّل job مرتين وينتج نفس النتيجة.",
@@ -3496,7 +3551,7 @@ export const AR_CURRICULUM = {
     },
     "sys.ddia.stream": {
       "goal": "فهم event log وCDC وexactly-once مقابل idempotent consumers.",
-      "learn": "DDIA 2e الفصل 12: Transmitting Event Streams (message brokers، logs، offsets)، Databases and Streams (CDC، event sourcing)، Processing Streams (windows، joins)، Fault tolerance وexactly-once.",
+      "learn": "DDIA 1st ed. الفصل 11: Transmitting Event Streams (message brokers مقابل partitioned logs وoffsets)، Databases and Streams (CDC وevent sourcing)، Processing Streams (الزمن وwindows وjoins)، وfault tolerance (exactly-once يتحقق عمليًا كـ effectively-once عبر idempotence).",
       "apply": "نفّذ outbox pattern: سجّل حدث الحجز في جدول outbox داخل نفس transaction وانشره بعد commit عبر job.",
       "recall": "لماذا outbox أفضل من dual write؟ ما الفرق بين at-least-once وexactly-once؟",
       "evidence": "اختبار فشل بين الـ commit والنشر لا يفقد حدثًا ولا يكرر أثره.",
@@ -3511,8 +3566,8 @@ export const AR_CURRICULUM = {
     },
     "sys.review.ddia": {
       "goal": "تثبيت DDIA قبل الانتقال إلى التصميم التطبيقي.",
-      "learn": "راجع ملاحظاتك عن الفصول 10–12 ثم لخص الكتاب كله في صفحة واحدة.",
-      "apply": "اكتب ملخص صفحة واحدة: لكل فصل 1–12 قرار تصميم واحد تغيّر عندك في مشروع الحجز.",
+      "learn": "راجع ملاحظاتك عن الفصول 9–11 من DDIA ثم لخص الكتاب كله في صفحة واحدة.",
+      "apply": "اكتب ملخص صفحة واحدة: لكل فصل 1–11 قرار تصميم واحد تغيّر عندك في مشروع الحجز.",
       "recall": "اشرح بدون ملاحظات: linearizability، consensus، outbox، batch idempotency.",
       "evidence": "ملخص صفحة واحدة وقائمة 3 أسئلة تحتاج مراجعة لاحقة.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -3526,7 +3581,7 @@ export const AR_CURRICULUM = {
     },
     "sys.cachequeue": {
       "goal": "استخدام cache/queue مع فهم الاتساق والتكرار والفشل.",
-      "learn": "Alex Xu الفصل 1 (Scale From Zero To Millions Of Users: load balancer، DB replication، cache، CDN، stateless web tier، message queue، sharding)؛ Laravel queues/cache.",
+      "learn": "Alex Xu الفصل 1 (Scale From Zero To Millions Of Users: load balancer، DB replication، cache، CDN، stateless web tier، message queue، sharding)؛ Laravel queues/cache. كذلك: أنماط الـ cache (cache-aside وread-through وwrite-through وwrite-behind)، وTTL وinvalidation وeviction (LRU) وcache stampede؛ ودلالات الـ queue: التسليم at-least-once وconsumers idempotent وdead-letter queue.",
       "apply": "أرسل إشعار الحجز بعد commit عبر job؛ اجعل handler idempotent مع retry/backoff؛ وأضف cache لقائمة الموارد مع invalidation واضح.",
       "recall": "ماذا يحدث إن نجح العمل وفشل ACK؟ متى cache قديم خطر؟",
       "evidence": "إعادة تنفيذ job لا تكرر الأثر؛ فشل مؤقت ينتج retry محدود ومرئي؛ cache يُبطل عند تغيير المورد.",
@@ -3542,7 +3597,7 @@ export const AR_CURRICULUM = {
     "sys.xu.estimation": {
       "goal": "تقدير QPS وتخزين وbandwidth بالأرقام وتطبيق إطار من 4 خطوات.",
       "learn": "Alex Xu الفصل 2 (Back-of-the-envelope Estimation: powers of two، latency numbers، availability)، والفصل 3 (A Framework For System Design Interviews: understand، propose high-level، deep dive، wrap up).",
-      "apply": "قدّر QPS والتخزين لتطبيق الحجز لسنة بافتراضات مكتوبة؛ ثم طبّق الإطار على تصميم \"خدمة حجز\" لـ 10 دقائق.",
+      "apply": "قدّر QPS والتخزين لتطبيق الحجز لسنة بافتراضات مكتوبة؛ ثم طبّق الإطار على تصميم \"خدمة حجز\" لـ 10 دقائق يشمل نقاط الـ API ونموذج البيانات.",
       "recall": "ما أرقام latency التي يجب حفظها؟ ما خطوات الإطار وما الذي تسأله في الأولى؟",
       "evidence": "ورقة تقدير بافتراضات، وتصميم من صفحة واحدة يتبع الإطار.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -3557,7 +3612,7 @@ export const AR_CURRICULUM = {
     "sys.xu.ratelimit": {
       "goal": "تصميم rate limiter وتحديد الخوارزمية والتخزين.",
       "learn": "Alex Xu الفصل 4 (Design A Rate Limiter: token bucket، leaking bucket، fixed/sliding window، distributed rate limiting، Redis، race conditions).",
-      "apply": "نفذ token bucket بـ Redis (atomic Lua أو INCR+EXPIRE) أو Laravel RateLimiter لمسار الحجز، واختبر سباق طلبين.",
+      "apply": "نفذ token bucket بـ Redis (Lua script ذري؛ GET ثم SET منفصلان أو INCR ثم EXPIRE منفصل يسببان race) أو Laravel RateLimiter لمسار الحجز، وأرجع HTTP 429 مع header اسمه Retry-After، واختبر سباق طلبين.",
       "recall": "ما الفرق بين token bucket وsliding window؟ أين يحدث race؟",
       "evidence": "اختبار يظهر رفض الطلبات الزائدة وسلوكًا صحيحًا تحت تنافس.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -3571,10 +3626,10 @@ export const AR_CURRICULUM = {
     },
     "sys.xu.hashing": {
       "goal": "شرح consistent hashing والـ virtual nodes ولماذا يقلل نقل البيانات.",
-      "learn": "Alex Xu الفصل 5 (Design Consistent Hashing: rehashing problem، hash ring، virtual nodes، إضافة/حذف server). ارجع لـ DDIA 7.",
+      "learn": "Alex Xu الفصل 5 (Design Consistent Hashing: rehashing problem، hash ring، virtual nodes، إضافة/حذف server). ارجع لفصل 6 من DDIA 1st ed.",
       "apply": "نفذ hash ring بسيطًا مع virtual nodes، وقِس نسبة المفاتيح التي تتحرك عند إضافة node مقابل hash mod N.",
       "recall": "لماذا hash mod N سيء؟ كيف تحل virtual nodes عدم التوازن؟",
-      "evidence": "سكربت يطبع نسبة المفاتيح المنقولة لكلتا الطريقتين.",
+      "evidence": "سكربت يطبع نسبة المفاتيح المنقولة لكلتا الطريقتين (المتوقع تقريبًا 1/(N+1) من المفاتيح على الـ ring مقابل N/(N+1) مع hash mod N عند الانتقال من N إلى N+1 node).",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "الفصل كاملًا.",
@@ -3617,7 +3672,7 @@ export const AR_CURRICULUM = {
     },
     "sys.xu.idurl": {
       "goal": "تصميم مولد معرفات موزع ومختصر روابط.",
-      "learn": "Alex Xu الفصل 7 (Design A Unique ID Generator In Distributed Systems: multi-master، UUID، ticket server، Snowflake) والفصل 8 (Design A URL Shortener: hash+collision، base62، 301 vs 302).",
+      "learn": "Alex Xu الفصل 7 (Design A Unique ID Generator In Distributed Systems: multi-master، UUID، ticket server، Snowflake) والفصل 8 (Design A URL Shortener: hash+collision، base62، 301 vs 302؛ 7 خانات base62 تعطي 62^7 أي نحو 3.5 تريليون رابط). تركيب Snowflake: bit إشارة واحد و41 للزمن و5 للـ datacenter و5 للـ machine و12 للـ sequence.",
       "apply": "نفذ مولد Snowflake مبسط واختبر تفرد IDs تحت 4 خيوط؛ وصمم جدول short links مع unique constraint.",
       "recall": "لماذا Snowflake مرتب زمنيًا؟ ماذا يحدث مع clock skew؟",
       "evidence": "اختبار تفرد 100k معرّف وتصميم جداول URL shortener.",
@@ -3689,7 +3744,7 @@ export const AR_CURRICULUM = {
     },
     "sys.xu.chat": {
       "goal": "تصميم chat مع WebSocket وتخزين الرسائل والـ presence.",
-      "learn": "Alex Xu الفصل 12 (Design A Chat System: WebSocket، message sync، message ID ordering، presence، service discovery، storage).",
+      "learn": "Alex Xu الفصل 12 (Design A Chat System: WebSocket، message sync، message ID ordering، presence، service discovery، storage)؛ التسليم at-least-once مع ack من العميل، ويزيل العميل التكرار بمعرّف الرسالة.",
       "apply": "حدد كيف تضمن ترتيب الرسائل وعدم فقدها عند انقطاع اتصال، واكتب قصة فشل للعميل.",
       "recall": "لماذا WebSocket لا polling؟ كيف تضمن الترتيب؟",
       "evidence": "تصميم مع جدول معرّفات وترتيب ورسم فشل.",
@@ -3704,7 +3759,7 @@ export const AR_CURRICULUM = {
     },
     "sys.xu.autocomplete": {
       "goal": "تصميم autocomplete بـ trie وتخزين مؤقت للأفضل.",
-      "learn": "Alex Xu الفصل 13 (Design A Search Autocomplete System: trie، top-k caching، data gathering service، trie update، sharding).",
+      "learn": "Alex Xu الفصل 13 (Design A Search Autocomplete System: trie، top-k caching، data gathering service، trie update، sharding). قارنه بالبحث النصي الكامل الذي يستخدم inverted index (Lucene/Elasticsearch) لترتيب المستندات.",
       "apply": "نفذ trie صغيرًا مع top-3 لكل بادئة واختبر حالات فارغة وحروف عربية.",
       "recall": "كيف تحدث الـ trie دون توقف؟ ماذا تخزن في كل عقدة؟",
       "evidence": "اختبار على 1000 كلمة يعيد top-3 صحيحًا.",
@@ -3718,7 +3773,7 @@ export const AR_CURRICULUM = {
     },
     "sys.xu.media": {
       "goal": "تصميم رفع وتخزين وبث ملفات كبيرة ومزامنة ملفات.",
-      "learn": "Alex Xu الفصل 14 (Design YouTube: upload flow، transcoding DAG، CDN، streaming) والفصل 15 (Design Google Drive: block servers، delta sync، consistency، notification).",
+      "learn": "Alex Xu الفصل 14 (Design YouTube: upload flow، transcoding DAG، CDN، streaming) والفصل 15 (Design Google Drive: block servers، delta sync، consistency، notification)؛ ارفع الملفات الكبيرة مباشرة إلى object storage بأسلوب S3 باستخدام pre-signed URLs.",
       "apply": "صمم رفع ملف كبير بـ chunks مع resume وتحقق checksum وحل تعارض مزامنة.",
       "recall": "لماذا chunking؟ كيف يحل delta sync مشكلة الرفع المتكرر؟",
       "evidence": "تصميم مع تسلسل رفع/استئناف وجدول تعارضات.",
@@ -3747,7 +3802,7 @@ export const AR_CURRICULUM = {
     },
     "lld.framework": {
       "goal": "إتقان إطار 45 دقيقة لتحويل سؤال LLD غامض إلى APIs وكلاسات نظيفة.",
-      "learn": "توضيح المتطلبات والـ scope، استخراج الكيانات والعلاقات، تحديد الواجهات العامة (interfaces)، اختيار الـ patterns، والتحقق من الـ extensibility.",
+      "learn": "طريقة OOD من 5 خطوات بتوقيت محدد (المتطلبات 5 دقائق، الكيانات 10، الواجهات والكلاسات 15، الـ patterns 10، التزامن والتوسعة 5): وضّح المتطلبات والنطاق، استخرج الكيانات والعلاقات، عرّف الواجهات العامة، اختر الـ patterns (State لـ Vending Machine وStrategy لتوجيه المصعد مثل SCAN/LOOK)، ثم راجع أمان الـ threads وقابلية التوسعة.",
       "apply": "صمّم هيكل كلاسات وواجهات لنظام Elevator وVending Machine على الورق ثم اكتب الـ headers/interfaces كاملة مع سيناريوهات الاستخدام.",
       "recall": "ما الفرق بين تقييم LLD وتقييم System Design؟ ما الأخطاء التي تضيع الوقت في أول 10 دقائق؟",
       "evidence": "مخطط كلاسات واضح وواجهات برمجية مكتوبة لمسألتين مع توثيق الافتراضات.",
@@ -3756,13 +3811,11 @@ export const AR_CURRICULUM = {
         "ربط قرارات الواجهات بمبادئ SOLID.",
         "مقارنة حدود HLD مقابل LLD."
       ],
-      "problems": [
-        "مقدمة لتصميم كلاس بواجهة محددة وحالات واضحة."
-      ]
+      "problems": []
     },
     "lld.ratelimiter": {
       "goal": "تصميم وتنفيذ Rate Limiter قابل للتبديل بين عدة خوارزميات مع دقة زمنية.",
-      "learn": "Token Bucket مقابل Sliding Window Log مقابل Sliding Window Counter؛ فصل IRateLimiter strategy عن تخزين الحالة وحقن الساعة (Clock abstraction) للاختبار الحتمي.",
+      "learn": "Fixed Window (وعيب الاندفاع عند حدود النافذة) مقابل Token Bucket وSliding Window Log وSliding Window Counter؛ قفل لكل مفتاح لأمان الـ threads؛ فصل استراتيجية IRateLimiter عن تخزين الحالة، وحقن Clock abstraction لاختبارات حتمية.",
       "apply": "نفّذ RateLimiter يدعم قواعد لكل مستخدم/endpoint مع حقن Clock وهمي، واكتب اختبارات تثبت السماح والرفض وإعادة تعبئة الرصيد دون sleep حقيقي.",
       "recall": "لماذا يجب حقن الساعة في اختبارات Rate Limiter؟ متى يسبب Sliding Window Log ضغط ذاكرة؟",
       "evidence": "كود كامل بواجهتي TokenBucket وSlidingWindow مع اختبارات حتمية سريعة.",
@@ -3772,12 +3825,12 @@ export const AR_CURRICULUM = {
         "لماذا تفشل خوارزميات التحديد البسيطة تحت الحمل."
       ],
       "problems": [
-        "عدّ الضربات في نافذة زمنية منزلقة بكفاءة."
+        "عدّ الطلبات الأخيرة داخل نافذة زمنية منزلقة باستخدام queue."
       ]
     },
     "lld.cache": {
       "goal": "بناء Cache يدعم سياسات طرد متعددة وانتهاء صلاحية O(1).",
-      "learn": "دمج Hash Map مع Doubly Linked List، سياسة LFU بـ frequency buckets، دعم TTL (lazy expiration مقابل background cleanup)، وحساب hit/miss metrics.",
+      "learn": "دمج hash map مع doubly linked list (في C++: std::unordered_map من المفتاح إلى iterator في std::list)، وLFU عبر frequency buckets، ومعالجة TTL (lazy expiration مقابل التنظيف الخلفي)، والوصول المحمي بـ mutex، ومقاييس hit/miss.",
       "apply": "ابنِ Cache بواجهة EvictionPolicy قابلة للتبديل (LRU وLFU) مع TTL لكل مفتاح واختبارات الطرد عند امتلاء السعة.",
       "recall": "لماذا تتطلب LFU جدول ترددات إضافيًا لتحقيق O(1)؟ ما عيب lazy expiration وحده على الذاكرة؟",
       "evidence": "Cache متكامل يجتاز اختبارات الطرد والانتهاء وتحديث القيم في O(1).",
@@ -3787,13 +3840,12 @@ export const AR_CURRICULUM = {
         "عزل سياسة الطرد عن مخزن المفاتيح."
       ],
       "problems": [
-        "التنفيذ الكلاسيكي لـ O(1) get/put.",
-        "بناء frequency buckets مع doubly linked lists."
+        "بناء frequency buckets بقوائم مرتبطة ثنائية."
       ]
     },
     "lld.pubsub": {
       "goal": "تصميم نظام نشر واشتراك يدعم مواضيع متعددة وعزل أخطاء المشتركين.",
-      "learn": "Observer مقابل Pub-Sub broker؛ الاشتراك والـ unsubscribe الآمن أثناء النشر، تسليم متزامن مقابل غير متزامن عبر worker queue، وسياسة عزل فشل المشترك.",
+      "learn": "Observer مقابل Pub-Sub broker؛ subscribe/unsubscribe آمن أثناء الـ dispatch، تسليم متزامن مقابل غير متزامن عبر worker queue، وعزل فشل المشتركين؛ والـ logger بعدة sinks هو النمط نفسه (مستويات، وsinks كمشتركين).",
       "apply": "نفّذ MessageBroker يدعم topics متعددة، عدة subscribers، إلغاء الاشتراك، ومحاولة فشل مشترك دون تعطيل باقي المشتركين.",
       "recall": "ماذا يحدث إذا استغرق أحد المشتركين وقتًا طويلًا أو ألغى اشتراكه أثناء الإشعار؟",
       "evidence": "اختبارات تغطي النشر المتعدد، فشل مشترك واحد، وعدم تسرب الذاكرة بعد unsubscribe.",
@@ -3802,13 +3854,11 @@ export const AR_CURRICULUM = {
         "أساس الاشتراكات وفصل الناشر عن المستمع.",
         "آلية إيقاظ المستهلكين غير المتزامنين."
       ],
-      "problems": [
-        "نمذجة النشر والاشتراك وجلب آخر الأحداث."
-      ]
+      "problems": []
     },
     "lld.parking": {
       "goal": "تطبيق تعدد المستويات وأنواع الموارد واستراتيجيات التخصيص.",
-      "learn": "تخصيص أقرب مكان متاح (min-heap أو TreeSet حسب المسافة/الطابق)، تسعير مرن (Strategy)، تذاكر الدخول والخروج، ومنع تخصيص نفس المكان مرتين.",
+      "learn": "أقرب مكان متاح (min-heap أو std::set مرتب بالمسافة/الطابق)، تسعير مرن (Strategy)، تذاكر الدخول والخروج، ومنع التخصيص المزدوج.",
       "apply": "نفّذ ParkingLot متعدد الطوابق والأحجام (Compact/Large/EV) مع استراتيجية أقرب بوابة وحساب الرسوم واختبارات امتلاء الطابق.",
       "recall": "كيف تحسّن زمن إيجاد أقرب مكان متاح من O(N) إلى O(log N)؟ كيف تمنع تعارض البوابات؟",
       "evidence": "محرك تخصيص متكامل مع اختبارات حالات الامتلاء والتسعير وإلغاء الحجز.",
@@ -3845,13 +3895,11 @@ export const AR_CURRICULUM = {
       "resources": [
         "تعميم طرق تقسيم الفاتورة."
       ],
-      "problems": [
-        "تقليل عدد التحويلات لتسوية الديون بين الأشخاص."
-      ]
+      "problems": []
     },
     "lld.scheduler": {
       "goal": "تصميم مجدول مهام يطلق المهام في وقتها المحدد أو بشكل دوري.",
-      "learn": "استخدام min-heap مرتب بـ nextRunTime، إيقاظ خيط التشغيل عبر wait_until عند تغير أقرب مهمة، دعم المهام المتكررة والإلغاء (lazy deletion).",
+      "learn": "استخدام min-heap مرتب بـ nextRunTime، إيقاظ خيط التشغيل عبر wait_until عند تغير أقرب مهمة، دعم المهام المتكررة والإلغاء (lazy deletion). تمت تغطية condition variables في الدرس sys.os.cv؛ وهذا الدرس يطبّقها عبر wait_until.",
       "apply": "نفّذ TaskScheduler يدعم scheduleOnce وscheduleAtFixedRate وcancel، واختبر تنفيذ المهام بالترتيب الزمني الصحيح دون busy-waiting.",
       "recall": "لماذا busy-waiting مضيعة للمعالج؟ كيف تتعامل مع إضافة مهمة وقتها أقرب من المهمة التي ينتظرها الخيط الآن؟",
       "evidence": "مجدول مهام بدون polling مستمر يجتاز اختبارات الإلغاء وتحديث أقرب موعد.",
@@ -3874,9 +3922,7 @@ export const AR_CURRICULUM = {
       "resources": [
         "بناء مسار معالجة وتنسيق السجلات."
       ],
-      "problems": [
-        "تحديد معدل طباعة الرسائل المكررة."
-      ]
+      "problems": []
     },
     "lld.review": {
       "goal": "محاكاة جولة Machine Coding حقيقية بوقت صارم ومراجعة ذاتية.",
@@ -3888,16 +3934,14 @@ export const AR_CURRICULUM = {
       "resources": [
         "مراجعة معايير تقييم كود التصميم في المقابلات."
       ],
-      "problems": [
-        "تمثيل شجرة ملفات ومجلدات بعمليات بحث سريعة."
-      ]
+      "problems": []
     },
     "lld.conc.mutex": {
       "goal": "إتقان بدائيات التزامن وحماية المتغيرات المشتركة من سباقات البيانات.",
-      "learn": "Critical sections، spurious wakeups ولماذا نستخدم while مع wait، الفرق بين mutex وatomic memory ordering (relaxed vs acquire/release vs seq_cst).",
-      "apply": "حل 3 مسائل تزامن متعددة الخيوط (Print in Order، FooBar، H2O) ثم تحقق من عدم وجود data race باستخدام `-fsanitize=thread`.",
+      "learn": "الأقسام الحرجة، القفل بأسلوب RAII (std::lock_guard / std::unique_lock)، الـ spurious wakeups ولماذا يلزم predicate داخل حلقة مع wait، والفرق بين mutex وترتيب ذاكرة الـ atomic (relaxed مقابل acquire/release مقابل seq_cst).",
+      "apply": "حل Print in Order وBuilding H2O، ثم نفّذ عدّادًا مشتركًا بـ mutex وبـ std::atomic fetch_add، وتحقق من انعدام data races بـ `-fsanitize=thread`.",
       "recall": "لماذا تفشل `if` بدل `while` مع condition_variable؟ متى يكفي std::atomic بدل mutex؟",
-      "evidence": "ثلاثة حلول تجتاز ThreadSanitizer مع 1000 تكرار متوازٍ دون أخطاء.",
+      "evidence": "الحلان والعدّادان يجتازون ThreadSanitizer عبر 1,000 تكرار متوازٍ دون أخطاء.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "تفاصيل Thread API والأقفال ومتغيرات الشرط.",
@@ -3912,16 +3956,14 @@ export const AR_CURRICULUM = {
       "goal": "تنفيذ طابور محدود السعة آمن لعدة منتجين ومستهلكين.",
       "learn": "فصل شرط not_full وnot_empty، تجنب lost wakeup عند استخدام notify_one مقابل notify_all، وإغلاق الطابور بأمان (graceful shutdown).",
       "apply": "نفّذ BoundedBlockingQueue<T> يدعم enqueue وdequeue وclose مع عدة منتجين ومستهلكين، واختبره مع TSan وتحت حمل عالٍ.",
-      "recall": "متى يسبب notify_one جمودًا (lost wakeup) إذا اشترك المنتِج والمستهلك في نفس الـ condition variable؟",
+      "recall": "متى يوقظ notify_one النوع الخطأ من المنتظرين (مستهلك يوقظ مستهلكًا) فيتوقف الجميع إذا شارك المنتجون والمستهلكون condition variable واحدًا؟",
       "evidence": "طابور يجتاز اختبار 8 منتجين × 8 مستهلكين لـ 100k عنصر مع إغلاق نظيف.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مشكلة المخزن المحدود ومزالق الإشعارات.",
         "تفاصيل wait وnotify_one وnotify_all."
       ],
-      "problems": [
-        "التنفيذ القياسي لمسألة Producer-Consumer."
-      ]
+      "problems": []
     },
     "lld.conc.pool": {
       "goal": "بناء Thread Pool كامل يدعم Futures وإيقاف التشغيل الآمن.",
@@ -3979,7 +4021,7 @@ export const AR_CURRICULUM = {
         "بنية event loop ومشكلات الـ blocking calls."
       ],
       "problems": [
-        "زحف متوازٍ مع تنسيق visited ومجمع خيوط."
+        "ثلاثة خيوط تتناوب الأدوار بتسليم إشارات صارم، وهو نفس الانضباط الذي تفرضه الـ event loop."
       ]
     },
     "lld.conc.sharded": {
@@ -3993,14 +4035,12 @@ export const AR_CURRICULUM = {
         "خوارزميات القوائم والـ hash tables المتزامنة.",
         "استخدام أقفال متعددة القراءة داخل كل shard."
       ],
-      "problems": [
-        "إدارة نسخ القيم بكفاءة واستعلامات متزامنة."
-      ]
+      "problems": []
     },
     "lld.gate": {
       "goal": "إثبات جاهزية جولات LLD والـ Concurrency بمشاريع مختبرة وتحت مؤقّت.",
-      "learn": "مراجعة شاملة لأنماط LLD الثمانية ومزالق التزامن في OSTEP 26–33 دون قراءة مواد جديدة.",
-      "apply": "نفّذ مشروعًا مصغرًا يجمع المهارات (مثل Concurrent In-Memory Cache مع TTL + Metrics + Rate Limiter) مع اختبارات TSan وجلسة محاكاة 45 دقيقة موثقة.",
+      "learn": "مراجعة تصاميم LLD في هذه المرحلة وأخطاء التزامن في OSTEP 26–33، مع درجات granularity للأقفال (coarse مقابل striped مقابل reader-writer بـ std::shared_mutex)؛ لا مادة جديدة غير ذلك.",
+      "apply": "ابنِ مشروعًا مصغرًا يجمع المهارات (مثل Concurrent In-Memory Cache مع TTL وstriped locks على N shards حيث shard = hash(key) % N، ومقاييس، وRate Limiter) باختبارات TSan، وقارن shard واحدًا بـ 16 تحت التنافس، مع mock موثّق لمدة 45 دقيقة.",
       "recall": "ما أصعب invariant في التصميم المتزامن؟ كيف تثبت عدم وجود data race في مقابلة؟",
       "evidence": "مستودع باختبارات خضراء تحت TSan/ASan، وتسجيل شرح إنجليزي لتصميم واحد ومعايير Gate مكتملة.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -4051,9 +4091,7 @@ export const AR_CURRICULUM = {
       "resources": [
         "مراجعة التحديثات المفقودة واستراتيجيات المنع."
       ],
-      "problems": [
-        "معالجة الفترات المتداخلة واكتشاف التعارض."
-      ]
+      "problems": []
     },
     "prod.idempotency": {
       "goal": "ضمان أمان إعادة إرسال طلبات الدفع والحجز عند انقطاع الشبكة.",
@@ -4071,7 +4109,7 @@ export const AR_CURRICULUM = {
     },
     "prod.outbox": {
       "goal": "منع مشكلة dual-write بين قاعدة البيانات وmessage broker.",
-      "learn": "لماذا يفشل النشر المباشر للـ queue بعد الـ commit؟ جدول `outbox_events` ضمن نفس الـ transaction، وrelay worker يقرأ بـ `SKIP LOCKED` وينشر الأحداث مع وضع علامة الإرسال.",
+      "learn": "لماذا النشر المباشر إلى الـ queue بعد commit يفشل؛ إدراج `outbox_events` في نفس المعاملة؛ relay worker يقرأ بـ `SKIP LOCKED` ويعلّم الأحداث كمنشورة (التسليم at-least-once، فلا بد أن يزيل المستهلكون التكرار).",
       "apply": "نفّذ جدول outbox وادرج حدث `BookingConfirmed` داخل نفس transaction الحجز، ثم ابنِ publisher ينشر الحدث إلى Redis Streams/RabbitMQ/Kafka.",
       "recall": "ما الذي يضمنه Outbox مقارنة بالـ dual-write؟ كيف يقلل `FOR UPDATE SKIP LOCKED` التنافس بين عدة relays؟",
       "evidence": "اختبار يحقن فشلًا في الـ broker أثناء الحجز ثم يثبت نشر الحدث فور عودة الـ broker دون فقدانه.",
@@ -4080,9 +4118,7 @@ export const AR_CURRICULUM = {
         "شرح النمط وبنية جدول الأحداث والناشر.",
         "ربط Outbox بضمانات الـ CDC."
       ],
-      "problems": [
-        "إدارة مخزن أحداث دائري بسعة محدودة."
-      ]
+      "problems": []
     },
     "prod.workers": {
       "goal": "تشغيل مهام خلفية موثوقة تتحمل الأعطال المؤقتة دون فقدان رسائل.",
@@ -4094,9 +4130,7 @@ export const AR_CURRICULUM = {
       "resources": [
         "المرجع العملي لحساب Backoff وJitter."
       ],
-      "problems": [
-        "جدولة مهام بفترات تبريد وإعادة تشغيل."
-      ]
+      "problems": []
     },
     "prod.cache": {
       "goal": "تسريع القراءات عبر Redis مع حماية قاعدة البيانات من الانهيار عند انتهاء الصلاحية.",
@@ -4123,7 +4157,7 @@ export const AR_CURRICULUM = {
         "تنفيذ التحديد الذري عبر Lua في Redis."
       ],
       "problems": [
-        "حساب معدل متحرك بنافذة ثابتة بكلفة O(1)."
+        "الحفاظ على إحصاءات نافذة ثابتة الحجم فوق data stream، مثل نافذة الـ rate limit."
       ]
     },
     "prod.resilience": {
@@ -4157,7 +4191,7 @@ export const AR_CURRICULUM = {
     },
     "prod.metrics": {
       "goal": "إضافة قياس لحظي لأداء الخدمة وجاهزيتها للنشر الآلي.",
-      "learn": "السجلات المهيكلة (JSON logs) مع `request_id`، مقاييس RED (Rate, Errors, Duration histogram) وUSE، وفصل `/health/live` (liveness) عن `/health/ready` (readiness).",
+      "learn": "سجلات JSON منظّمة مع `request_id`، والإشارات الذهبية الأربع (latency وtraffic وerrors وsaturation)، ومقاييس RED (Rate وErrors وDuration histogram) وUSE، والتنبيه على الأعراض ومعدل استهلاك SLO بدل الأسباب، وفصل `/health/live` (liveness) عن `/health/ready` (readiness).",
       "apply": "أضف JSON structured logging، ومقاييس Prometheus/OTel (requests total, error rate, latency histogram, DB pool saturation)، ونقاط liveness/readiness.",
       "recall": "لماذا لا يجب أن يفحص `/health/live` اتصال قاعدة البيانات؟ ما خطر high-cardinality labels في المقاييس؟",
       "evidence": "نقطة `/metrics` تعرض histograms جاهزة، وسجلات JSON مربوطة بـ request_id لكل طلب.",
@@ -4165,9 +4199,7 @@ export const AR_CURRICULUM = {
       "resources": [
         "منهجية RED/USE وتصميم المقاييس والتنبيهات."
       ],
-      "problems": [
-        "استخراج أكثر الأحداث أو الأخطاء تكرارًا."
-      ]
+      "problems": []
     },
     "prod.tracing": {
       "goal": "تتبع مسار الطلب عبر API وDB وRedis وQueue لكشف أين يضيع وقت الـ p99.",
@@ -4179,23 +4211,19 @@ export const AR_CURRICULUM = {
       "resources": [
         "فهم Spans ونقل السياق عبر الخدمات والطوابير."
       ],
-      "problems": [
-        "حساب النسب المئوية (median/quantiles) لتيار بيانات."
-      ]
+      "problems": []
     },
     "prod.loadtest": {
       "goal": "اختبار الخدمة تحت ضغط متصاعد وكشف عنق الزجاجة وإثبات التحسين بالأرقام.",
-      "learn": "تصميم اختبار k6 بأوزان واقعية (80% قراءة، 15% حجز، 5% إلغاء)، قراءة p95/p99 ومعدل الأخطاء، واستخدام profiling / EXPLAIN / pool stats لتحديد عنق الزجاجة.",
-      "apply": "شغّل اختبار k6 يرفع الحمل تدريجيًا لـ 500–1000 req/s، شخّص أول عنق زجاجة (مثل حجم connection pool أو فهرس مفقود أو N+1)، ثم أصلحه وأعد القياس.",
+      "learn": "تصميم workload واقعي في k6 (80% قراءة، 15% حجز، 5% إلغاء)، وقراءة p95/p99 ونسب الأخطاء، واستخدام profiling وEXPLAIN وإحصاءات الـ pool لتحديد الاختناقات. ثم تجارب حقن أعطال تحت الحمل (قاعدة بيانات بطيئة، Redis متوقف، انهيار worker أثناء مهمة) وكتابة postmortem قصير بلا لوم لأسوأها.",
+      "apply": "شغّل اختبار k6 يرتفع إلى 500–1000 طلب/ث، وشخّص أول اختناق (مثل حجم connection pool أو فهرس ناقص أو N+1)، وأصلحه وأعد القياس. ثم احقن ثلاثة أعطال (قاعدة بيانات بطيئة، Redis متوقف، انهيار worker أثناء مهمة)، وسجّل التعافي والتحقق بعد إعادة التشغيل، واكتب postmortem من صفحة واحدة بلا لوم (التسلسل الزمني، الأثر، السبب الجذري، بنود العمل).",
       "recall": "كيف تميّز هل الاختناق في CPU أم في DB connection pool أم في التنافس على قفل واحد؟",
-      "evidence": "تقرير k6 يقارن قبل وبعد التحسين بأرقام RPS وp95 وp99 ونسبة الأخطاء.",
-      "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
+      "evidence": "تقرير k6 يقارن قبل وبعد التحسين بأرقام RPS وp95 وp99 ونسبة الأخطاء، مع سجل حقن الأعطال وخطوات التعافي والـ postmortem.",
+      "sessionScope": "تقدير محتوى الجلسة: 180 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "بناء سيناريوهات الضغط وتحديد معايير النجاح."
       ],
-      "problems": [
-        "تتبع أعلى القيم أو أسوأ أزمنة الاستجابة باستمرار."
-      ]
+      "problems": []
     },
     "prod.chaos": {
       "goal": "التحقق عمليًا من صمود الخدمة عند تعطل مكونات البنية التحتية.",
@@ -4214,7 +4242,7 @@ export const AR_CURRICULUM = {
     },
     "prod.deploy": {
       "goal": "تغليف النظام كاملًا وتشغيله بأمر واحد مع ترقيات قاعدة بيانات بلا توقف.",
-      "learn": "Multi-stage Dockerfile صغير الحجم، Docker Compose للتشغيل المحلي (Service + Postgres/MySQL + Redis + Jaeger)، CI pipeline، وخطة Expand/Contract لتغيير الأعمدة بلا توقف.",
+      "learn": "Dockerfile مضغوط متعدد المراحل، وDocker Compose للتشغيل المحلي (الخدمة + Postgres/MySQL + Redis + Jaeger)، وخط CI، وترحيلات Expand/Contract دون توقف. استراتيجيات الإصدار: rolling وblue-green وcanary مع خطة rollback.",
       "apply": "أعد كتابة Dockerfile بـ multi-stage build، اجعل `docker compose up` يشغّل المنظومة كاملة، ونفّذ تمرين Expand/Contract migration أثناء سريان حمل k6 خفيف.",
       "recall": "لماذا تفشل ترقية عمود بـ `RENAME` مباشر أثناء تشغيل نسختين من التطبيق؟ كيف يقلل multi-stage build سطح الهجوم؟",
       "evidence": "CI يبني ويختبر الصورة، وتجربة migration تمر أثناء اختبار k6 بلا أخطاء 5xx.",
@@ -4223,9 +4251,7 @@ export const AR_CURRICULUM = {
         "تحسين حجم وأمان صور الإنتاج.",
         "التوافق الأمامي والخلفي أثناء الترقية."
       ],
-      "problems": [
-        "ترتيب الاعتماديات لتنفيذ خطوات النشر والترحيل."
-      ]
+      "problems": []
     },
     "prod.security": {
       "goal": "فرض تفويض حتمي، صلاحيات بالحد الأدنى، إخفاء PII، وسجل تدقيق محمي عبر الخدمة.",
@@ -4253,9 +4279,7 @@ export const AR_CURRICULUM = {
         "أفضل مرجع هندسي لبناء أنظمة AI موثوقة وموازنة الكلفة والزمن.",
         "أفضل فيديو لبناء نموذج ذهني تقني لكيفية عمل الـ LLMs وحدودها الحقيقية."
       ],
-      "problems": [
-        "تصميم كاش محدود السعة مشابه لمفاهيم تخزين الاستجابات."
-      ]
+      "problems": []
     },
     "prod.ai.guardrails": {
       "goal": "حماية استدعاءات أدوات الـ LLM بحدود كود حتمية بدل الوثوق بتعليمات الـ Prompt.",
@@ -4268,9 +4292,7 @@ export const AR_CURRICULUM = {
         "الدليل الرسمي لأخطر ثغرات تطبيقات الـ LLM مثل Prompt Injection وExcessive Agency.",
         "الدليل الهندسي الأساسي للفرق بين Workflows وAgents وبناء الحواجز الآمنة."
       ],
-      "problems": [
-        "تحقق حتمي صارم من صحة الأقواس وبنية التراكيب."
-      ]
+      "problems": []
     },
     "prod.ai.evals": {
       "goal": "استبدال الفحص العشوائي بمنظومة اختبارات تقييم آلية (Evals) تقيس الجودة والزمن والتكلفة.",
@@ -4283,9 +4305,7 @@ export const AR_CURRICULUM = {
         "دليل عملي لبناء منظومة Evals حقيقية تمنع تراجع الجودة.",
         "منهجية منظمة لبناء مجموعات البيانات والمقيّمات الآلية ومتابعة التراجع."
       ],
-      "problems": [
-        "اختيار وترتيب أفضل K مرشحين وفق مقياس تقييم."
-      ]
+      "problems": []
     },
     "prod.gate": {
       "goal": "تقييم جاهزية الخدمة بالكامل كقصة هندسية متكاملة لمقابلات FAANG L4/L5.",
@@ -4348,7 +4368,7 @@ export const AR_CURRICULUM = {
     },
     "int.set.arrays": {
       "goal": "حل ثلاث مسائل medium في المحور نفسه بعد تحديد النمط بسرعة.",
-      "learn": "مراجعة أنماط prefix sum، hash map، stack للتعبيرات، binary search على بيانات مرتبة بالزمن.",
+      "learn": "مراجعة أنماط sliding window، hash map، stack للتعبيرات، binary search على بيانات مرتبة بالزمن (prefix sum تأتي لاحقًا في مرحلة الخوارزميات).",
       "apply": "ثلاث مسائل unseen، 40–45 دقيقة لكل واحدة مع مؤقّت صارم؛ بعد كل مسألة اكتب النمط وسبب تأخرك إن وُجد.",
       "recall": "كيف عرفت النمط؟ ما أول إشارة في نص المسألة؟",
       "evidence": "جدول 3 مسائل: الزمن، النمط، النتيجة، وسبب أي تأخير؛ حل مؤجل واحد لما فشل.",
@@ -4359,15 +4379,15 @@ export const AR_CURRICULUM = {
       ],
       "problems": [
         "stack وتحليل تعبيرات بدون أقواس.",
-        "prefix sum مع الباقي وhash map.",
+        "sliding window يسمح بحذف عنصر واحد بالضبط.",
         "تصميم بنية مع binary search على الزمن."
       ]
     },
     "int.set.trees": {
       "goal": "حل مسائل medium على الأشجار مع شرح recursion وحالاتها الحدية.",
-      "learn": "مراجعة DFS/BFS على الأشجار، parent mapping، التسلسل لاكتشاف التكرار.",
+      "learn": "مراجعة DFS/BFS على الأشجار، وrecursion تُرجع أكثر من قيمة، وتسلسل/فك تسلسل الأشجار (serialization/deserialization).",
       "apply": "مسألتان unseen بمؤقّت 45 دقيقة لكل واحدة؛ اشرح بالإنجليزية لماذا اخترت DFS أو BFS.",
-      "recall": "متى أحتاج parent pointers؟ ما حالة الشجرة الفارغة؟",
+      "recall": "متى تحتاج الدالة العودية إلى إرجاع أكثر من قيمة؟ ما حالة الشجرة الفارغة؟",
       "evidence": "جدول المسألتين مع النمط والزمن والتعقيد وأخطاء الحالات الحدية.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
@@ -4375,8 +4395,11 @@ export const AR_CURRICULUM = {
         "مرجع أسئلة trees الشائعة."
       ],
       "problems": [
-        "تحويل الشجرة إلى graph مع parent map وBFS.",
-        "تسلسل شجرة الفرعي وhash map."
+        "DFS بترتيب post-order يُرجع زوج (العمق، العقدة).",
+        "ترميز وفك ترميز الشجرة بـ Preorder/BFS."
+      ],
+      "optionalProblems": [
+        "تسلسل الشجرة الفرعية مع hash map."
       ]
     },
     "int.set.graphs": {
@@ -4496,7 +4519,7 @@ export const AR_CURRICULUM = {
     },
     "int.ai.coding": {
       "goal": "التدرب على جولة البرمجة بمساعدة AI: 60 دقيقة داخل CoderPad مع مساعد AI، مع التحقق من ناتجه واختباره وشرح المفاضلات.",
-      "learn": "الجولة (كما أعلنت عنها Meta لعام 2026): 60 دقيقة، AI مدمج في CoderPad؛ يقيس التقييم قدرتك على صياغة prompt واضح، قراءة الناتج نقديًا، اكتشاف الأخطاء، كتابة الاختبارات، وتحمل مسؤولية الكود النهائي؛ ليس الهدف أن يحل AI بدلًا عنك.",
+      "learn": "الجولة (كما نُشر عنها علنًا بخصوص Meta؛ تأكد من الصيغة الحالية مع المُوظِّف): 60 دقيقة، AI مدمج في CoderPad؛ يقيس التقييم قدرتك على صياغة prompt واضح، قراءة الناتج نقديًا، اكتشاف الأخطاء، كتابة الاختبارات، وتحمل مسؤولية الكود النهائي؛ ليس الهدف أن يحل AI بدلًا عنك.",
       "apply": "في بيئة بسيطة (محرر مع مساعد AI) حل مسألتين بمدة 60 دقيقة: ابدأ بـ prompt يحدد القيود والأمثلة، اقرأ ناتج AI سطرًا سطرًا، اكتب اختبارات حدية تكسره، صحّح، ثم اشرح بصوت عالٍ التعقيد والبدائل ولماذا قبلت أو رفضت اقتراحه. سجل شاشتك وصوتك.",
       "recall": "ما الذي طلبته من AI ولماذا؟ ما الخطأ الذي اكتشفته فيه؟ ما الحالات الحدية التي اختبرتها قبل الاعتماد على الحل؟",
       "evidence": "تسجيل أو سجل لجلسة 60 دقيقة: الـ prompts المستخدمة، أخطاء AI المكتشفة، اختبارات الحالات الحدية، وقائمة المفاضلات المشروحة لكل مسألة.",
@@ -4521,7 +4544,7 @@ export const AR_CURRICULUM = {
       "resources": [
         "إطار وخطوات إجابة تصميم النظام.",
         "مراجعة محور system design.",
-        "مرجع اختياري لمفاهيم التخزين والتوزيع."
+        "مرجع اختياري لمفردات الموثوقية وقابلية التوسع وقابلية الصيانة."
       ],
       "problems": []
     },
@@ -4547,7 +4570,7 @@ export const AR_CURRICULUM = {
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "مراجع أو محاكاة إضافية.",
-        "مرجع اختياري للتعمق."
+        "مرجع اختياري للتعمق في طوابير الرسائل وضمانات التسليم والمستهلكين."
       ],
       "problems": []
     },
@@ -4561,14 +4584,14 @@ export const AR_CURRICULUM = {
       "resources": [
         "ملخصات مجانية لتقدير السعة والمفاضلات ومكونات النظام.",
         "إطار الإجابة وما يُتوقع عند مستوى L4.",
-        "فصول الأنظمة الموزعة لتعميق أنماط الفشل."
+        "فصل اختياري لتعميق تحليل أنماط الفشل: الأعطال والشبكات والساعات والحقيقة."
       ],
       "problems": []
     },
     "int.design.mock3": {
       "goal": "تصميم جديد بمعايير L4: تقدير سعة وتحليل مفاضلات وأنماط فشل أمام مقابِل.",
       "learn": "طبّق ما كتبته في الجلسة العميقة على تصميم غير مألوف (مثل chat أو news feed أو file storage)؛ ابدأ بالمتطلبات ثم الحمل ثم التصميم العام ثم تعمق في مكوّن يختاره المقابِل.",
-      "apply": "أجرِ mock ثالثًا (45–60 دقيقة) مع شخص أو مسجّلًا نفسك، مع تخصيص آخر 5 دقائق لمحاولة كسر معماريتك بنفسك (أضعف SPOF، حدود التفويض، وقفزة التكلفة/الزمن) قبل أسئلة المقابِل؛ وقارنه بـ mock 1 و2.",
+      "apply": "أجرِ mock تصميم جديدًا بعمق L4 (45–60 دقيقة) مع شخص أو مسجّلًا نفسك، مع تخصيص آخر 5 دقائق لمحاولة كسر معماريتك بنفسك (أضعف SPOF، حدود التفويض، وقفزة التكلفة/الزمن) قبل أسئلة المقابِل؛ وقارنه بـ Mock 1 (وMock 2 لو نفذته).",
       "recall": "ما تقديري للحمل وكيف أثر على التصميم؟ ما الذي ينكسر أولًا لو حاولت تفنيد افتراضاتي بنفسي؟",
       "evidence": "سجل mock 3: رسم، أرقام السعة، مفاضلات، failure modes، نقد Red-Team ذاتي، ملاحظات المقابِل ومقارنة بالـ mocks السابقة.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
@@ -4721,11 +4744,11 @@ export const AR_CURRICULUM = {
       ]
     },
     "int.project": {
-      "goal": "شرح حجز المورد من المستخدم إلى قاعدة البيانات والتعافي.",
-      "learn": "تدرب على architecture narrative، demo flow، tradeoffs، metric/performance وحدود العمل.",
-      "apply": "قدم عرض 10 دقائق بالإنجليزية ثم أجب عن 10 أسئلة متابعة؛ سجل نقاط الغموض.",
-      "recall": "هل تشرح لماذا transaction؟ كيف تمنع الحجز المزدوج؟",
-      "evidence": "عرض واضح وdemo يمكن تشغيله وقرارات مدعومة باختبار أو قياس.",
+      "goal": "عرض مشروع Aldiwan (المشروع الأساسي) من طلب المستخدم حتى حفظ البيانات والتعامل مع الأعطال، مع إبقاء GoldenTent كاحتياطي لأسئلة تعدد العملاء. ملاحظة: حدّث العرض ده في أغسطس بعد ما تخلّص مشروع الإنتاج الموزّع.",
+      "learn": "الأساسي — Aldiwan (منصة شعر عربي، السعودية عن بُعد، يونيو 2026–الحاضر): الدور — Backend Developer & Development Manager مسؤول عن الباك إند بـ PHP 8 / Laravel / MySQL وتطوير المنتج بالكامل (+ تطبيق Flutter بمساعدة AI). النطاق — بحث بالقصائد والشعراء والاقتباسات بفلاتر البحر والقافية والشكل والعصر والموضوع والبلد، قراءة RTL بيت ببيت، شروحات وصوتيات، مجتمع (منشورات وصور وتعليقات ومتابعات)، ومساعد Bayan AI. الاحتياطي لأسئلة تعدد العملاء — GoldenTent (يناير–ديسمبر 2023): المطور الوحيد لمنصة SaaS متعددة العملاء من الصفر بـ Laravel بـ subdomain routing لكل عميل، قواعد بيانات معزولة، صلاحيات (Owner/Technician/Customer Support)، تكاملات WhatsApp Business API وSalla/Zid/Daftra webhooks، خريطة Leaflet، وقوالب متاجر قابلة للتخصيص.",
+      "apply": "جهّز عرض 10 دقائق بالإنجليزية لـ Aldiwan واملأ الأرقام اللي لسه مش مقاسة بنفسك: مقاييس Aldiwan [USERS / DAU]، [DATASET SIZE / POEMS]، [SEARCH LATENCY p95]، [MAIN BOTTLENECK / FAILURE MODE]؛ ومقاييس GoldenTent الاحتياطية [TENANT COUNT]، [WEBHOOK VOLUME]. قدّم العرض + 10 أسئلة متابعة (منها سؤالان على الأقل عن تعدد العملاء بالإجابة من GoldenTent) وسجّل نقاط الغموض. تذكير: راجعه في أغسطس بعد مرحلة الإنتاج.",
+      "recall": "هل وضّحت دورك الشخصي («أنا» مش «إحنا»)، وتنازلاً تقنياً حقيقياً، وإيه أول حاجة هتتكسر لو الحمل زاد 10 أضعاف؟",
+      "evidence": "ملخص عرض مكتمل لـ Aldiwan (مع احتياطي GoldenTent لتعدد العملاء)، مقاييسك الشخصية مكتوبة، تسجيل 10 دقائق بالإنجليزية، وإجابات 10 أسئلة متابعة (يتحدث في أغسطس بمشروع الإنتاج).",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "قارن شكل الاستعداد، لا تتبنى صيغة واحدة لكل الشركات.",
@@ -4734,11 +4757,11 @@ export const AR_CURRICULUM = {
       "problems": []
     },
     "int.cv": {
-      "goal": "عرض صادق ومقروء لخبرتك ومشروعك.",
-      "learn": "بنية سيرة من صفحة واحدة، كلمات مفتاحية صادقة، README واضح للمشروع (تشغيل، قرارات، حدود)، وملف LinkedIn متسق.",
-      "apply": "اكتب السيرة وREADME مشروع الحجز وحدّث LinkedIn؛ اطلب مراجعة من شخص واحد على الأقل.",
+      "goal": "عرض صادق ومقروء لخبرتك الحالية ومشاريعك.",
+      "learn": "بنية سيرة من صفحة واحدة، كلمات مفتاحية صادقة، README واضح لمشاريعك الحالية (تشغيل، قرارات، حدود)، وملف LinkedIn متسق.",
+      "apply": "اكتب السيرة بخبرتك العملية الحالية مع مسودة نقاط لـ Aldiwan وGoldenTent (اضبط الأرقام بعد عرض المشروع يوم 2027-03-27)، وظبّط README لمشاريعك على GitHub وحدّث LinkedIn؛ اطلب مراجعة من شخص واحد على الأقل. (حدّثها بمشروع الإنتاج في أغسطس).",
       "recall": "هل كل سطر يمكنني الدفاع عنه بسؤال متابعة؟",
-      "evidence": "سيرة PDF وREADME مكتمل وملف LinkedIn محدّث، وملاحظات مراجعة مطبقة.",
+      "evidence": "سيرة PDF وREADME محدّث لمشاريعك وملف LinkedIn محدّث، وملاحظات مراجعة مطبقة.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "إرشادات صياغة السيرة الذاتية.",
@@ -4749,7 +4772,7 @@ export const AR_CURRICULUM = {
     "int.jobsearch": {
       "goal": "بناء خط تقديم منظم وفهم أساسيات العرض والراتب دون وعود.",
       "learn": "قائمة شركات مستهدفة، تتبع التقديمات والمتابعة، رسائل تواصل قصيرة بالإنجليزية، أساسيات العرض والتفاوض؛ لا ضمان للنتيجة.",
-      "apply": "أنشئ جدول تتبع بـ 15 شركة مستهدفة مع حالة وموعد متابعة، واكتب رسالتين بالإنجليزية (تقديم وتواصل مع مُوظِّف).",
+      "apply": "أنشئ جدول تتبع بـ 15 شركة مستهدفة مع حالة وموعد متابعة، واكتب رسالتين بالإنجليزية (تقديم وتواصل مع مُوظِّف). هذه مرحلة تحضير فقط: ابدأ إرسال التقديمات وطلب الإحالات بعد إنهاء أساس الكودنج وأساسيات تصميم النظم (حوالي يونيو).",
       "recall": "ما معيار اختيار الشركة؟ كيف أتابع دون إزعاج؟",
       "evidence": "جدول تتبع ورسالتان جاهزتان وملاحظة بأساسيات العرض وما تريد التفاوض عليه.",
       "sessionScope": "تقدير محتوى الجلسة: 120 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",

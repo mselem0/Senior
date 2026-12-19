@@ -1,6 +1,7 @@
-// Gemini through tracker/server.py (the API key never reaches the browser).
+// Local terminal LLM CLI / Gemini API through tracker/server.py.
 import { getState } from '../sync/store.js';
 import { PLAN, game } from '../lib/game.js';
+import { allPlanDays, lessonDays } from '../data/plan.js';
 import { currentDay } from '../game/plan.js';
 import { tr } from '../lib/i18n.js';
 
@@ -8,14 +9,39 @@ export async function aiStatus() {
   try { const r = await fetch('/api/ai/status'); return r.ok ? r.json() : { configured: false }; } catch { return { configured: false, offline: true }; }
 }
 
+export async function testAiProvider(config = {}) {
+  const r = await fetch('/api/ai/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || body.error) throw new Error(body.error || tr('Connection test failed.', 'فشل اختبار الاتصال.'));
+  return body;
+}
+
+export async function saveAiConfig(config = {}) {
+  const r = await fetch('/api/ai/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || body.error) throw new Error(body.error || tr('Could not save settings.', 'مقدرتش أحفظ الإعدادات.'));
+  return body;
+}
+
+export async function resetAiSession(sessionKey) {
+  if (!sessionKey) return;
+  try {
+    await fetch('/api/ai/session/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionKey }),
+    });
+  } catch { /* ignore when offline */ }
+}
+
 /** Context the server folds into the mentor's system prompt. */
 export function baseContext(extra = {}) {
   const s = getState(), g = game(s), cur = currentDay(PLAN, s);
-  const day = extra.dayNum ? [...PLAN.days, ...PLAN.optionalDays].find(d => d.day === extra.dayNum) : cur;
+  const day = extra.dayNum ? allPlanDays(PLAN).find(d => d.day === extra.dayNum) : cur;
   return {
     volume: PLAN.id, volumeTitle: PLAN.title,
-    day: day ? { day: day.day, week: day.week, kind: day.kind, title: day.title, focus: day.focus, skim: day.skim, problems: day.problems, recall: day.recall, read: day.read, lesson: day.lesson, curriculumVersion: PLAN.version, stageId: day.stageId } : null,
-    stats: { level: g.level, title: g.title.name, xp: g.xp, streak: g.streak.current, daysDone: g.counters.daysDone, totalDays: PLAN.days.length, solved: g.counters.solved, solo: g.counters.solo, hint: g.counters.hint, solution: g.counters.solution, currentDay: cur?.day ?? null },
+    day: day ? { day: day.day, week: day.week, kind: day.kind, title: day.title, focus: day.focus, skim: day.skim, problems: day.problems, recall: day.recall, read: day.read, lesson: day.lesson, curriculumVersion: PLAN.version, stageId: day.stageId, track: day.track } : null,
+    stats: { level: g.level, title: g.title.name, xp: g.xp, streak: g.streak.current, daysDone: g.counters.daysDone, totalDays: lessonDays(PLAN).length, solved: g.counters.solved, solo: g.counters.solo, hint: g.counters.hint, solution: g.counters.solution, currentDay: cur?.day ?? null },
     ...extra,
   };
 }
@@ -26,7 +52,7 @@ export function baseContext(extra = {}) {
  */
 export async function chat({ mode = 'chat', messages, context, onText, signal }) {
   const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, messages, context, ...(mode === 'hint' && context?.level ? { level: context.level } : {}) }), signal });
-  if (!r.ok || !r.body) throw new Error(r.status === 404 ? tr('Server does not have Gemini yet — update the server.', 'السيرفر لسه مش فيه Gemini — حدّث السيرفر.') : tr('Could not reach Gemini right now.', 'مقدرتش أوصل لـ Gemini دلوقتي.'));
+  if (!r.ok || !r.body) throw new Error(r.status === 404 ? tr('Server is missing the AI Mentor endpoint — restart the server.', 'السيرفر محتاج يتعاد تشغيله لتفعيل المرشد.') : tr('Could not reach the AI Mentor right now.', 'مقدرتش أوصل للمرشد دلوقتي.'));
   const reader = r.body.getReader(), dec = new TextDecoder();
   let buf = '', full = '';
   for (;;) {
@@ -50,7 +76,7 @@ export async function chat({ mode = 'chat', messages, context, onText, signal })
 export async function aiJson(mode, context) {
   const r = await fetch('/api/ai/json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, context }) });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok || body.error) throw new Error(body.error || tr('Gemini did not respond.', 'Gemini مردش.'));
+  if (!r.ok || body.error) throw new Error(body.error || tr('AI Mentor did not respond.', 'المرشد مردش.'));
   return body;
 }
 

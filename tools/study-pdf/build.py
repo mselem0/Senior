@@ -263,6 +263,8 @@ def build(vol_id):
             items.append(("gen", pages.add(review_page(vol, d)), "المراجعة"))
         elif d["kind"] == "project":
             items.append(("gen", pages.add(project_page(vol, d)), "المشروع"))
+            for r in d.get("read", []):
+                items.append(("book", r, "القراءة"))
         plan.append((d, items))
 
     css = (HERE / "templates" / "style.css").read_text(encoding="utf-8")

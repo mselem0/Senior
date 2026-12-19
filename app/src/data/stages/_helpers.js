@@ -14,8 +14,9 @@ export const sess = (id, title, goal, learn, apply, recall, evidence, resources,
   ...lesson(id, title, goal, learn, apply, recall, evidence, resources, problems, [], optional),
   minutes, sessionScope: `Estimated session content: ${minutes} min; timer blocks follow your Settings.`,
 });
+export const withOpt = (item, optionalProblems = []) => ({ ...item, optionalProblems });
 // Linear prerequisite chain inside a stage; `first` lists prerequisites of the first session.
-export const chain = (items, first = []) => items.map((item, i) => ({ ...item, prerequisites: i === 0 ? first : [items[i - 1].id] }));
+export const chain = (items, first = []) => items.map((item, i) => ({ ...item, prerequisites: item.prerequisites?.length ? item.prerequisites : (i === 0 ? first : [items[i - 1].id]) }));
 
 export const weissUrl = 'https://www.pearson.com/en-us/subject-catalog/p/Weiss-Data-Structures-and-Algorithm-Analysis-in-C-4th-Edition/P200000003459';
 export const modern = 'https://www.youtube.com/watch?v=w6Mr6Nlf-lE';

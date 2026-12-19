@@ -22,14 +22,14 @@ export function Setup() {
   const steps = [
     <>
       <span class="su-seal" aria-hidden="true">{tr('R', 'ر')}</span>
-      <p class="su-kicker"><Bx t={tr('Rehlti — FAANG & Systems Roadmap', PLAN.title)} /></p>
+      <p class="su-kicker"><Bx t={tr('Senior — FAANG & Systems Roadmap', PLAN.title)} /></p>
       <h1>{tr('Before we begin…', 'قبل ما نمشي…')}</h1>
       <p class="su-text"><Bx t={tr('A 9-stage journey in C++, DSA, Software Engineering, OOD, Distributed Systems, LLD & Concurrency, Production Systems, and FAANG Interviews. 3 hrs · 5 days/week, gated by mastery rather than deadlines.', 'رحلة من 9 مراحل في C++ وDSA وهندسة البرمجيات والتصميم والأنظمة الموزعة وLLD والتزامن والإنتاج والمقابلات. 3 ساعات · 5 أيام، والتقدم باختبارات الإتقان من غير موعد نهاية مفروض.')} /></p>
       <SegmentedControl label={tr('Language', 'اللغة')} items={[{ id: 'en', label: 'English' }, { id: 'ar', label: 'العربية' }]} value={lang} onChange={l => { setLangDraft(l); applyLang(l); }} />
     </>,
     <>
       <h1>{tr('When do you start?', 'هتبدأ إمتى؟')}</h1>
-      <p class="su-text">{tr('Pick your start date and 5–6 study days per week (6 days/wk = 24h Relocation Sprint). You can change them anytime.', 'اختار تاريخ البداية و5–6 أيام مذاكرة في الأسبوع (6 أيام = 24 ساعة لخطة السفر). تقدر تغيّرهم بعدين.')}</p>
+      <p class="su-text">{tr('Pick your start date and 5–6 study days per week (6 days × 3h = 18h core sessions + up to 6h/wk career track, reviews & catch-up). You can change them anytime.', 'اختار تاريخ البداية و5–6 أيام مذاكرة في الأسبوع (6 أيام × 3 ساعات = 18 ساعة جلسات أساسية + حتى 6 ساعات للمسار المهني والمراجعات). تقدر تغيّرهم بعدين.')}</p>
       <Field label={tr('Start date', 'تاريخ البداية')}><input type="date" value={d} onInput={e => setD(e.currentTarget.value)} /></Field>
       <FieldGroup label={tr('Study days', 'أيام المذاكرة')} hint={tr(`${AR(days.length)} days (5–6)`, `${AR(days.length)} أيام (5–6)`)}>
         <div class="su-days">{dayNames.map((n, i) => <button key={i} class="chip-btn" aria-pressed={days.includes(i)} onClick={() => setDays(x => toggleWeekday(x, i))}>{n}</button>)}</div>

@@ -2,6 +2,7 @@
 // unlocks and user-defined real rewards. Nothing here is stored, so it can never drift.
 import { addDays, diffDays, today as todayIso } from './dates.js';
 import { dayDone, plannedDate, studyWeekdays, isStudyDate } from './plan.js';
+import { lessonDays, allPlanDays } from '../data/plan.js';
 import { logEntries, mockEntries, RESULTS, problemSummary } from './practice.js';
 import { tr } from '../lib/i18n.js';
 
@@ -39,7 +40,8 @@ export function tally(plan, state) {
   const add = (xp, why, day) => { if (xp) ledger.push({ xp, why, day }); };
   const c = { solved: 0, solo: 0, hint: 0, solution: 0, daysDone: 0, videos: 0, notesDays: 0, quizPerfect: 0, retrySolo: 0, focus3h: 0, hintFreeDays: 0, allClearDays: 0 };
   const blocks = state.settings?.blocks;
-  for (const d of plan.days) {
+  const lessons = lessonDays(plan);
+  for (const d of lessons) {
     const s = state.days?.[d.day];
     if (!s) continue;
     if (s.read?.done) add(XP.read, tr('Reading', 'قراءة'), d.day);
@@ -54,6 +56,14 @@ export function tally(plan, state) {
     if (s.items?.video) { add(XP.video, tr('Video', 'فيديو'), d.day); c.videos++; }
     if ((s.minutes || 0) >= 180) c.focus3h++;
     if (dayDone(d, s, blocks)) { add(XP.day, tr('Full day', 'يوم كامل'), d.day); c.daysDone++; }
+  }
+  // Buffers never count as lessons or break totals, but solved matrix problems on buffers still earn problem XP.
+  for (const d of (plan.days || []).filter(x => x.isBuffer)) {
+    const s = state.days?.[d.day];
+    if (!s) continue;
+    for (const [, p] of Object.entries(s.problems || {}).filter(([, p]) => p.level)) {
+      add(XP[p.level], p.level, d.day); c[p.level]++; c.solved++;
+    }
   }
   for (const r of Object.values(state.retry || {})) {
     const n = (r.attempts || []).filter(a => a.level === 'solo').length;
@@ -74,7 +84,7 @@ export function tally(plan, state) {
   const unique = problemSummary(state);
   c.solved = unique.filter(p => p.solved).length;
   c.solo = unique.filter(p => p.independent).length;
-  const phaseDone = c.daysDone === plan.days.length && plan.days.length > 0;
+  const phaseDone = c.daysDone === lessons.length && lessons.length > 0;
   if (phaseDone) add(XP.phase, tr('Full phase', 'مرحلة كاملة'), null);
   return { ledger, counters: c, phaseDone, xp: ledger.reduce((a, e) => a + e.xp, 0) };
 }
@@ -165,7 +175,7 @@ export function computeGame(plan, state, now = todayIso()) {
   const blocks = state.settings?.blocks;
   const ctx = {
     c: t.counters, s, phaseDone: t.phaseDone,
-    done: n => { const d = plan.days.find(x => x.day === n); return Boolean(d && dayDone(d, state.days?.[n], blocks)); },
+    done: n => { const d = allPlanDays(plan).find(x => x.day === n); return Boolean(d && dayDone(d, state.days?.[n], blocks)); },
     level: key => { for (const ds of Object.values(state.days || {})) { const p = ds.problems?.[key]; if (p?.level) return p.level; } return null; },
   };
   const badges = BADGES.map(b => ({ ...b, earned: Boolean(b.test(ctx)) }));

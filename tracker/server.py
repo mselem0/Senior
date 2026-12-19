@@ -30,7 +30,9 @@ from urllib.parse import parse_qs, unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai  # noqa: E402
+import code_runner  # noqa: E402
 import notes  # noqa: E402
+import reader  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "tracker-data"
@@ -148,6 +150,8 @@ class Handler(SimpleHTTPRequestHandler):
         f = APP_DIST / rest
         if rest != "." and f.is_file():
             return "/app/dist/" + path[len("/app/"):]
+        if rest.startswith("assets/") or rest.startswith("pyodide/"):
+            return None
         return "/app/dist/index.html"
 
     def do_GET(self):
@@ -160,16 +164,36 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/app":
             return self._redirect("/app/")
         if path.startswith("/app/") and not path.startswith("/app/dist/"):
-            self.path = self._app_path(path)
+            mapped = self._app_path(path)
+            if mapped is None:
+                return self.send_error(404, "Asset not found")
+            self.path = mapped
             if not (APP_DIST / "index.html").is_file():
                 return self._json(503, {"error": "frontend not built (cd app && npm run build)"})
             return super().do_GET()
         if path == "/api/ai/status":
             return self._json(200, ai.status())
+        if path == "/api/code/capabilities":
+            return self._json(200, code_runner.capabilities())
+        if path.startswith("/api/code/stream/"):
+            sid = path[len("/api/code/stream/"):]
+            if not code_runner.has_session(sid):
+                return self._json(404, {"error": "session not found"})
+            return self._sse(code_runner.stream_events(sid))
         if path == "/api/net":
             ip = lan_ip()
             port = self.server.server_address[1]
             return self._json(200, {"ip": ip, "port": port, "url": f"http://{ip}:{port}/app/" if ip else None})
+        if path == "/api/books":
+            return self._json(200, {"books": reader.list_local_books(ROOT)})
+        if path == "/api/reader":
+            qs = parse_qs(split_url(self.path)[1])
+            url = (qs.get("url") or [""])[0]
+            refresh = (qs.get("refresh") or [""])[0] in ("1", "true", "yes")
+            try:
+                return self._json(200, reader.fetch_article(url, refresh=refresh))
+            except reader.ReaderError as e:
+                return self._json(e.status, {"ok": False, "error": str(e), "url": url})
         if path == "/api/translate":
             qs = parse_qs(split_url(self.path)[1])
             q = (qs.get("q") or [""])[0]
@@ -191,7 +215,10 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/"):
             return self.send_error(405)
         if path.startswith("/app/") and not path.startswith("/app/dist/"):
-            self.path = self._app_path(path)
+            mapped = self._app_path(path)
+            if mapped is None:
+                return self.send_error(404, "Asset not found")
+            self.path = mapped
         return super().do_HEAD()
 
     def _notes_get(self, path):
@@ -262,6 +289,38 @@ class Handler(SimpleHTTPRequestHandler):
         path, query = split_url(self.path)
         if path == "/api/ai/usage/reset":
             return self._json(200, ai.reset_requests_today())
+        if path == "/api/ai/session/reset":
+            body = self._read_json(4_000) or {}
+            key = body.get("sessionKey") if isinstance(body, dict) else None
+            return self._json(200, ai.reset_session(key))
+        if path == "/api/ai/test":
+            body = self._read_json(10_000) or {}
+            try:
+                return self._json(200, ai.test_provider(body if isinstance(body, dict) else {}))
+            except ai.AIError as e:
+                return self._json(502, {"error": str(e)})
+        if path == "/api/code/run":
+            body = self._read_json(300_000)
+            if not isinstance(body, dict):
+                return self._json(400, {"error": "bad body"})
+            res = code_runner.start_session(
+                body.get("lang"),
+                body.get("source"),
+                body.get("stdin", ""),
+                bool(body.get("batch", False)),
+            )
+            return self._json(200, res)
+        if path == "/api/code/input":
+            body = self._read_json(100_000)
+            if not isinstance(body, dict) or not body.get("id"):
+                return self._json(400, {"error": "bad body"})
+            res = code_runner.send_input(body["id"], body.get("data", ""), bool(body.get("eof", False)))
+            return self._json(200 if res.get("ok") else 404, res)
+        if path == "/api/code/stop":
+            body = self._read_json(10_000)
+            if not isinstance(body, dict) or not body.get("id"):
+                return self._json(400, {"error": "bad body"})
+            return self._json(200, code_runner.stop_session(body["id"]))
         if path == "/api/notes/export":
             body = self._read_json()
             if not isinstance(body, dict):
@@ -314,6 +373,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _sse(self, events):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
         self.send_header("X-Accel-Buffering", "no")
         self.send_header("Connection", "close")
         self.end_headers()

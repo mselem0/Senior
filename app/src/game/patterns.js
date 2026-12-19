@@ -219,9 +219,11 @@ export function patternOf(problem, lesson) {
 }
 
 /** Every (problem, day) pair in a plan, deduplicated by key, with its pattern. */
+import { allCoreDays } from '../data/plan.js';
+
 export function planProblems(plan) {
   const seen = new Map();
-  (plan?.days || []).forEach((day, order) => {
+  allCoreDays(plan).forEach((day, order) => {
     for (const p of day.problems || []) {
       const key = p[0] === 'lc' ? `lc:${String(p[1]).toLowerCase()}` : `${p[0]}:${p[1]}`;
       if (seen.has(key)) continue;

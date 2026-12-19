@@ -6,7 +6,7 @@ import { Page, Card, Button, ListRow, Sheet, SegmentedControl, EmptyState, Bx, B
 import { BackButton } from '../ui/components.jsx';
 import { Field, Menu } from '../ui/extra.jsx';
 import { goBack, openAccount } from '../ui/router.js';
-import { AR, toast } from '../lib/ui.jsx';
+import { AR, Icon, toast } from '../lib/ui.jsx';
 import { dir, isAr, tr } from '../lib/i18n.js';
 import { Playground } from '../code/Playground.jsx';
 import { runTests } from '../code/runner.js';
@@ -94,7 +94,7 @@ function Studio() {
 }
 
 /* ---------------- problem mode ---------------- */
-function ProblemMode({ slug }) {
+export function ProblemMode({ slug, embedded = false, onClose }) {
   const state = useStore();
   const problem = getProblem(slug), tested = hasTests(slug);
   const sol = state.code?.solutions?.[slug] || null;
@@ -110,6 +110,11 @@ function ProblemMode({ slug }) {
   const persist = patch => { const cur = state.code?.solutions?.[slug] || {}; saveSolution(slug, { ...cur, ...patch, text: { ...(cur.text || {}), ...(patch.text || {}) } }); };
   const flush = () => { clearTimeout(timer.current); const p = pending.current; pending.current = null; if (p) persist(p); };
   useEffect(() => () => flush(), []);
+  useEffect(() => {
+    const s = getState().code?.solutions?.[slug];
+    setText(s?.text?.[lang] ?? stubFor(slug, lang));
+    setResults(null);
+  }, [slug]);
   const onText = t => { setText(t); pending.current = { text: { [lang]: t } }; clearTimeout(timer.current); timer.current = setTimeout(flush, 600); };
   const switchLang = l => {
     flush(); lastLang = l; setLang(l); setResults(null);
@@ -139,14 +144,26 @@ function ProblemMode({ slug }) {
   const title = slugTitle(slug);
   const hint = isAr() ? problem?.hint_ar : (problem?.hint_en || problem?.hint_ar);
 
-  return <>
-    <Card class="cs-head">
-      <div class="cs-case-row"><b dir="ltr">{title}</b><span class="spacer" /><a class="cs-ext" href={`https://leetcode.com/problems/${encodeURIComponent(slug)}/`} target="_blank" rel="noopener noreferrer">{tr('Open on LeetCode ↗', 'افتح على LeetCode ↗')}</a></div>
-      {hint && <p class="faint"><Bx t={hint} /></p>}
-      {!tested && <p class="faint">{tr('No built-in tests for this problem yet. Enter the function name and add your own test cases below, or run the code freely.', 'مفيش اختبارات جاهزة للمسألة دي. اكتب اسم الدالة وضيف اختباراتك تحت، أو شغّل الكود حر.')}</p>}
-    </Card>
-    <div class="cs-bar" dir={dir()}><SegmentedControl label={tr('Language', 'اللغة')} items={LANGS} value={lang} onChange={switchLang} />{tested && <Button variant="plain" size="sm" onClick={reset}>{tr('Reset code', 'رجّع الكود الأصلي')}</Button>}</div>
-    <Playground key={lang} lang={lang} value={text} onChange={onText} problem={pseudo} apiRef={api} hideStdin
+  return <div class={embedded ? 'cs-embedded' : ''}>
+    {embedded ? (
+      <div class="cs-emb-head">
+        <span class="mono" dir="ltr">{slug}{lang === 'cpp' ? '.cpp' : '.py'}</span>
+        <span class="spacer" />
+        <SegmentedControl label={tr('Language', 'اللغة')} items={LANGS} value={lang} onChange={switchLang} />
+        {tested && <Button variant="plain" size="sm" onClick={reset}>{tr('Reset', 'استعادة')}</Button>}
+        {onClose && <Button variant="plain" size="sm" onClick={onClose} aria-label={tr('Close code split', 'إغلاق المحرر')}><Icon name="close" size={14} /></Button>}
+      </div>
+    ) : (
+      <>
+        <Card class="cs-head">
+          <div class="cs-case-row"><b dir="ltr">{title}</b><span class="spacer" /><a class="cs-ext" href={`https://leetcode.com/problems/${encodeURIComponent(slug)}/`} target="_blank" rel="noopener noreferrer">{tr('Open on LeetCode ↗', 'افتح على LeetCode ↗')}</a></div>
+          {hint && <p class="faint"><Bx t={hint} /></p>}
+          {!tested && <p class="faint">{tr('No built-in tests for this problem yet. Enter the function name and add your own test cases below, or run the code freely.', 'مفيش اختبارات جاهزة للمسألة دي. اكتب اسم الدالة وضيف اختباراتك تحت، أو شغّل الكود حر.')}</p>}
+        </Card>
+        <div class="cs-bar" dir={dir()}><SegmentedControl label={tr('Language', 'اللغة')} items={LANGS} value={lang} onChange={switchLang} />{tested && <Button variant="plain" size="sm" onClick={reset}>{tr('Reset code', 'رجّع الكود الأصلي')}</Button>}</div>
+      </>
+    )}
+    <Playground key={`${slug}-${lang}`} lang={lang} value={text} onChange={onText} problem={pseudo} apiRef={api} hideStdin
       toolbar={<>
         {canRun && <Button size="sm" disabled={running} onClick={runAll}>{tr('▶ Run tests', '▶ شغّل الاختبارات')}</Button>}
       </>}>
@@ -173,7 +190,7 @@ function ProblemMode({ slug }) {
         <Button size="sm" variant="tinted" onClick={addCase}>{tr('Add test case', 'ضيف اختبار')}</Button>
       </Card>
     </Playground>
-  </>;
+  </div>;
 }
 
 export function Code() {

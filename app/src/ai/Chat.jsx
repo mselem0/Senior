@@ -1,7 +1,7 @@
 // Chat with the Gemini mentor. Used beside the book (mode "page") and full-screen (mode "chat").
 // Includes token-saving Live Voice mode (on-device SpeechRecognition + TTS) and Voice Recording.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { chat, aiStatus } from './api.js';
+import { chat, aiStatus, saveAiConfig, resetAiSession } from './api.js';
 import { HINT_LEVELS, hintContext, hintRequestText, nextHintLevel } from './hint.js';
 import './hint.css';
 import { mdToHtml } from '../lib/md.js';
@@ -19,6 +19,32 @@ import {
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v.slice(-40))); } catch { /* ignore */ } };
 
+const MODEL_PRESETS = {
+  agy: [
+    ['', 'Default'],
+    ['gemini-4-carbon', 'Gemini 4 Carbon'],
+    ['gemini-4-neon', 'Gemini 4 Neon'],
+    ['gemini-4-hydrogen', 'Gemini 4 Hydrogen'],
+    ['gemini-helium', 'Gemini Helium'],
+    ['claude-sonnet-5-5', 'Claude Sonnet 5.5'],
+    ['claude-opus-5-5', 'Claude Opus 5.5'],
+  ],
+  codex: [
+    ['', 'Default'],
+    ['gpt-5.4-mini', 'GPT-5.4 Mini'],
+    ['gpt-5.4', 'GPT-5.4'],
+    ['o3', 'o3'],
+  ],
+  claude: [
+    ['', 'Default'],
+    ['sonnet', 'Sonnet'],
+    ['opus', 'Opus'],
+    ['haiku', 'Haiku'],
+  ],
+};
+const EFFORT_PROVIDERS = new Set(['agy', 'codex', 'claude']);
+const AGY_NO_XHIGH = new Set(['gemini-4-carbon', 'claude-sonnet-5-5', 'claude-opus-5-5']);
+
 export function useAiStatus() {
   const [st, setSt] = useState(null);
   useEffect(() => { aiStatus().then(setSt); }, []);
@@ -26,7 +52,7 @@ export function useAiStatus() {
 }
 
 export function NoKey() {
-  return <div class="ai-empty"><EmptyState icon="mentor" title={tr('Mentor is still asleep', 'المرشد لسه نايم')} text={tr('Add your Gemini API key in Settings, and it will wake up and assist you on every page.', 'حط مفتاح Gemini من الإعدادات، وهيصحى ويبقى جنبك في كل صفحة.')} /></div>;
+  return <div class="ai-empty"><EmptyState icon="mentor" title={tr('Mentor is not configured yet', 'المرشد لسه مش متظبّط')} text={tr('Choose a local terminal CLI (agy, codex, claude) or custom command in Settings to wake up the Mentor.', 'اختار أداة تيرمنال محلية (agy أو codex أو claude) من الإعدادات عشان المرشد يصحى ويشتغل معاك.')} /></div>;
 }
 
 const usedKey = k => 'rehlti-hint-used-' + k;
@@ -104,7 +130,10 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
   const liveActiveRef = useRef(false), msgsRef = useRef(msgs);
   msgsRef.current = msgs;
 
-  const st = useAiStatus();
+  const stInit = useAiStatus();
+  const [stOverride, setStOverride] = useState(null);
+  const st = stOverride || stInit;
+  const [savingCfg, setSavingCfg] = useState(false);
   const canStt = hasSpeechRecognition();
   const canRec = hasAudioRecorder();
 
@@ -136,7 +165,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
     abort.current = new AbortController();
     let reply = '';
     try {
-      const base = { ...(getContext?.() || {}), ...(voice ? { voice: true } : {}) };
+      const base = { ...(getContext?.() || {}), ...(persistKey ? { sessionKey: persistKey } : {}), ...(voice ? { voice: true } : {}) };
       const prev = msgsRef.current.filter(m => m.role === 'model' && m.hint && m.text).map(m => m.text);
       const ctx = hint ? hintContext(base, { problem, level: hint.level, code, previousHints: prev, confirm: hint.confirm }) : base;
       reply = await chat({
@@ -332,7 +361,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
         </Button>
         <span title={tr('Speech is transcribed on your device before sending to save tokens', 'الكلام بيتحوّل لنص على جهازك قبل الإرسال لتوفير التوكنز')}><Badge tone="green">{tr('Token-saver', 'موفّر للتوكنز')}</Badge></span>
         <span class="spacer" />
-        {msgs.length > 0 && !busy && <Button size="sm" variant="plain" onClick={() => { stopSpeaking(); setMsgs([]); store(persistKey, []); }}>{tr('New chat', 'محادثة جديدة')}</Button>}
+        {msgs.length > 0 && !busy && <Button size="sm" variant="plain" onClick={() => { stopSpeaking(); setMsgs([]); store(persistKey, []); resetAiSession(persistKey); }}>{tr('New chat', 'محادثة جديدة')}</Button>}
       </div>
 
       {problem && <HintLadder problem={problem} used={used} busy={busy} code={code} setCode={setCode} onAsk={askHint} />}
@@ -400,7 +429,84 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
           <Button size="sm" variant="plain" onClick={() => stopRecord(false)}>{tr('Cancel', 'إلغاء')}</Button>
           <Button size="sm" icon="send" onClick={() => stopRecord(true)}>{recState.kind === 'audio' ? tr('Send recording', 'ابعت الريكورد') : tr('Done', 'تم')}</Button>
         </div>
-      ) : (
+      ) : (<>
+        {st?.configured && (
+          <div class="chat-model-bar" dir="ltr">
+            <select
+              class="chat-select"
+              aria-label={tr('CLI provider', 'الأداة')}
+              disabled={busy || savingCfg}
+              value={st.provider || 'agy'}
+              onChange={async e => {
+                const prev = st;
+                const next = e.currentTarget.value;
+                setStOverride({ ...st, provider: next, model: '' });
+                setSavingCfg(true); setErr(null);
+                try {
+                  setStOverride(await saveAiConfig({ provider: next, model: '' }));
+                  resetAiSession(persistKey);
+                }
+                catch (ex) { setStOverride(prev); setErr(ex.message); }
+                finally { setSavingCfg(false); }
+              }}
+            >
+              {Object.entries(st.available || {}).filter(([, info]) => info?.installed).map(([id]) => (
+                <option key={id} value={id}>{id === 'gemini-api' ? 'Gemini API' : id === 'custom' ? 'Custom' : id}</option>
+              ))}
+            </select>
+            {(() => {
+              const pid = st.provider || 'agy';
+              const basePresets = MODEL_PRESETS[pid] || [['', st.model || 'Default']];
+              const curModel = st.model || '';
+              const hasCur = basePresets.some(([id]) => id === curModel);
+              const presets = hasCur || !curModel ? basePresets : [...basePresets, [curModel, curModel]];
+              return (
+                <select
+                  class="chat-select chat-select-model"
+                  aria-label={tr('Model', 'الموديل')}
+                  disabled={busy || savingCfg || presets.length <= 1}
+                  value={curModel}
+                  onChange={async e => {
+                    const prev = st;
+                    const nextModel = e.currentTarget.value;
+                    setStOverride({ ...st, model: nextModel });
+                    setSavingCfg(true); setErr(null);
+                    try { setStOverride(await saveAiConfig({ provider: pid, model: nextModel })); }
+                    catch (ex) { setStOverride(prev); setErr(ex.message); }
+                    finally { setSavingCfg(false); }
+                  }}
+                >
+                  {presets.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              );
+            })()}
+            {EFFORT_PROVIDERS.has(st.provider) && (
+              <select
+                class="chat-select"
+                aria-label={tr('Effort level', 'قوة التفكير')}
+                disabled={busy || savingCfg}
+                value={st.effort || ''}
+                onChange={async e => {
+                  const prev = st;
+                  const nextEffort = e.currentTarget.value;
+                  setStOverride({ ...st, effort: nextEffort });
+                  setSavingCfg(true); setErr(null);
+                  try { setStOverride(await saveAiConfig({ provider: st.provider || 'agy', effort: nextEffort })); }
+                  catch (ex) { setStOverride(prev); setErr(ex.message); }
+                  finally { setSavingCfg(false); }
+                }}
+              >
+                <option value="">{tr('Auto', 'تلقائي')}</option>
+                <option value="low">{tr('Low', 'خفيف')}</option>
+                <option value="medium">{tr('Medium', 'متوسط')}</option>
+                <option value="high">{tr('High', 'عالي')}</option>
+                {!(st.provider === 'agy' && AGY_NO_XHIGH.has(st.model)) && (
+                  <option value="xhigh">{tr('XHigh', 'أقصى')}</option>
+                )}
+              </select>
+            )}
+          </div>
+        )}
         <form class="chat-in" onSubmit={e => { e.preventDefault(); send(); }}>
           <textarea
             rows={1}
@@ -421,7 +527,7 @@ export function Chat({ mode = 'chat', persistKey, getContext, suggestions = [], 
             ? <IconButton icon="close" label={tr('Stop', 'وقف')} onClick={() => abort.current?.abort()} />
             : <button type="submit" class="icon-btn send-btn" aria-label={tr('Send', 'ابعت')} disabled={!input.trim()}><Icon name="send" size={18} /></button>}
         </form>
-      )}
+      </>)}
     </div>
   );
 }

@@ -26,7 +26,7 @@ function seeded(seed) {
 }
 const reachedProblems = (plan, state) => {
   const cur = currentDay(plan, state), at = cur ? plan.days.indexOf(cur) : plan.days.length - 1;
-  return planProblems(plan).filter(p => p.order <= at);
+  return planProblems(plan).filter(p => p.order <= at || Boolean(state.days?.[p.day]?.problems?.[p.key]?.level));
 };
 
 /**

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Double-click to open «رحلتي» (the study app). Builds the app if its source changed, starts the
+# Double-click to open «سنيور» (the study app). Builds the app if its source changed, starts the
 # server (progress in tracker-data/, notes in My-Study-Notes/) and prints the phone address.
 set -eu
 cd "${0:A:h}"
@@ -10,7 +10,7 @@ if [[ ! -f app/dist/index.html ]] || [[ -n "$(find app/src app/index.html -newer
   print '🔨 بنبني الأبلكيشن…'; (cd app && npx vite build --logLevel warn)
 fi
 print ''
-print '🧭 رحلتي شغالة — سيب الشباك ده مفتوح (Ctrl+C يقفلها)'
+print '🧭 سنيور شغّال — سيب الشباك ده مفتوح (Ctrl+C يقفلها)'
 [[ -n "$IP" ]] && print "📱 على الموبايل (نفس الـ Wi‑Fi):  http://$IP:8765/app/"
 print ''
 if /usr/bin/curl --silent --fail --max-time 2 http://localhost:8765/api/state >/dev/null; then

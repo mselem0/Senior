@@ -2,15 +2,22 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
-import { bidiSegments } from '../lib/bidi.js';
+import { bidiSegments, isPureLatin } from '../lib/bidi.js';
 import { dir, isAr, tr } from '../lib/i18n.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 
-/** Bidi-safe text: Latin/code runs inside Arabic text are isolated LTR. In LTR mode, text renders natively. */
+/** Bidi-safe text: pure-Latin technical titles isolate as one LTR run; mixed strings isolate Latin tokens. */
 export function Bx({ t }) {
-  if (!isAr()) return <>{t}</>;
+  if (!isAr() || typeof t !== 'string') return <>{t}</>;
+  if (isPureLatin(t)) return <bdi dir="ltr" class="tech-title">{t}</bdi>;
   return <>{bidiSegments(t).map((x, i) => x.ltr ? <bdi key={i} dir="ltr">{x.text}</bdi> : x.text)}</>;
+}
+/** Explicit editorial/technical title helper: isolates pure-Latin titles in RTL and renders serif when asked. */
+export function TechTitle({ t, serif = false, class: c, as: Tag = 'span' }) {
+  const cls = cx(serif && 'serif-title', isPureLatin(t) && 'tech-title', c);
+  if (isPureLatin(t)) return <Tag class={cls}><bdi dir="ltr">{t}</bdi></Tag>;
+  return <Tag class={cls}><Bx t={t} /></Tag>;
 }
 /** Strings (and numbers) get bidi isolation; elements pass through untouched. */
 export const bx = x => (typeof x === 'string' ? <Bx t={x} /> : x);
@@ -63,7 +70,8 @@ export function TimerPill({ text, tone = '', label, onClick }) {
   return <button class={cx('timer-pill', tone)} onClick={onClick} aria-label={label}><Icon name="clock" size={15} /><bdi dir="ltr" class="num">{text}</bdi></button>;
 }
 export function NavBar({ title, leading, trailing, large = true, onAvatar }) {
-  const collapsed = useScrolled(large ? 28 : 0), extra = useContext(NavExtra);
+  const collapsed = useScrolled(large ? 20 : 0), extra = useContext(NavExtra);
+  if (!large && !leading && !trailing && !extra && !onAvatar && !title) return null;
   return <>
     <header class={cx('navbar', (collapsed || !large) && 'is-collapsed')}>
       <div class="navbar-bar">
@@ -72,31 +80,139 @@ export function NavBar({ title, leading, trailing, large = true, onAvatar }) {
         <div class="navbar-side end">{extra}{trailing}{onAvatar && <Avatar onClick={onAvatar} />}</div>
       </div>
     </header>
-    {large && <h1 class="large-title">{bx(title)}</h1>}
+    {large && <h1 class="large-title serif-title">{bx(title)}</h1>}
   </>;
 }
 /** Screen frame: nav bar + content column. */
-export function Page({ title, leading, trailing, onAvatar, large = true, wide, children, ...rest }) {
-  return <><NavBar title={title} leading={leading} trailing={trailing} onAvatar={onAvatar} large={large} /><main class={cx('page', wide && 'page-wide')} id="main" {...rest}>{children}</main></>;
+export function Page({ title, leading, trailing, onAvatar, large = true, wide, full, children, ...rest }) {
+  const desktopFlat = large && !leading && !trailing;
+  return <>
+    {!full && !desktopFlat && <NavBar title={title} leading={leading} trailing={trailing} onAvatar={onAvatar} large={large} />}
+    {!full && desktopFlat && <div class="page-head">
+      <h1 class="large-title serif-title">{bx(title)}</h1>
+      <div class="page-head-actions">{trailing}</div>
+    </div>}
+    <main class={cx('page', wide && 'page-wide', full && 'page-full')} id="main" {...rest}>{children}</main>
+  </>;
 }
 
 /* ---- TabBar / Sidebar ---- */
 const tabName = t => tr(t.en || t.label, t.label);
 export function TabBar({ tabs, current, onSelect }) {
   const [compact, setCompact] = useScrollCompact(60);
-  return <nav class={cx('tabbar', compact && 'is-compact')} aria-label={tr('Navigation', 'الشاشات')} onFocusIn={() => setCompact(false)}>{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={24} /><span>{tabName(t)}</span></button>)}</nav>;
+  return <nav class={cx('tabbar', compact && 'is-compact')} aria-label={tr('Navigation', 'الشاشات')} onFocusIn={() => setCompact(false)}>{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={20} /><span>{tabName(t)}</span></button>)}</nav>;
 }
-export function Sidebar({ tabs, current, onSelect, onAccount, lang = 'en', onToggleLang, status, timer }) {
-  return <aside class="sidebar">
-    <div class="sidebar-brand"><span class="seal-mark" aria-hidden="true">{tr('R', 'ر')}</span><b>{tr('Rehlti', 'رحلتي')}</b></div>
-    <nav aria-label={tr('Navigation', 'الشاشات')}>{tabs.map(t => <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => onSelect(t.id)}><Icon name={t.icon} size={22} /><span>{tabName(t)}</span></button>)}</nav>
-    {timer && <div class="sidebar-timer">{timer}</div>}
-    <div class="sidebar-foot">
-      {onToggleLang && <button onClick={onToggleLang} aria-label={tr('Switch language to Arabic', 'تبديل اللغة إلى الإنجليزية')}><Icon name="translate" size={20} /><span>{lang === 'ar' ? 'English' : 'العربية'}</span></button>}
-      <button onClick={onAccount}><Icon name="user" size={22} /><span>{tr('Account', 'حسابك')}</span></button>
-      {status && <small role="status">{status}</small>}
-    </div>
-  </aside>;
+
+const SIDEBAR_GROUPS = [
+  {
+    id: 'daily',
+    en: 'DAILY',
+    ar: 'يومي',
+    items: [
+      { id: 'today', en: 'Today', ar: 'اليوم', icon: 'today' },
+      { id: 'plan', en: 'Plan', ar: 'الخطة', icon: 'plan' },
+      { id: 'study', en: 'Study', ar: 'المذاكرة', icon: 'study' },
+      { id: 'notes', en: 'Notes', ar: 'نوتسي', icon: 'notes' },
+    ],
+  },
+  {
+    id: 'labs',
+    en: 'LABS & CAREER',
+    ar: 'المعامل والمسار المهني',
+    items: [
+      { id: 'practice', en: 'Reviews & Drills', ar: 'المراجعات والتمارين', icon: 'redo', countKey: 'due' },
+      { id: 'code', en: 'Code Studio', ar: 'محرر الكود', icon: 'solve' },
+      { id: 'lab', en: 'System Lab', ar: 'معمل الأنظمة', icon: 'sliders' },
+      { id: 'career', en: 'Career & Stories', ar: 'المسار المهني والقصص', icon: 'user' },
+    ],
+  },
+];
+
+export function Sidebar({
+  activeNav,
+  current,
+  onSelect,
+  onSelectItem,
+  onAccount,
+  onOpenCmdK,
+  onToggleCollapse,
+  onToggleTheme,
+  theme = 'system',
+  lang = 'en',
+  onToggleLang,
+  status,
+  timer,
+  dueCount = 0,
+}) {
+  const activeId = activeNav || current;
+  const pick = id => (onSelectItem ? onSelectItem(id) : onSelect(id));
+  const themeIcon = theme === 'dark' ? 'moon' : 'sun';
+  return (
+    <aside class="sidebar" aria-label={tr('Navigation', 'التنقل')}>
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <b class="serif-title">{tr('Senior', 'سنيور')}</b>
+          {onToggleCollapse && (
+            <button type="button" class="sb-collapse-btn" onClick={onToggleCollapse} title={tr('Toggle Sidebar (⌘B)', 'إخفاء/إظهار القائمة (⌘B)')} aria-label={tr('Toggle Sidebar', 'إخفاء أو إظهار القائمة')}>
+              <Icon name="panel" size={16} />
+            </button>
+          )}
+        </div>
+        {onOpenCmdK && (
+          <button type="button" class="sb-search-btn" onClick={onOpenCmdK} aria-label={tr('Search or jump (⌘K)', 'بحث سريع (⌘K)')}>
+            <Icon name="search" size={14} />
+            <span>{tr('Search…', 'ابحث…')}</span>
+            <kbd>⌘K</kbd>
+          </button>
+        )}
+      </div>
+
+      <nav class="sb-nav" aria-label={tr('Primary sections', 'الأقسام الرئيسية')}>
+        {SIDEBAR_GROUPS.map(g => (
+          <div key={g.id} class="sb-group">
+            <p class="sb-group-label">{tr(g.en, g.ar)}</p>
+            {g.items.map(it => {
+              const badge = it.countKey === 'due' && dueCount > 0 ? dueCount : 0;
+              return (
+                <button key={it.id} type="button" class="sb-nav-btn" aria-current={activeId === it.id ? 'page' : undefined} onClick={() => pick(it.id)}>
+                  <Icon name={it.icon} size={17} />
+                  <span class="sb-nav-lbl">{tr(it.en, it.ar)}</span>
+                  {badge > 0 && <span class="sb-nav-count num">{badge}</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      {timer && <div class="sidebar-timer">{timer}</div>}
+
+      <div class="sidebar-foot">
+        <div class="sb-foot-row">
+          {onToggleLang && (
+            <button type="button" class="sb-foot-btn" onClick={onToggleLang} aria-label={tr('Switch language to Arabic', 'تبديل اللغة إلى الإنجليزية')}>
+              <Icon name="translate" size={15} />
+              <span>{lang === 'ar' ? 'EN / ع' : 'EN / ع'}</span>
+            </button>
+          )}
+          {onToggleTheme && (
+            <button type="button" class="sb-foot-ico" onClick={onToggleTheme} title={tr(`Theme: ${theme}`, `المظهر: ${theme}`)} aria-label={tr('Switch theme', 'تغيير المظهر')}>
+              <Icon name={themeIcon} size={15} />
+            </button>
+          )}
+        </div>
+        <div class="sb-foot-divider" />
+        <div class="sb-foot-row">
+          {status && <span class="sb-sync" role="status"><i class="sb-sync-dot" aria-hidden="true" /><span>{status.includes('Saved') || status.includes('محفوظ') ? tr('Saved', 'محفوظ') : status}</span></span>}
+          <button type="button" class="sb-foot-btn end" onClick={onAccount} aria-label={tr('Settings (⌘,)', 'الإعدادات (⌘,)')}>
+            <Icon name="gear" size={14} />
+            <span>{tr('Settings', 'الإعدادات')}</span>
+            <kbd>⌘,</kbd>
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
 }
 
 /* ---- Bidi-safe text ----

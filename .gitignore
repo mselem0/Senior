@@ -9,3 +9,5 @@ My-Study-Notes/Exports/
 .playwright-cli/
 app/.playwright-cli/
 tracker/__pycache__/
+cv-2026.tex
+tools/out/

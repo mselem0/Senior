@@ -5,7 +5,7 @@ import { PLAN } from '../lib/game.js';
 import { studyWeekdays } from '../game/plan.js';
 import { applySetting, setBlocks, setWeekdays, toggleWeekday, setTheme, setLang, setMuted, recordedDays, clearDay as clearDayEvidence, resetAllProgress, validateBackup, restoreBackup, todaySummary } from '../game/views.js';
 import { today } from '../game/dates.js';
-import { aiStatus } from '../ai/api.js';
+import { aiStatus, testAiProvider } from '../ai/api.js';
 import { mergeBackup, summaryText } from '../game/backup.js';
 import { weeklyIcs } from '../study/ics.js';
 import { notifySupported, notifyPermission, enableNotifications } from '../study/notify.js';
@@ -44,15 +44,27 @@ function Header({ state }) {
   const t = todaySummary(PLAN, state);
   return <header class="ac-head">
     <span class="ac-avatar" aria-hidden="true"><Icon name="user" size={30} /></span>
-    <div class="ac-who"><h3>{tr('Rehlti', 'رحلتي')}</h3><p><Bx t={tr('Rehlti — FAANG & Systems Roadmap', PLAN.title)} /></p>
+    <div class="ac-who"><h3>{tr('Senior', 'سنيور')}</h3><p><Bx t={tr('Senior — FAANG & Systems Roadmap', PLAN.title)} /></p>
       <p class="ac-plan">{tr(`${AR(t.completedSessions)} of ${AR(PLAN.days.length)} sessions · ${AR(t.passedStages)} stages`, `${AR(t.completedSessions)} من ${AR(PLAN.days.length)} جلسة · ${AR(t.passedStages)} مراحل`)}</p></div>
     <ProgressRing value={t.sessionPercent / 100} size={52} stroke={6} label={tr('Plan progress', 'تقدم الخطة')}><span class="num ac-pct">{AR(t.sessionPercent)}%</span></ProgressRing>
   </header>;
 }
 
+const PROVIDER_OPTIONS = [
+  ['agy', 'Antigravity (agy)'],
+  ['codex', 'Codex (codex)'],
+  ['claude', 'Claude Code (claude)'],
+  ['gemini-cli', 'Gemini CLI (gemini)'],
+  ['ollama', 'Ollama (ollama)'],
+  ['custom', 'Custom CLI'],
+  ['gemini-api', 'Gemini API (Key)'],
+];
+
 function Settings({ state }) {
   const s = state.settings, [net, setNet] = useState(null), [ai, setAi] = useState(null);
-  const [key, setKey] = useState(''), [model, setModel] = useState(''), [msg, setMsg] = useState('');
+  const [provider, setProvider] = useState('agy');
+  const [key, setKey] = useState(''), [model, setModel] = useState(''), [effort, setEffort] = useState(''), [customCommand, setCustomCommand] = useState('');
+  const [msg, setMsg] = useState(''), [testing, setTesting] = useState(false);
   const [blocks, setBlocksDraft] = useState({ ...s.blocks });
   const [weekdays, setWeekdaysDraft] = useState(studyWeekdays(s));
   const importJson = async e => {
@@ -82,15 +94,41 @@ function Settings({ state }) {
   const exportIcs = () => { try { downloadIcs(s, time); toast('📅', tr('Calendar exported', 'اتصدّر ملف التقويم'), tr('Open it in your Calendar app.', 'افتحه في تطبيق التقويم.')); } catch (err) { toast('!', tr('Export failed', 'تعذر التصدير'), err.message); } };
   useEffect(() => {
     fetch('/api/net').then(r => (r.ok ? r.json() : null)).then(d => d?.url && setNet(d)).catch(() => {});
-    aiStatus().then(x => { setAi(x); setModel(x.model || ''); }).catch(() => {});
+    aiStatus().then(x => {
+      setAi(x);
+      if (x.provider) setProvider(x.provider);
+      setModel(x.model || '');
+      setEffort(x.effort || '');
+      setCustomCommand(x.customCommand || '');
+    }).catch(() => {});
   }, []);
   const setBlock = (k, v) => { const nb = { ...blocks, [k]: v }; setBlocksDraft(nb); update(st => { setBlocks(st, nb); }); };
   const saveAi = async () => {
-    const body = {}; if (key.trim()) body.apiKey = key.trim(); if (model.trim()) body.model = model.trim();
-    try { const r = await fetch('/api/ai/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); setKey(''); setAi(await aiStatus()); setMsg(tr('Saved ✓', 'اتحفظ ✓')); } catch (e) { setMsg(e.message || tr('Could not save.', 'مقدرتش أحفظ.')); }
+    const body = { provider, model: model.trim(), effort, customCommand: customCommand.trim() };
+    if (key.trim()) body.apiKey = key.trim();
+    try {
+      const r = await fetch('/api/ai/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setKey('');
+      setAi(j);
+      setMsg(tr('Saved ✓', 'اتحفظ ✓'));
+    } catch (e) { setMsg(e.message || tr('Could not save.', 'مقدرتش أحفظ.')); }
+  };
+  const testAi = async () => {
+    setTesting(true);
+    setMsg(tr('Testing connection…', 'بيجرب الاتصال…'));
+    try {
+      const payload = { provider, model: model.trim(), effort, customCommand: customCommand.trim() };
+      if (key.trim()) payload.apiKey = key.trim();
+      const res = await testAiProvider(payload);
+      const sec = res.ms ? ` (${(res.ms / 1000).toFixed(1)}s)` : '';
+      setMsg(tr(`Connected ✓${sec}: ${res.reply || 'OK'}`, `متصل بنجاح ✓${sec}: ${res.reply || 'OK'}`));
+    } catch (e) { setMsg(e.message || tr('Connection test failed.', 'فشل اختبار الاتصال.')); }
+    finally { setTesting(false); }
   };
   const resetAiUsage = async () => {
-    if (!confirm(tr('Reset today\'s local Gemini request counter? This does not affect your Google quota or billing.', 'تصفّر عداد طلبات Gemini المحلي لليوم؟ ده لا يغيّر رصيدك أو فواتيرك عند Google.'))) return;
+    if (!confirm(tr('Reset today\'s local Mentor request counter?', 'تصفّر عداد طلبات المرشد المحلي لليوم؟'))) return;
     try { const r = await fetch('/api/ai/usage/reset', { method: 'POST' }); const result = await r.json(); if (!r.ok) throw new Error(result.error || tr('Failed to reset counter.', 'تعذر تصفير العداد.')); setAi(result); setMsg(tr('Daily local counter reset.', 'اتصفّر عداد الطلبات المحلي لليوم.')); }
     catch (e) { setMsg(e.message || tr('Failed to reset counter.', 'تعذر تصفير العداد.')); }
   };
@@ -104,7 +142,7 @@ function Settings({ state }) {
     <ListSection header={tr('Study Schedule', 'جدول المذاكرة')} footer={tr(`Recommended target: 3 hrs. Your current split: ${AR(+blocks.read + +blocks.solve + +blocks.recall)} min.`, `الهدف المقترح 3 ساعات. إجمالي تقسيمك الحالي: ${AR(+blocks.read + +blocks.solve + +blocks.recall)} دقيقة.`)}>
       <li class="ac-pad">
         <Field label={tr('Start date', 'تاريخ البداية')}><input type="date" value={s.start || ''} onChange={e => e.currentTarget.value && setSetting(st => { st.start = e.currentTarget.value; })} /></Field>
-        <FieldGroup label={tr('Pick 5–6 study days per week (6 days = 24h Sprint)', 'اختار 5–6 أيام مذاكرة في الأسبوع (6 أيام = سبرنت 24 ساعة)')}>
+        <FieldGroup label={tr('Pick 5–6 study days per week (6 days × 3h = 18h core + up to 6h career & reviews)', 'اختار 5–6 أيام مذاكرة في الأسبوع (6 أيام × 3 ساعات = 18 ساعة أساسية + حتى 6 ساعات للمسار المهني والمراجعات)')}>
           <div class="ac-days">{days.map((name, n) => <button key={n} class="chip-btn" aria-pressed={weekdays.includes(n)} onClick={() => setWeekdaysDraft(d => toggleWeekday(d, n))}>{name}</button>)}</div>
         </FieldGroup>
         <Button variant="tinted" size="sm" disabled={weekdays.length < 5 || weekdays.length > 6} onClick={() => { update(st => { setWeekdays(st, weekdays); }); toast('✓', tr('Schedule saved', 'اتحفظ الجدول'), tr('Completed dates remain preserved.', 'تواريخ الإنجاز السابقة محفوظة.')); }}>{tr(`Save ${AR(weekdays.length)} days/wk`, `حفظ ${AR(weekdays.length)} أيام/أسبوع`)}</Button>
@@ -128,13 +166,53 @@ function Settings({ state }) {
       <ListRow icon="volume" tone="orange" title={tr('Sound effects', 'الأصوات')} subtitle={s.muted ? tr('Muted', 'الأصوات مقفولة') : tr('Enabled', 'الأصوات شغالة')} aria-label={tr('Sound effects', 'الأصوات')} toggle={{ checked: !s.muted, onChange: on => { update(st => setMuted(st, !on)); if (on) play(s.sound, 'up', false); } }} />
     </ListSection>
 
-    <ListSection header={tr('AI Mentor · Gemini', 'المساعد الذكي · Gemini')} footer={tr('The key is saved locally on your Mac only. This counter tracks local usage, not your Google billing quota.', 'المفتاح بيتحفظ على الماك بس. العداد للتتبع المحلي فقط، ومش هو رصيد Google.')}>
-      <ListRow icon="mentor" tone="blue" title={tr('Status', 'الحالة')} value={ai ? (ai.configured ? `${tr('Active', 'شغال')} · ${ai.model || ''}` : tr('Needs API key', 'محتاج مفتاح')) : '…'} />
+    <ListSection header={tr('AI Mentor · Local CLI', 'المساعد الذكي · محلي')} footer={tr('Runs through your selected local terminal CLI without an API key (saved locally on your Mac). Leave Model empty to use the CLI default.', 'بيشتغل من خلال أداة التيرمنال المحلية على الماك من غير API key. سيب حقل الموديل فاضي لو عايز الافتراضي بتاع الأداة.')}>
+      <ListRow icon="mentor" tone="blue" title={tr('Status', 'الحالة')} value={ai ? (ai.configured ? `${tr('Active', 'شغال')} · ${ai.providerLabel || ai.provider}${ai.model ? ` (${ai.model})` : ''}` : tr('Not configured', 'مش متظبّط')) : '…'} />
       <ListRow icon="chart" tone="plain" title={tr('Requests today', 'طلبات النهارده')} value={<span class="num">{AR(ai?.requestsToday || 0)}</span>} />
       <li class="ac-pad">
-        <Field label="API key"><input type="password" autocomplete="off" dir="ltr" placeholder={ai?.configured ? tr('•••••••• (enter new key to replace)', '•••••••• (اكتب جديد لو عايز تغيّره)') : 'AIza…'} value={key} onInput={e => setKey(e.currentTarget.value)} /></Field>
-        <Field label={tr('Model', 'الموديل')}><input dir="ltr" value={model} onInput={e => setModel(e.currentTarget.value)} /></Field>
-        <div class="ac-actions"><Button variant="tinted" size="sm" onClick={saveAi}>{tr('Save Mentor', 'حفظ المرشد')}</Button><Button variant="plain" size="sm" disabled={!ai?.requestsToday} onClick={resetAiUsage}>{tr('Reset today\'s count', 'تصفير عداد اليوم')}</Button></div>
+        <Field label={tr('Terminal LLM CLI', 'أداة التيرمنال')}>
+          <select dir="ltr" value={provider} onChange={e => {
+            const next = e.currentTarget.value;
+            setProvider(next);
+            if (next !== 'gemini-api' && model === 'gemini-3.5-flash-lite') setModel('');
+          }}>
+            {PROVIDER_OPTIONS.map(([id, fallbackLabel]) => {
+              const info = ai?.available?.[id];
+              const lbl = info?.label || fallbackLabel;
+              const suffix = info && id !== 'custom' && id !== 'gemini-api' ? (info.installed ? ' ✓' : tr(' (not installed)', ' (غير مثبتة)')) : '';
+              return <option key={id} value={id}>{lbl}{suffix}</option>;
+            })}
+          </select>
+        </Field>
+        {provider === 'custom' && (
+          <Field label={tr('Command', 'الأمر')}>
+            <input dir="ltr" placeholder="llm -m gpt-4o-mini" value={customCommand} onInput={e => setCustomCommand(e.currentTarget.value)} />
+          </Field>
+        )}
+        {provider === 'gemini-api' && (
+          <Field label="API key">
+            <input type="password" autocomplete="off" dir="ltr" placeholder={ai?.hasApiKey ? tr('•••••••• (enter new key to replace)', '•••••••• (اكتب جديد لو عايز تغيّره)') : 'AIza…'} value={key} onInput={e => setKey(e.currentTarget.value)} />
+          </Field>
+        )}
+        <Field label={tr('Model (optional)', 'الموديل (اختياري)')}>
+          <input dir="ltr" placeholder={provider === 'ollama' ? 'llama3.2' : tr('Leave empty for CLI default', 'سيبه فاضي للافتراضي')} value={model} onInput={e => setModel(e.currentTarget.value)} />
+        </Field>
+        {(provider === 'agy' || provider === 'codex' || provider === 'claude') && (
+          <Field label={tr('Effort level', 'قوة التفكير')}>
+            <select dir="ltr" value={effort} onChange={e => setEffort(e.currentTarget.value)}>
+              <option value="">{tr('Auto (CLI default)', 'تلقائي')}</option>
+              <option value="low">{tr('Low (fast)', 'خفيف (سريع)')}</option>
+              <option value="medium">{tr('Medium (balanced)', 'متوسط (متوازن)')}</option>
+              <option value="high">{tr('High (deeper)', 'عالي (أعمق)')}</option>
+              <option value="xhigh">{tr('XHigh (max)', 'أقصى قوة')}</option>
+            </select>
+          </Field>
+        )}
+        <div class="ac-actions">
+          <Button variant="tinted" size="sm" onClick={saveAi}>{tr('Save Mentor', 'حفظ المرشد')}</Button>
+          <Button variant="tinted" size="sm" disabled={testing} onClick={testAi}>{testing ? tr('Testing…', 'بيجرب…') : tr('Test Connection', 'اختبار الاتصال')}</Button>
+          <Button variant="plain" size="sm" disabled={!ai?.requestsToday} onClick={resetAiUsage}>{tr('Reset today\'s count', 'تصفير عداد اليوم')}</Button>
+        </div>
         {msg && <p class="ac-msg" role="status">{msg}</p>}
       </li>
     </ListSection>
@@ -152,7 +230,7 @@ function Settings({ state }) {
 function Danger({ state }) {
   const recorded = recordedDays(PLAN, state);
   const clearDay = day => {
-    if (!confirm(tr(`Clear records for session ${AR(day.sequence || day.day)}? Reading, problems, recall grades, and quiz ticks will be cleared. Study minutes and notes stay saved.`, `تمسح تسجيلات يوم ${AR(day.sequence || day.day)}؟ القراءة والمسائل وتقييمات المراجعة والكويز هيتلغوا. وقت المذاكرة والنوتس هيفضلوا محفوظين.`))) return;
+    if (!confirm(tr(`Clear records for day ${AR(day.sequence || day.day)}? Reading, problems, recall grades, and quiz ticks will be cleared. Study minutes and notes stay saved.`, `تمسح تسجيلات يوم ${AR(day.sequence || day.day)}؟ القراءة والمسائل وتقييمات المراجعة والكويز هيتلغوا. وقت المذاكرة والنوتس هيفضلوا محفوظين.`))) return;
     update(st => clearDayEvidence(st, day));
     toast('✓', tr('Session cleared', 'اتمسح تسجيل اليوم'), tr('You can record it again from the Plan.', 'تقدر تسجّله من جديد من الخطة.'));
   };
@@ -166,9 +244,9 @@ function Danger({ state }) {
   return <>
     <ListSection header={tr(`Danger Zone · Recorded (${AR(recorded.length)})`, `منطقة الخطر · الأيام المسجّلة (${AR(recorded.length)})`)} footer={recorded.length ? tr('Clearing a session removes only its completion marks; notes and time stay saved.', 'مسح اليوم بيلغي تسجيلاته بس؛ النوتس ووقت المذاكرة بيفضلوا.') : tr('No recorded sessions yet.', 'مفيش إنجازات أيام مسجّلة لسه.')} class="ac-danger">
       {recorded.map(day => <li class="row" key={day.day}><div class="row-hit static">
-        <span class="row-main"><span class="row-title">{tr('Session', 'يوم')} {AR(day.sequence || day.day)} · <Bx t={day.title} /></span></span>
+        <span class="row-main"><span class="row-title">{tr('Day', 'يوم')} {AR(day.sequence || day.day)} · <Bx t={day.title} /></span></span>
         <button class="chip-btn" onClick={() => { setUi({ screen: 'study', viewDay: day.day, step: null }); closeAccount(); }}>{tr('Open', 'افتح')}</button>
-        <button class="chip-btn danger" onClick={() => clearDay(day)} aria-label={tr(`Clear session ${AR(day.sequence || day.day)}`, `مسح تسجيلات يوم ${AR(day.sequence || day.day)}`)}>{tr('Clear', 'مسح')}</button>
+        <button class="chip-btn danger" onClick={() => clearDay(day)} aria-label={tr(`Clear day ${AR(day.sequence || day.day)}`, `مسح تسجيلات يوم ${AR(day.sequence || day.day)}`)}>{tr('Clear', 'مسح')}</button>
       </div></li>)}
     </ListSection>
     <ListSection footer={tr('Clears all plan, practice, time, and XP records after downloading a backup. Notes, book ink, and settings stay intact.', 'يمسح إنجازات الخطة والتمارين ووقت المذاكرة وXP، مع تنزيل نسخة احتياطية أولًا. النوتس وتعليقات الكتب والإعدادات تفضل محفوظة.')}>

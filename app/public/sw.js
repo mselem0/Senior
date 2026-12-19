@@ -2,6 +2,7 @@
 // serves same-origin GETs stale-while-revalidate, never touches /api/*. Cache name carries the build hash.
 const scope = self.registration.scope; // .../app/
 const PREFIX = 'rehlti-shell-';
+const BUILD_VERSION = '__BUILD_VERSION__'; // stamped at build by vite.config.js so every build triggers a real SW update
 const PYODIDE_CACHE = 'rehlti-pyodide-__PYODIDE_VERSION__'; // placeholder replaced at build (vite.config.js); self-hosted Pyodide, cache-first
 let versionPromise;
 const loadManifest = () => (versionPromise ||= fetch(new URL('sw-manifest.json', scope), { cache: 'no-store' }).then(r => r.json()).catch(() => ({ version: 'dev', assets: [] })));
@@ -44,16 +45,19 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const { version } = await loadManifest();
     const cache = await caches.open(PREFIX + version);
-    // Page loads are keyed to the scope root so /app/, /app/index.html and /app/?x all share one entry.
+    // Page loads are network-first (fallback to cache offline) so fresh builds take effect immediately on reload.
     const key = req.mode === 'navigate' ? scope : req;
-    const hit = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
-    const refresh = fetch(req).then(res => {
+    const refresh = fetch(req, req.mode === 'navigate' ? { cache: 'no-cache' } : undefined).then(res => {
       const size = +res.headers.get('content-length') || 0;
       if (res.ok && res.type === 'basic' && size < 25_000_000) cache.put(key, res.clone());
       return res;
     });
+    if (req.mode === 'navigate') {
+      try { return await refresh; } catch { const shell = await cache.match(scope); if (shell) return shell; throw new Error('Offline'); }
+    }
+    const hit = await cache.match(key);
     if (hit) { event.waitUntil(refresh.catch(() => {})); return hit; }
-    try { return await refresh; } catch (e) { if (req.mode === 'navigate') { const shell = await cache.match(scope); if (shell) return shell; } throw e; }
+    return await refresh;
   })());
 });
 

@@ -26,7 +26,7 @@ export function locDay(day, lang = getLang()) {
     if (lang === 'ar') return day;
     const en = EN_LEGACY[day.day];
     if (!en) return day;
-    const mapProblems = list => (list || []).map(p => [p[0], p[1], p[2], en.problems?.[p[1]] ?? p[3]]);
+    const mapProblems = (list, dict = en.problems) => (list || []).map(p => [p[0], p[1], p[2], dict?.[p[1]] ?? p[3]]);
     return {
       ...day,
       read: (day.read || []).map((r, i) => ({ ...r, start: en.read?.[i]?.[0] ?? r.start, stop: en.read?.[i]?.[1] ?? r.stop })),
@@ -39,8 +39,19 @@ export function locDay(day, lang = getLang()) {
       project: en.project ?? day.project,
       checklist: en.checklist ?? day.checklist,
       recall: en.recall ?? day.recall,
-      problems: mapProblems(day.problems),
-      optionalProblems: mapProblems(day.optionalProblems),
+      problems: mapProblems(day.problems, en.problems),
+      optionalProblems: mapProblems(day.optionalProblems, en.optionalProblems || en.problems),
+    };
+  }
+  if (day.kind === 'buffer') {
+    if (lang !== 'ar') return day;
+    const gateAr = (day.endedStages || []).flatMap(id => AR_CURRICULUM.stages[id]?.gate || []);
+    return {
+      ...day,
+      title: day.titleAr || day.title,
+      focus: day.focusAr || day.focus,
+      recall: day.recallAr || day.recall,
+      checklist: gateAr.length ? gateAr : day.checklist,
     };
   }
   if (lang !== 'ar' || !day.lesson) return day;
@@ -48,11 +59,15 @@ export function locDay(day, lang = getLang()) {
   if (!ov) return day;
   const l = day.lesson;
   const localizedProblems = (day.problems || []).map((p, i) => [p[0], p[1], p[2], ov.problems?.[i] ?? p[3]]);
+  const localizedOptional = (day.optionalProblems || []).map((p, i) => [p[0], p[1], p[2], ov.optionalProblems?.[i] ?? p[3]]);
+  const gateAr = day.checklistStageId ? AR_CURRICULUM.stages[day.checklistStageId]?.gate : null;
   return {
     ...day,
     extra: ov.apply ?? day.extra,
     recall: ov.recall ? [ov.recall] : day.recall,
     problems: localizedProblems,
+    ...(day.optionalProblems ? { optionalProblems: localizedOptional } : {}),
+    ...(gateAr?.length ? { checklist: gateAr } : {}),
     lesson: {
       ...l,
       goal: ov.goal ?? l.goal,
@@ -63,6 +78,7 @@ export function locDay(day, lang = getLang()) {
       sessionScope: ov.sessionScope ?? l.sessionScope,
       resources: (l.resources || []).map((r, i) => ({ ...r, why: ov.resources?.[i] ?? r.why })),
       problems: localizedProblems,
+      ...(l.optionalProblems ? { optionalProblems: localizedOptional } : {}),
     },
   };
 }

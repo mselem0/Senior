@@ -6,6 +6,7 @@
     "dev": "vite",
     "prebuild": "node ../tools/build-curriculum.mjs",
     "build": "vite build",
+    "mac:build": "bash ../tools/build-mac-app.sh",
     "test": "vitest run"
   },
   "dependencies": {

@@ -2,6 +2,7 @@
 // cached in localStorage when the server is unreachable. Preact components subscribe via useStore().
 import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_BLOCKS } from '../game/plan.js';
+import { allPlanDays } from '../data/plan.js';
 import { today } from '../game/dates.js';
 import { blankPractice } from '../game/practice.js';
 import { migrateLegacyStories } from '../game/stories.js';
@@ -13,10 +14,11 @@ const LOCAL_KEY = 'rehlti-v6-local';
 const OLD_LOCAL = ['study-tracker-v5-local'];
 const OLD_V4 = 'study-tracker-v4';
 
+export const blankCareer = () => ({ targets: { apps: 10, mocks: 1, followups: 1 }, targetsU: 0, weeks: {}, u: 0 });
 export const blank = () => ({
   version: 6,
   settings: { start: null, blocks: { ...DEFAULT_BLOCKS }, theme: 'system', themeReset: 1, lang: 'en', sound: 'soft', muted: true, early: null, pdfMode: 'single', pdfZoom: 1, pdfFilter: 'none', u: 0 },
-  curriculumVersion: 2, assessments: {}, mistakes: {}, cards: {}, lab: { designs: {} }, code: { files: {}, solutions: {} }, timer: null, days: {}, retry: {}, activity: {}, rewards: {}, annotations: {}, practice: blankPractice(), seen: { badges: {}, level: 1, u: 0 },
+  curriculumVersion: 2, assessments: {}, mistakes: {}, cards: {}, lab: { designs: {} }, code: { files: {}, solutions: {} }, career: blankCareer(), timer: null, days: {}, retry: {}, activity: {}, rewards: {}, annotations: {}, practice: blankPractice(), seen: { badges: {}, level: 1, u: 0 },
 });
 
 let state = blank(), rev = 0, online = false, dirty = false, saving = false, saveTimer = null;
@@ -74,6 +76,7 @@ export function upgrade(x) {
   out.cards = { ...(x.cards || {}) };
   out.lab = { ...(x.lab || {}), designs: { ...(x.lab?.designs || {}) } };
   out.code = { ...(x.code || {}), files: { ...(x.code?.files || {}) }, solutions: { ...(x.code?.solutions || {}) } };
+  out.career = { targets: { ...b.career.targets, ...(x.career?.targets || {}) }, targetsU: x.career?.targetsU || 0, weeks: { ...(x.career?.weeks || {}) }, u: x.career?.u || 0 };
   return out;
 }
 
@@ -116,6 +119,14 @@ export function merge(remote, local) {
     out.practice[bag] ||= {};
     for (const k of new Set([...Object.keys(out.practice[bag]), ...Object.keys(local.practice?.[bag] || {})])) out.practice[bag][k] = pick(out.practice[bag][k], local.practice?.[bag]?.[k]);
   }
+  const cRemote = out.career || blankCareer(), cLocal = local.career || blankCareer();
+  const winTargets = (cLocal.targetsU || 0) > (cRemote.targetsU || 0) ? cLocal.targets : cRemote.targets;
+  const targetsU = Math.max(cRemote.targetsU || 0, cLocal.targetsU || 0);
+  const weeks = {};
+  for (const k of new Set([...Object.keys(cRemote.weeks || {}), ...Object.keys(cLocal.weeks || {})])) {
+    weeks[k] = pick(cRemote.weeks?.[k], cLocal.weeks?.[k]);
+  }
+  out.career = { targets: { ...blankCareer().targets, ...(winTargets || {}) }, targetsU, weeks, u: Math.max(cRemote.u || 0, cLocal.u || 0) };
   for (const k of new Set([...Object.keys(out.activity || {}), ...Object.keys(local.activity || {})])) out.activity[k] = Math.max(out.activity?.[k] || 0, local.activity?.[k] || 0);
   return out;
 }
@@ -140,6 +151,7 @@ export function clearProgress(st, now = Date.now()) {
   st.progressReset = stamp;
   st.days = {}; st.retry = {}; st.activity = {}; st.mistakes = {}; st.cards = {}; st.practice = blankPractice();
   st.assessments = {};
+  st.career = { targets: { ...blankCareer().targets, ...(st.career?.targets || {}) }, weeks: {}, u: stamp };
   st.timer = { stopped: true, u: stamp };
   st.seen = { init: true, badges: {}, rewards: {}, level: 1, u: stamp };
   st.settings.early = null; st.settings.u = Math.max(stamp, (st.settings.u || 0) + 1);
@@ -219,7 +231,7 @@ function migrateV4(plan) {
       const [n, id] = k.split('|'), d = dayState(n);
       if (id.startsWith('p:')) { const [, src, pid] = id.split(':'); d.problems[`${src}:${pid}`] = { level: 'solo', minutes: null, at: when }; }
       else if (id.startsWith('r')) d.read.done = true;
-      else if (id === 'recall') (plan.days.find(x => x.day === +n)?.recall || []).forEach((_, i) => { d.recall[i] = { text: '', grade: 'yes' }; });
+      else if (id === 'recall') (allPlanDays(plan).find(x => x.day === +n)?.recall || []).forEach((_, i) => { d.recall[i] = { text: '', grade: 'yes' }; });
       else d.items[id] = when;
       state.activity[when] ??= 0; touch(d);
     }

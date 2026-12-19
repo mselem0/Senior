@@ -19,9 +19,7 @@ import { Page, Card, Button, ListSection, ListRow, ProgressRing, Badge, Sheet, S
 import { ProgressCard } from './PracticeProgress.jsx';
 import { Interview } from './Interview.jsx';
 import { StoryBank } from './StoryBank.jsx';
-import { COMPANIES } from '../data/companies.js';
-import { readiness, storyList } from '../game/stories.js';
-import { Field, FieldGroup, IconButton } from '../ui/extra.jsx';
+import { Field, FieldGroup } from '../ui/extra.jsx';
 import { openAccount } from '../ui/router.js';
 import '../ui/practice.css';
 const Lab = lazyView(() => import('./Lab.jsx').then(m => m.Lab), 'page');
@@ -312,31 +310,47 @@ function ReadinessCard({ state }) {
 }
 
 /* ---------- screen ---------- */
+/** When a prep row starts: its career-track date, or the stage in plans without one. */
+const StartsAt = ({ gate }) => (gate.fromDate
+  ? <>{tr('Starts on', 'يبدأ يوم')} {fmtDate(gate.fromDate, { day: 'numeric', month: 'long', year: 'numeric' })}</>
+  : <>{tr('Starts at stage', 'يبدأ من مرحلة')} <Bx t={gate.from} /></>);
+
 function PracticeHome() {
   const state = useStore(), info = practiceInfo(state, today(), PLAN);
   const [sheet, setSheet] = useState(null); // 'log' | 'mock' | 'behav' | 'drill' | 'weekly'
   const [detail, setDetail] = useState(null), [prefill, setPrefill] = useState(''), [weak, setWeak] = useState(null);
-  const [a, b] = behavioralProgress(state);
   const openLog = (text = '') => { setPrefill(text); setSheet('log'); };
   const close = () => setSheet(null);
-  return <Page title={tr('Practice', 'تمرّن')} onAvatar={openAccount} data-testid="practice"
-    trailing={<IconButton icon="plus" label={tr('Log a problem', 'سجّل مسألة')} onClick={() => openLog('')} />}>
-    <Summary info={info} />
-    <ProgressCard />
-    <ReadinessCard state={state} />
-    <ListSection><ListRow icon="build" title={tr('System Design Lab', 'معمل System Design')} subtitle={tr('Test your design on a live simulator and see what breaks', 'جرّب تصميمك على محاكي حي واتعلّم إيه اللي بيقع')} chevron onClick={() => setUi({ lab: true, labCase: null })} data-testid="lab-entry" /><ListRow icon="build" tone="orange" title={tr('Code Studio', 'Code Studio / المحرر')} subtitle={tr('Write C++ or Python and watch your code execute step by step', 'اكتب C++ أو Python وشوف الكود وهو بيتنفّذ خطوة بخطوة')} chevron onClick={() => setUi({ code: true, codeSlug: null })} data-testid="code-entry" /></ListSection>
-    <ReviewList state={state} />
-    <WeakSection onOpen={setWeak} />
-    <Suggested info={info} state={state} onLog={openLog} />
-    <ListSection header={tr('Smart practice', 'تمرين ذكي')}>
-      <ListRow icon="target" title={tr('Pattern drill', 'تمرين الأنماط')} subtitle={tr('8 questions: pick the pattern for each problem', '8 أسئلة: اختار نمط كل مسألة')} chevron onClick={() => setSheet('drill')} />
-      <ListRow icon="calendar" tone="orange" title={tr('Weekly review', 'مراجعة الأسبوع')} subtitle={tr('Mixed problems and your weekly summary', 'مسائل متنوعة وملخص أسبوعك')} chevron onClick={() => setSheet('weekly')} />
-    </ListSection>
-    <RecentLog state={state} onOpen={setDetail} />
-    <ListSection header={tr('Interviews & prep', 'مقابلات وتحضير')}>
-      <ListRow icon="mic" title={tr('Mock interview', 'مقابلة تجريبية')} subtitle={info.mocks.open ? (info.mocks.doneThisWeek ? tr('Completed a mock this week', 'عملت مقابلة الأسبوع ده') : tr('A weekly mock interview is recommended', 'يُنصح بمقابلة تجريبية كل أسبوع')) : <>{tr('Starts at stage', 'يبدأ من مرحلة')} <Bx t={info.mocks.from} /></>} value={AR(mockEntries(state).length)} chevron onClick={() => setSheet('mock')} />
-      <ListRow icon="user" tone="orange" title={isAr() ? <>تحضير <Latin>Behavioral</Latin> والتقديم</> : 'Behavioral prep & applications'} subtitle={info.behavioral.open ? <Bx t={tr('STAR stories & CV', 'قصص STAR وCV')} /> : <>{tr('Starts at stage', 'يبدأ من مرحلة')} <Bx t={info.behavioral.from} /></>} value={<span class="num">{AR(a)} / {AR(b)}</span>} chevron onClick={() => setSheet('behav')} />
-    </ListSection>
+  return <Page title={tr('Reviews & Drills', 'المراجعات والتدريبات')} full raw onAvatar={openAccount} data-testid="practice">
+    <div class="pz-shell">
+      <header class="mac-toolbar pz-toolbar">
+        <div class="mac-toolbar-group">
+          <h1 class="pz-tb-title">{tr('Reviews & Drills', 'المراجعات والتدريبات')}</h1>
+          <span class="pz-tb-stats num">
+            {tr(`${AR(info.solved)} solved · ${AR(info.independent)} solo · ${AR(info.mastered)} mastered`, `${AR(info.solved)} محلولة · ${AR(info.independent)} منفرد · ${AR(info.mastered)} متقنة`)}
+          </span>
+        </div>
+        <div class="mac-toolbar-group">
+          <Button size="sm" variant="secondary" icon="target" onClick={() => setSheet('drill')}>{tr('Pattern Drill', 'تمرين الأنماط')}</Button>
+          <Button size="sm" variant="secondary" icon="plan" onClick={() => setSheet('weekly')}>{tr('Weekly Review', 'مراجعة الأسبوع')}</Button>
+          <Button size="sm" variant="primary" icon="plus" onClick={() => openLog('')}>{tr('Log Problem', 'سجّل مسألة')}</Button>
+        </div>
+      </header>
+
+      <div class="pz-workspace">
+        <main class="pz-main">
+          <ReviewList state={state} />
+          <Suggested info={info} state={state} onLog={openLog} />
+          <RecentLog state={state} onOpen={setDetail} />
+        </main>
+
+        <aside class="pz-rail" aria-label={tr('Practice progress and weak patterns', 'تقدم التدريب والأنماط الضعيفة')}>
+          <Summary info={info} />
+          <ProgressCard />
+          <WeakSection onOpen={setWeak} />
+        </aside>
+      </div>
+    </div>
 
     <Sheet open={sheet === 'log'} onClose={close} title={tr('Log a problem', 'سجّل مسألة')}><LogForm key={prefill} initial={prefill} onDone={close} /></Sheet>
     <Sheet open={sheet === 'mock'} onClose={close} title={tr('Mock interview', 'مقابلة تجريبية')}><MockSheetBody state={state} /></Sheet>

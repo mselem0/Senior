@@ -64,6 +64,7 @@ class ServerTest(unittest.TestCase):
             mock.patch.object(ai, "PLAN_FILE", root / "study-days-data.js"),
             mock.patch.dict(os.environ, {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": ""}),
             mock.patch.object(ai, "_env_file_key", lambda: None),
+            mock.patch.object(ai, "_resolve_bin", lambda name: None),
         ]
         for p in cls.patches:
             p.start()
@@ -279,10 +280,10 @@ class ServerTest(unittest.TestCase):
     # ---- ai ----
     def test_ai_config_never_echoes_key(self):
         st, r = self.jreq("GET", "/api/ai/status")
-        self.assertEqual((r["configured"], r["model"]), (False, "gemini-3.5-flash-lite"))
+        self.assertEqual((r["configured"], r["provider"]), (False, "agy"))
         self.assertIsInstance(r["requestsToday"], int)
-        self.assertEqual(set(r), {"configured", "model", "requestsToday"})
-        st, h, raw = self.req("PUT", "/api/ai/config", {"apiKey": FAKE_KEY, "model": "gemini-x"})
+        self.assertEqual(set(r), {"configured", "provider", "providerLabel", "model", "effort", "customCommand", "hasApiKey", "requestsToday", "available"})
+        st, h, raw = self.req("PUT", "/api/ai/config", {"provider": "gemini-api", "apiKey": FAKE_KEY, "model": "gemini-x"})
         self.assertEqual(st, 200)
         self.assertNotIn(FAKE_KEY.encode(), raw)
         self.assertEqual(json.loads(raw)["configured"], True)
@@ -291,13 +292,13 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(json.loads(raw)["model"], "gemini-x")
         sp = self.root / "tracker-data" / "secrets.json"
         self.assertEqual(oct(sp.stat().st_mode & 0o777), "0o600")
-        st, raw = self.jreq("PUT", "/api/ai/config", {"model": "bad/model"})
+        st, _ = self.jreq("PUT", "/api/ai/config", {"model": "bad model!"})
         self.assertEqual(st, 400)
-        st, raw = self.jreq("PUT", "/api/ai/config", {"apiKey": "", "model": ""})
+        st, raw = self.jreq("PUT", "/api/ai/config", {"provider": "", "apiKey": "", "model": ""})
         self.assertEqual(raw["configured"], False)
 
     def test_ai_chat_sse(self):
-        ai.save_config({"apiKey": FAKE_KEY})
+        ai.save_config({"provider": "gemini-api", "apiKey": FAKE_KEY})
         seen = {}
         lines = [b'data: {"candidates":[{"content":{"parts":[{"text":"\xd8\xa3\xd9\x87\xd9\x84\xd8\xa7 "}]}}]}\r\n', b"\r\n",
                  b'data: {"candidates":[{"content":{"parts":[{"text":"pointer"}]}}]}\r\n', b"\r\n"]
@@ -339,7 +340,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(len(ev), 1)
         self.assertIn("403", ev[0]["error"])
         self.assertNotIn(FAKE_KEY.encode(), raw)
-        ai.save_config({"apiKey": ""})
+        ai.save_config({"provider": "", "apiKey": ""})
 
     # ---------- mock interviews ----------
     IV_CTX = {"company": {"id": "amz", "name": "Amazon", "levelName": "SDE I"},
@@ -349,7 +350,7 @@ class ServerTest(unittest.TestCase):
               "transcript": [{"role": "model", "text": "Tell me about a time."}, {"role": "user", "text": "I led a migration."}]}
 
     def _json_with(self, mode, reply_obj=None, raw_text=None, ctx=None):
-        ai.save_config({"apiKey": FAKE_KEY})
+        ai.save_config({"provider": "gemini-api", "apiKey": FAKE_KEY})
         text = raw_text if raw_text is not None else json.dumps(reply_obj)
         seen = {}
 
@@ -359,7 +360,7 @@ class ServerTest(unittest.TestCase):
 
         with mock.patch.object(ai.urllib.request, "urlopen", fake_open):
             st, out = self.jreq("POST", "/api/ai/json", {"mode": mode, "context": ctx or self.IV_CTX})
-        ai.save_config({"apiKey": ""})
+        ai.save_config({"provider": "", "apiKey": ""})
         return st, out, seen.get("payload")
 
     def test_interviewer_prompt_has_company_values(self):
@@ -376,7 +377,7 @@ class ServerTest(unittest.TestCase):
         self.assertIn("Never give the solution", c)
 
     def test_interviewer_chat_route(self):
-        ai.save_config({"apiKey": FAKE_KEY})
+        ai.save_config({"provider": "gemini-api", "apiKey": FAKE_KEY})
         seen = {}
         lines = [b'data: {"candidates":[{"content":{"parts":[{"text":"Walk me through it."}]}}]}\r\n', b"\r\n"]
 
@@ -386,7 +387,7 @@ class ServerTest(unittest.TestCase):
 
         with mock.patch.object(ai.urllib.request, "urlopen", fake_urlopen):
             st, h, raw = self.req("POST", "/api/ai/chat", {"mode": "interviewer", "messages": [{"role": "user", "text": "Begin."}], "context": self.IV_CTX})
-        ai.save_config({"apiKey": ""})
+        ai.save_config({"provider": "", "apiKey": ""})
         events = [json.loads(l[6:]) for l in raw.decode().split("\n") if l.startswith("data: ")]
         self.assertEqual(events[0], {"text": "Walk me through it."})
         self.assertIn("Dive Deep", seen["payload"]["systemInstruction"]["parts"][0]["text"])
@@ -492,7 +493,7 @@ class ServerTest(unittest.TestCase):
 
     def _hint_sse(self, replies, context, body_extra=None):
         """POST a hint chat with mocked Gemini returning each reply in turn; returns (events, payloads)."""
-        ai.save_config({"apiKey": FAKE_KEY})
+        ai.save_config({"provider": "gemini-api", "apiKey": FAKE_KEY})
         payloads, it = [], iter(replies)
 
         def fake_urlopen(req, timeout=None):
@@ -506,7 +507,7 @@ class ServerTest(unittest.TestCase):
             with mock.patch.object(ai.urllib.request, "urlopen", fake_urlopen):
                 st, h, raw = self.req("POST", "/api/ai/chat", body)
         finally:
-            ai.save_config({"apiKey": ""})
+            ai.save_config({"provider": "", "apiKey": ""})
         self.assertEqual(st, 200)
         self.assertNotIn(FAKE_KEY.encode(), raw)
         return [json.loads(l[6:]) for l in raw.decode().split("\n") if l.startswith("data: ")], payloads
@@ -566,7 +567,7 @@ class ServerTest(unittest.TestCase):
         self.assertIn("error", ev)
 
     def test_ai_json_quiz(self):
-        ai.save_config({"apiKey": FAKE_KEY})
+        ai.save_config({"provider": "gemini-api", "apiKey": FAKE_KEY})
         quiz = {"questions": [{"q": "q?", "choices": ["a", "b", "c", "d"], "answer": 1, "why": "w"}] * 5}
         seen = {}
 
@@ -586,7 +587,310 @@ class ServerTest(unittest.TestCase):
         self.assertIn("questions", gc["responseSchema"]["properties"])
         st, r = self.jreq("POST", "/api/ai/json", {"mode": "quiz", "context": {}})
         self.assertEqual(st, 502)
-        ai.save_config({"apiKey": ""})
+        ai.save_config({"provider": "", "apiKey": ""})
+
+    # ---------- local terminal CLI providers ----------
+    def _make_fake_popen(self, stdout_text="", stderr_text="", returncode=0, out_file_text=None, seen=None):
+        import io
+
+        class FakeProc:
+            def __init__(self, argv, **kw):
+                if seen is not None:
+                    seen.append({"argv": argv, "cwd": kw.get("cwd"), "env": kw.get("env"), "stdin": ""})
+                self.stdin = io.StringIO()
+                self._orig_close = self.stdin.close
+
+                def _cap_close():
+                    if seen is not None and not self.stdin.closed:
+                        seen[-1]["stdin"] = self.stdin.getvalue()
+                    self._orig_close()
+
+                self.stdin.close = _cap_close
+                self.stdout = io.StringIO(stdout_text)
+                self.stderr = io.StringIO(stderr_text)
+                self.returncode = returncode
+                self._argv = argv
+                if out_file_text is not None and "-o" in argv:
+                    Path(argv[argv.index("-o") + 1]).write_text(out_file_text, encoding="utf-8")
+
+            def poll(self):
+                return self.returncode
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+            def communicate(self, timeout=None):
+                return self.stdout.read(), self.stderr.read()
+
+            def terminate(self):
+                pass
+
+            def kill(self):
+                pass
+
+        return FakeProc
+
+    def test_local_cli_auto_detect_and_config(self):
+        fake_bins = {"agy": "/usr/local/bin/agy", "codex": "/usr/local/bin/codex"}
+        with mock.patch.object(ai, "_resolve_bin", lambda n: fake_bins.get(n)):
+            st, r = self.jreq("GET", "/api/ai/status")
+            self.assertEqual(st, 200)
+            self.assertEqual(r["provider"], "agy")
+            self.assertTrue(r["configured"])
+            self.assertTrue(r["available"]["agy"]["installed"])
+            self.assertTrue(r["available"]["codex"]["installed"])
+            self.assertFalse(r["available"]["claude"]["installed"])
+
+            st, r = self.jreq("PUT", "/api/ai/config", {"provider": "codex", "model": "o3"})
+            self.assertEqual((st, r["provider"], r["model"], r["configured"]), (200, "codex", "o3", True))
+
+            st, _ = self.jreq("PUT", "/api/ai/config", {"provider": "bogus"})
+            self.assertEqual(st, 400)
+            st, _ = self.jreq("PUT", "/api/ai/config", {"customCommand": "bad\nline"})
+            self.assertEqual(st, 400)
+            st, _ = self.jreq("PUT", "/api/ai/config", {"customCommand": 'unclosed "quote'})
+            self.assertEqual(st, 400)
+        ai.save_config({"provider": "", "model": "", "customCommand": ""})
+
+    def test_cli_chat_sse_providers(self):
+        bins = {"agy": "/bin/agy", "codex": "/bin/codex", "claude": "/bin/claude", "mycli": "/bin/mycli"}
+        cases = [
+            ("agy", "", "\n".join([
+                json.dumps({"event": "step_update", "step_update": {"step_type": "agent_response", "text_delta": "أهلا "}}),
+                json.dumps({"event": "step_update", "step_update": {"step_type": "agent_response", "text_delta": "من agy"}}),
+                json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "أهلا من agy"}}),
+            ]) + "\n", "أهلا من agy"),
+            ("codex", "", "\n".join([
+                json.dumps({"type": "item.updated", "item": {"id": "m1", "type": "agent_message", "text": "أهلا "}}),
+                json.dumps({"type": "item.completed", "item": {"id": "m1", "type": "agent_message", "text": "أهلا من codex"}}),
+                json.dumps({"type": "turn.completed"}),
+            ]) + "\n", "أهلا من codex"),
+            ("claude", "", "\n".join([
+                json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "أهلا "}}}),
+                json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "من claude"}}}),
+                json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "أهلا من claude"}]}}),
+                json.dumps({"type": "result", "is_error": False, "result": "أهلا من claude"}),
+            ]) + "\n", "أهلا من claude"),
+            ("custom", "mycli --fast", "خط أول\nخط تاني\n", "خط أول\nخط تاني\n"),
+        ]
+        try:
+            for pid, custom_cmd, stdout_txt, expected in cases:
+                seen = []
+                ai.save_config({"provider": pid, "model": "", "customCommand": custom_cmd})
+                with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                        mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=stdout_txt, seen=seen)):
+                    st, h, raw = self.req("POST", "/api/ai/chat", {
+                        "mode": "chat", "messages": [{"role": "user", "text": "اشرح pointers"}],
+                        "context": {"day": 3}})
+                self.assertEqual(st, 200)
+                events = [json.loads(l[6:]) for l in raw.decode().split("\n") if l.startswith("data: ")]
+                self.assertEqual(events[-1], {"done": True})
+                joined = "".join(e["text"] for e in events if "text" in e)
+                self.assertEqual(joined, expected)
+                self.assertNotEqual(Path(seen[0]["cwd"]).resolve(), self.root.resolve())
+                self.assertIn("Pointers day", (seen[0]["stdin"] or "") + " " + " ".join(seen[0]["argv"]))
+        finally:
+            ai.save_config({"provider": "", "model": "", "customCommand": ""})
+
+    def test_cli_json_modes_and_hint_guard(self):
+        quiz = {"questions": [{"q": "q?", "choices": ["a", "b", "c", "d"], "answer": 0, "why": "w"}] * 5}
+        bins = {"agy": "/bin/agy", "codex": "/bin/codex", "claude": "/bin/claude"}
+        try:
+            ai.save_config({"provider": "agy"})
+            seen = []
+            fenced = json.dumps({"result": {"status": "SUCCESS", "response": f"```json\n{json.dumps(quiz)}\n```"}})
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                    mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=fenced, seen=seen)):
+                st, r = self.jreq("POST", "/api/ai/json", {"mode": "quiz", "context": {"pageText": "linked lists"}})
+            self.assertEqual((st, r), (200, quiz))
+            schema_arg = seen[0]["argv"][seen[0]["argv"].index("--json-schema") + 1]
+            self.assertEqual(json.loads(schema_arg)["type"], "object")
+
+            ai.save_config({"provider": "codex"})
+            seen = []
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                    mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(out_file_text=json.dumps(quiz), seen=seen)):
+                st, r = self.jreq("POST", "/api/ai/json", {"mode": "quiz", "context": {"pageText": "arrays"}})
+            self.assertEqual((st, r), (200, quiz))
+
+            ai.save_config({"provider": "agy"})
+            replies = iter([
+                json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "```cpp\nint x;\n```"}}) + "\n",
+                json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "فكّر في الحدود الأول."}}) + "\n",
+            ])
+
+            def fake_popen(argv, **kw):
+                return self._make_fake_popen(stdout_text=next(replies))(argv, **kw)
+
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                    mock.patch.object(ai.subprocess, "Popen", fake_popen):
+                st, _, raw = self.req("POST", "/api/ai/chat", {
+                    "mode": "hint", "messages": [{"role": "user", "text": "help"}], "context": {"level": 1}})
+            events = [json.loads(l[6:]) for l in raw.decode().split("\n") if l.startswith("data: ")]
+            self.assertEqual(events, [{"text": "فكّر في الحدود الأول."}, {"done": True}])
+        finally:
+            ai.save_config({"provider": "", "model": "", "customCommand": ""})
+
+    def test_ai_test_endpoint(self):
+        bins = {"agy": "/bin/agy"}
+        ok_out = json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "OK"}}) + "\n"
+        with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=ok_out)):
+            st, r = self.jreq("POST", "/api/ai/test", {"provider": "agy"})
+            self.assertEqual(st, 200)
+            self.assertTrue(r["ok"])
+            self.assertEqual(r["reply"], "OK")
+        with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text="", stderr_text="auth required", returncode=1)):
+            st, r = self.jreq("POST", "/api/ai/test", {"provider": "agy"})
+            self.assertEqual(st, 502)
+            self.assertIn("auth required", r["error"])
+
+    def test_cli_effort_and_model_mapping(self):
+        bins = {"agy": "/bin/agy", "codex": "/bin/codex", "claude": "/bin/claude"}
+        with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)):
+            st, r = self.jreq("PUT", "/api/ai/config", {"model": "gemini-4-neon"})
+            self.assertEqual((st, r["provider"], r["model"]), (200, "agy", "gemini-4-neon"))
+
+            st, r = self.jreq("PUT", "/api/ai/config", {"provider": "agy", "model": "gemini-4-neon", "effort": "high"})
+            self.assertEqual((st, r["model"], r["effort"]), (200, "gemini-4-neon", "high"))
+            argv_agy, _, _ = ai._cli_build_invocation(ai.config(), "sys", [{"role": "user", "parts": [{"text": "hi"}]}], self.root)
+            self.assertIn("gemini-4-neon-high", argv_agy)
+
+            st, r = self.jreq("PUT", "/api/ai/config", {"provider": "agy", "model": "", "effort": "low"})
+            self.assertEqual((st, r["effort"]), (200, "low"))
+            argv_def, _, _ = ai._cli_build_invocation(ai.config(), "sys", [{"role": "user", "parts": [{"text": "hi"}]}], self.root)
+            self.assertEqual(argv_def[argv_def.index("--effort") + 1], "low")
+
+            self.jreq("PUT", "/api/ai/config", {"provider": "codex", "model": "o3", "effort": "high"})
+            argv_codex, _, _ = ai._cli_build_invocation(ai.config(), "sys", [{"role": "user", "parts": [{"text": "hi"}]}], self.root)
+            self.assertIn('model_reasoning_effort="high"', argv_codex)
+
+            self.jreq("PUT", "/api/ai/config", {"provider": "claude", "model": "sonnet", "effort": "high"})
+            argv_claude, _, _ = ai._cli_build_invocation(ai.config(), "sys", [{"role": "user", "parts": [{"text": "hi"}]}], self.root)
+            self.assertEqual(argv_claude[argv_claude.index("--effort") + 1], "high")
+
+            st, _ = self.jreq("PUT", "/api/ai/config", {"effort": "ultra"})
+            self.assertEqual(st, 400)
+        ai.save_config({"provider": "", "model": "", "effort": ""})
+
+    def test_cli_stateful_session_resume_and_diff(self):
+        bins = {"agy": "/bin/agy"}
+        skey = "rehlti-chat-day-3"
+        try:
+            ai.save_config({"provider": "agy", "model": "", "effort": ""})
+            ai.reset_session(skey)
+            seen = []
+            turn1_out = json.dumps({"event": "result", "conversation_id": "conv-1", "result": {"status": "SUCCESS", "conversation_id": "conv-1", "response": "جواب ١"}}) + "\n"
+            turn2_out = json.dumps({"event": "result", "conversation_id": "conv-1", "result": {"status": "SUCCESS", "conversation_id": "conv-1", "response": "جواب ٢"}}) + "\n"
+            turn3_out = json.dumps({"event": "result", "conversation_id": "conv-1", "result": {"status": "SUCCESS", "conversation_id": "conv-1", "response": "جواب ٣"}}) + "\n"
+            turn4_out = json.dumps({"event": "result", "conversation_id": "conv-2", "result": {"status": "SUCCESS", "conversation_id": "conv-2", "response": "جواب ٤"}}) + "\n"
+
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)):
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=turn1_out, seen=seen)):
+                    st, _, raw = self.req("POST", "/api/ai/chat", {
+                        "mode": "page",
+                        "messages": [{"role": "user", "text": "سؤال أول"}],
+                        "context": {"sessionKey": skey, "day": 3, "pageText": "Page A text"}})
+                self.assertEqual(st, 200)
+                self.assertNotIn("--conversation", seen[0]["argv"])
+                self.assertIn("Page A text", " ".join(seen[0]["argv"]))
+                self.assertEqual(Path(seen[0]["cwd"]).resolve(), (self.root / "tracker-data" / "ai-workdir").resolve())
+
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=turn2_out, seen=seen)):
+                    st, _, raw = self.req("POST", "/api/ai/chat", {
+                        "mode": "page",
+                        "messages": [{"role": "user", "text": "سؤال أول"}, {"role": "model", "text": "جواب ١"}, {"role": "user", "text": "سؤال تاني"}],
+                        "context": {"sessionKey": skey, "day": 3, "pageText": "Page A text"}})
+                self.assertEqual(st, 200)
+                self.assertEqual(seen[1]["argv"][seen[1]["argv"].index("--conversation") + 1], "conv-1")
+                p2 = next(a for a in seen[1]["argv"] if a.startswith("--print="))
+                self.assertEqual(p2, "--print=سؤال تاني")
+                self.assertNotIn("Page A text", p2)
+                self.assertNotIn("Pointers day", p2)
+
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=turn3_out, seen=seen)):
+                    st, _, raw = self.req("POST", "/api/ai/chat", {
+                        "mode": "page",
+                        "messages": [{"role": "user", "text": "سؤال تالت"}],
+                        "context": {"sessionKey": skey, "day": 3, "pageText": "Page B text", "selection": "sel X"}})
+                self.assertEqual(st, 200)
+                p3 = next(a for a in seen[2]["argv"] if a.startswith("--print="))
+                self.assertIn("Page B text", p3)
+                self.assertIn("sel X", p3)
+                self.assertNotIn("Page A text", p3)
+                self.assertNotIn("Pointers day", p3)
+
+                st, r = self.jreq("POST", "/api/ai/session/reset", {"sessionKey": skey})
+                self.assertEqual((st, r["ok"]), (200, True))
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=turn4_out, seen=seen)):
+                    st, _, _ = self.req("POST", "/api/ai/chat", {
+                        "mode": "page",
+                        "messages": [{"role": "user", "text": "جلسة جديدة"}],
+                        "context": {"sessionKey": skey, "day": 3, "pageText": "Page B text"}})
+                self.assertEqual(st, 200)
+                self.assertNotIn("--conversation", seen[3]["argv"])
+        finally:
+            ai.reset_session(skey)
+            ai.save_config({"provider": "", "model": "", "effort": ""})
+
+    def test_cli_resume_fallback_and_codex_claude_flags(self):
+        bins = {"codex": "/bin/codex", "claude": "/bin/claude", "agy": "/bin/agy"}
+        skey = "rehlti-chat-fallback"
+        try:
+            ai.save_config({"provider": "codex", "model": "", "effort": ""})
+            ai.reset_session(skey)
+            seen = []
+            c1 = "\n".join([
+                json.dumps({"type": "thread.started", "thread_id": "th-99"}),
+                json.dumps({"type": "item.completed", "item": {"id": "m1", "type": "agent_message", "text": "c1"}}),
+            ]) + "\n"
+            c2 = json.dumps({"type": "item.completed", "item": {"id": "m2", "type": "agent_message", "text": "c2"}}) + "\n"
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)):
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=c1, seen=seen)):
+                    self.req("POST", "/api/ai/chat", {"mode": "chat", "messages": [{"role": "user", "text": "u1"}], "context": {"sessionKey": skey}})
+                self.assertNotIn("--ephemeral", seen[0]["argv"])
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=c2, seen=seen)):
+                    self.req("POST", "/api/ai/chat", {"mode": "chat", "messages": [{"role": "user", "text": "u2"}], "context": {"sessionKey": skey}})
+                self.assertEqual(seen[1]["argv"][:3], [bins["codex"], "exec", "resume"])
+                self.assertIn("th-99", seen[1]["argv"])
+                self.assertNotIn("--color", seen[1]["argv"])
+
+            # Claude persistence & resume
+            ai.save_config({"provider": "claude", "model": "", "effort": ""})
+            ai.reset_session(skey)
+            seen = []
+            cl1 = json.dumps({"type": "result", "session_id": "cl-55", "is_error": False, "result": "ok1"}) + "\n"
+            cl2 = json.dumps({"type": "result", "session_id": "cl-55", "is_error": False, "result": "ok2"}) + "\n"
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)):
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=cl1, seen=seen)):
+                    self.req("POST", "/api/ai/chat", {"mode": "chat", "messages": [{"role": "user", "text": "u1"}], "context": {"sessionKey": skey}})
+                self.assertNotIn("--no-session-persistence", seen[0]["argv"])
+                with mock.patch.object(ai.subprocess, "Popen", self._make_fake_popen(stdout_text=cl2, seen=seen)):
+                    self.req("POST", "/api/ai/chat", {"mode": "chat", "messages": [{"role": "user", "text": "u2"}], "context": {"sessionKey": skey}})
+                self.assertIn("--resume", seen[1]["argv"])
+                self.assertIn("cl-55", seen[1]["argv"])
+
+            # Fallback when stale resume fails before streaming
+            ai.save_config({"provider": "agy"})
+            ai._save_session(skey, {"provider": "agy", "cliSessionId": "dead-conv"})
+            seen = []
+            fresh_out = json.dumps({"event": "result", "conversation_id": "conv-fresh", "result": {"status": "SUCCESS", "conversation_id": "conv-fresh", "response": "recovered"}}) + "\n"
+            seq = iter([
+                self._make_fake_popen(stdout_text="", stderr_text="not found", returncode=1, seen=seen),
+                self._make_fake_popen(stdout_text=fresh_out, seen=seen),
+            ])
+            with mock.patch.object(ai, "_resolve_bin", lambda n: bins.get(n)), \
+                    mock.patch.object(ai.subprocess, "Popen", lambda *a, **k: next(seq)(*a, **k)):
+                st, _, raw = self.req("POST", "/api/ai/chat", {"mode": "chat", "messages": [{"role": "user", "text": "hi"}], "context": {"sessionKey": skey}})
+            self.assertEqual(st, 200)
+            self.assertIn("recovered", raw.decode())
+            self.assertIn("--conversation", seen[0]["argv"])
+            self.assertNotIn("--conversation", seen[1]["argv"])
+            self.assertEqual(ai._get_session(skey)["cliSessionId"], "conv-fresh")
+        finally:
+            ai.reset_session(skey)
+            ai.save_config({"provider": "", "model": "", "effort": ""})
 
     def test_translate_endpoint(self):
         ai._TRANS_CACHE.clear()
@@ -622,6 +926,77 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(r["port"], self.port)
         self.assertIn("ip", r)
         self.assertIn("url", r)
+
+    def test_reader_ssrf_sanitize_and_cache(self):
+        import urllib.parse
+        import reader
+
+        # SSRF protection rejects local/private/non-http schemes
+        for bad in ("http://127.0.0.1/", "http://localhost/secret", "http://169.254.169.254/", "file:///etc/passwd", "javascript:alert(1)"):
+            st, r = self.jreq("GET", f"/api/reader?url={urllib.parse.quote(bad, safe='')}")
+            self.assertEqual(st, 400, f"Expected 400 for {bad}, got {st}: {r}")
+            self.assertFalse(r.get("ok"))
+
+        # HTML extraction & sanitization
+        sample = """
+        <html><head><title>Doc Title</title><script>alert(1)</script></head>
+        <body>
+          <nav><a href="/home">Nav</a></nav>
+          <article>
+            <h1>Real Heading</h1>
+            <p onclick="evil()">Hello world! <a href="javascript:alert(2)">Bad</a> <a href="/guide">Good Link</a></p>
+            <p>""" + ("Padding text for article detection. " * 10) + """</p>
+            <pre><code>int x = 42;</code></pre>
+            <script>steal()</script>
+          </article>
+          <footer>Copyright</footer>
+        </body></html>
+        """
+        title, clean = reader.sanitize_and_extract(sample, "https://example.com/docs/page")
+        self.assertEqual(title, "Real Heading")
+        self.assertNotIn("<script", clean.lower())
+        self.assertNotIn("onclick", clean.lower())
+        self.assertNotIn("javascript:", clean.lower())
+        self.assertNotIn("Nav", clean)
+        self.assertNotIn("Copyright", clean)
+        self.assertIn("<code>int x = 42;</code>", clean)
+        self.assertIn('href="https://example.com/guide"', clean)
+
+        # Disk cache roundtrip
+        test_url = "https://example.com/test-reader-cache"
+        tmp_cache = self.root / "tracker-data" / "reader-cache"
+        with mock.patch.object(reader, "CACHE_DIR", tmp_cache), \
+                mock.patch.object(reader, "validate_url", return_value=test_url):
+            calls = []
+
+            class _FakeOpener:
+                def open(self, req, timeout=None):
+                    calls.append(req.full_url)
+                    r = FakeResp(body=sample.encode("utf-8"))
+                    r.headers = {"Content-Type": "text/html; charset=utf-8"}
+                    r.geturl = lambda: test_url
+                    return r
+
+            with mock.patch.object(reader.urllib.request, "build_opener", return_value=_FakeOpener()):
+                first = reader.fetch_article(test_url)
+                second = reader.fetch_article(test_url)
+            self.assertTrue(first["ok"])
+            self.assertFalse(first["cached"])
+            self.assertTrue(second["ok"])
+            self.assertTrue(second["cached"])
+            self.assertEqual(len(calls), 1)
+
+    def test_books_endpoint(self):
+        import reader
+
+        fake_book = self.root / "Extra" / "Sample.pdf"
+        fake_book.parent.mkdir(parents=True, exist_ok=True)
+        fake_book.write_bytes(b"%PDF-1.4\n")
+        with mock.patch.object(server, "ROOT", self.root):
+            st, r = self.jreq("GET", "/api/books")
+        self.assertEqual(st, 200)
+        self.assertIn("Extra/Sample.pdf", r["books"])
+        self.assertIn("Extra/Sample.pdf", reader.list_local_books(self.root))
 
 
 if __name__ == "__main__":

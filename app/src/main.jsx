@@ -8,34 +8,27 @@ import { boot, useStore, ui, setUi, syncStatus, update, getState } from './sync/
 import { PLAN, game } from './lib/game.js';
 import { mmss } from './lib/ui.jsx';
 import { applyLang, tr } from './lib/i18n.js';
-import { setLang } from './game/views.js';
+import { setLang, setTheme, effectiveTheme } from './game/views.js';
+import { dueReviews } from './game/fsrs.js';
 import { timerLeft, timerActive, tickTimer } from './study/timer.js';
-import { today } from './game/dates.js';
 import { Plan } from './screens/Plan.jsx';
 import { Today } from './screens/Today.jsx';
-import { Sheet, TabBar, Sidebar, TimerPill, NavExtra, lazyView } from './ui/index.js';
-import { TABS } from './ui/routes.js';
+import { Sheet, Sidebar, TimerPill, NavExtra, Icon, lazyView } from './ui/index.js';
+import { CommandPalette } from './ui/CommandPalette.jsx';
 import { initRouter, openAccount, closeAccount } from './ui/router.js';
-import { effectiveTheme } from './game/views.js';
 import { Notes } from './screens/Notes.jsx';
 import { Me } from './screens/Me.jsx';
 import { Practice } from './screens/Practice.jsx';
 import { Setup } from './screens/Setup.jsx';
 
 const Study = lazyView(() => import('./screens/Study.jsx').then(m => m.Study), 'page');
-const SCREENS = { today: Today, plan: Plan, practice: Practice, notes: Notes };
+const SCREENS = { today: Today, plan: Plan, practice: Practice, notes: Notes, study: Study };
 
 const applyTheme = theme => {
   const dark = effectiveTheme(theme, window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim());
 };
-
-/** Per-route scroll memory: leaving a page saves its scroll, coming back (tab or back button) restores it. */
-const scrollAt = new Map();
-let scrollKey = null;
-if (typeof window !== 'undefined') window.addEventListener('scroll', () => { if (scrollKey != null) scrollAt.set(scrollKey, window.scrollY); }, { passive: true });
-const routeKey = () => [ui.screen, ui.screen === 'plan' ? ui.stage : '', ui.screen === 'plan' ? ui.planDay : '', ui.screen === 'study' ? ui.viewDay : ''].join('/');
 
 /** Running study timer as a pill; tapping returns to the timer's session step. */
 function TimerChip() {
@@ -48,8 +41,38 @@ function TimerChip() {
   return <TimerPill text={text} tone={tone} label={tr(`Timer ${t.running ? 'running' : 'paused'} · ${text}`, `المؤقت ${t.running ? 'شغال' : 'واقف'} · ${text}`)} onClick={() => setUi({ screen: 'study', viewDay: t.day, step: t.step })} />;
 }
 
+const activeSidebarNav = cur => {
+  if (cur === 'practice') {
+    if (ui.code) return 'code';
+    if (ui.lab) return 'lab';
+    if (ui.interview) return 'career';
+    return 'practice';
+  }
+  return cur;
+};
+
+function selectSidebarItem(id, cur) {
+  if (id === 'today') return setUi({ screen: 'today' });
+  if (id === 'plan') return setUi(cur === 'plan' ? { screen: 'plan', stage: null, planDay: null } : { screen: 'plan' });
+  if (id === 'study') return setUi({ screen: 'study' });
+  if (id === 'notes') return setUi(cur === 'notes' ? { screen: 'notes', noteDay: null } : { screen: 'notes' });
+  if (id === 'practice') return setUi({ screen: 'practice', interview: false, company: null, lab: false, labCase: null, code: false, codeSlug: null });
+  if (id === 'code') return setUi({ screen: 'practice', code: true, lab: false, interview: false, codeSlug: null });
+  if (id === 'lab') return setUi({ screen: 'practice', lab: true, code: false, interview: false, labCase: null });
+  if (id === 'career') return setUi({ screen: 'practice', interview: true, lab: false, code: false, company: null });
+}
+
 function App() {
   const state = useStore();
+  const [cmdk, setCmdk] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => Boolean(ui.sidebarCollapsed));
+
+  const toggleSidebar = () => setCollapsed(prev => {
+    const next = !prev;
+    setUi({ sidebarCollapsed: next });
+    return next;
+  });
+
   useEffect(() => { const id = setInterval(tickTimer, 1000); return () => clearInterval(id); }, []);
   useEffect(() => { applyLang(state.settings.lang); }, [state.settings.lang]);
   useEffect(() => {
@@ -58,23 +81,66 @@ function App() {
     const mq = window.matchMedia('(prefers-color-scheme: dark)'), f = () => applyTheme('system');
     mq.addEventListener('change', f); return () => mq.removeEventListener('change', f);
   }, [state.settings.theme]);
-  const rk = routeKey();
-  useLayoutEffect(() => { scrollKey = null; window.scrollTo({ top: scrollAt.get(rk) || 0, left: 0, behavior: 'instant' }); scrollKey = rk; }, [rk]);
+
+  useEffect(() => {
+    const onKey = e => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      if (k === 'k') { e.preventDefault(); setCmdk(x => !x); }
+      else if (k === 'b') { e.preventDefault(); toggleSidebar(); }
+      else if (e.key === ',') { e.preventDefault(); setUi({ account: true }); }
+      else if (e.shiftKey && k === 'd') {
+        e.preventDefault();
+        const curDark = effectiveTheme(getState().settings.theme, window.matchMedia?.('(prefers-color-scheme: dark)').matches) === 'dark';
+        update(st => setTheme(st, curDark ? 'light' : 'dark'));
+      } else if (!e.shiftKey && '12345678'.includes(e.key)) {
+        e.preventDefault();
+        const map = { '1': 'today', '2': 'plan', '3': 'study', '4': 'notes', '5': 'practice', '6': 'code', '7': 'lab', '8': 'career' };
+        selectSidebarItem(map[e.key], ui.screen);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   if (!state.settings.start) return <Setup />;
-  const pick = id => (id === cur && id === 'plan' ? setUi({ screen: id, stage: null, planDay: null }) : id === cur && id === 'practice' ? setUi({ screen: id, interview: false, company: null }) : setUi({ screen: id })); // tapping the active tab pops to its root
-  const cur = SCREENS[ui.screen] || ui.screen === 'study' ? ui.screen : 'today';
-  const account = <Sheet open={ui.account} onClose={closeAccount} title={tr('Account', 'حسابك')}><div class="account-sheet"><Me /></div></Sheet>;
-  if (cur === 'study') return <div class="shell screen-study"><main class="main" id="main"><Study /></main>{account}</div>;
+
+  const cur = SCREENS[ui.screen] ? ui.screen : 'today';
+  const activeNav = activeSidebarNav(cur);
+  const dueCount = dueReviews(state, PLAN).length;
+  const effTheme = effectiveTheme(state.settings.theme, window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   const Screen = SCREENS[cur];
   const nextLang = (state.settings.lang || 'en') === 'ar' ? 'en' : 'ar';
+
   return (
-    <div class={'app screen-' + cur}>
-      <Sidebar tabs={TABS} current={cur} onSelect={pick} onAccount={openAccount} lang={state.settings.lang || 'en'} onToggleLang={() => update(st => setLang(st, nextLang))} status={syncStatus()} timer={timerActive(state.timer) ? <TimerChip /> : null} />
+    <div class={'app screen-' + cur + (collapsed ? ' sb-collapsed' : '')}>
+      <Sidebar
+        activeNav={activeNav}
+        onSelectItem={id => selectSidebarItem(id, cur)}
+        onAccount={openAccount}
+        onOpenCmdK={() => setCmdk(true)}
+        onToggleCollapse={toggleSidebar}
+        theme={effTheme}
+        onToggleTheme={() => update(st => setTheme(st, effTheme === 'dark' ? 'light' : 'dark'))}
+        lang={state.settings.lang || 'en'}
+        onToggleLang={() => update(st => setLang(st, nextLang))}
+        status={syncStatus()}
+        timer={timerActive(state.timer) && cur !== 'study' ? <TimerChip /> : null}
+        dueCount={dueCount}
+      />
       <div class="app-body">
-        <NavExtra.Provider value={timerActive(state.timer) ? <TimerChip /> : null}><Screen /></NavExtra.Provider>
-        <TabBar tabs={TABS} current={cur} onSelect={pick} />
+        {collapsed && cur !== 'study' && (
+          <button type="button" class="sidebar-expand-fab" onClick={toggleSidebar} title={tr('Show Sidebar (⌘B)', 'إظهار القائمة (⌘B)')} aria-label={tr('Show Sidebar', 'إظهار القائمة')}>
+            <Icon name="panel" size={16} />
+          </button>
+        )}
+        <NavExtra.Provider value={timerActive(state.timer) && cur !== 'study' ? <TimerChip /> : null}>
+          <Screen onToggleSidebar={toggleSidebar} sidebarCollapsed={collapsed} onOpenCmdK={() => setCmdk(true)} />
+        </NavExtra.Provider>
       </div>
-      {account}
+      <Sheet open={ui.account} onClose={closeAccount} title={tr('Settings', 'الإعدادات')}><div class="account-sheet"><Me /></div></Sheet>
+      <CommandPalette open={cmdk} onClose={() => setCmdk(false)} state={state} onToggleSidebar={toggleSidebar} />
     </div>
   );
 }
@@ -82,7 +148,6 @@ function App() {
 boot(PLAN).then(() => {
   (window.requestIdleCallback || setTimeout)(() => Study.preload());
   initRouter();
-  // First run on existing progress: acknowledge what was already earned silently.
   const s = getState();
   applyLang(s.settings?.lang);
   if (!s.seen?.init) {
@@ -92,9 +157,21 @@ boot(PLAN).then(() => {
   render(<App />, document.getElementById('root'));
 });
 
-// Offline PWA: the service worker lives next to index.html, so its scope follows the deploy base
-// (/app/ on the local tracker, /CS-Roadmap-Books/app/ on GitHub Pages). Never registered in dev.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  const base = import.meta.env.BASE_URL;
-  window.addEventListener('load', () => { navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {}); });
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isLocal) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.getRegistrations()
+        .then(rs => Promise.all(rs.map(r => r.unregister())))
+        .catch(() => {});
+      if ('caches' in window) {
+        caches.keys()
+          .then(ks => Promise.all(ks.filter(k => k.startsWith('rehlti-shell-')).map(k => caches.delete(k))))
+          .catch(() => {});
+      }
+    });
+  } else {
+    const base = import.meta.env.BASE_URL;
+    window.addEventListener('load', () => { navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {}); });
+  }
 }

@@ -1,7 +1,7 @@
 // Whole-plan roadmap: phases -> units (chapters) -> days, with status/percent/dates/minutes/problem counts,
 // plus a dated activity timeline. Pure: takes the plan, PLAN_PHASES, the progress state and today's date.
-import { dayDone, dayProgress, dayProblems } from './plan.js';
-import { schedule } from './plan.js';
+import { dayDone, dayProgress, dayProblems, schedule } from './plan.js';
+import { allCoreDays } from '../data/plan.js';
 import { addDays, parse } from './dates.js';
 import { tr } from '../lib/i18n.js';
 
@@ -24,6 +24,8 @@ export function laforeChapter(page) {
 
 /** Which unit a plan day belongs to: [key, title]. */
 function unitKey(d) {
+  if (d.kind === 'buffer') return ['buffer' + d.bufferIndex, d.title];
+  if (d.track === 'career') return ['career', tr('Career Track', 'المسار المهني')];
   if (d.kind === 'review') return ['review' + d.week, tr(`Week ${d.week} Review`, `مراجعة الأسبوع ${d.week}`)];
   if (d.kind === 'practice') return ['practice' + d.day, tr('Problem Day', 'يوم مسائل')];
   if (d.kind === 'project') return ['project', tr('Project', 'المشروع')];
@@ -70,13 +72,14 @@ function rollup(node, kids, extra) {
 
 export function roadmap(plan, phasesData, state, today) {
   const S = schedule(plan, state, today);
-  const dateOf = n => S.dates?.[n] || null;
-  const dayNodes = plan.days.map(d => dayNode(d, state, dateOf));
+  const allDays = allCoreDays(plan);
+  const dateOf = n => S.dates?.[n] || (plan.careerDays || []).find(c => c.day === n)?.targetDate || null;
+  const dayNodes = allDays.map(d => dayNode(d, state, dateOf));
   const cur = S.current;
 
   // Phase 1: group the plan's days into units, keeping first-appearance order.
   const groups = new Map();
-  plan.days.forEach((d, i) => {
+  allDays.forEach((d, i) => {
     const [key, title] = unitKey(d);
     if (!groups.has(key)) groups.set(key, { key, title, book: d.read?.[0]?.book, days: [] });
     groups.get(key).days.push(dayNodes[i]);

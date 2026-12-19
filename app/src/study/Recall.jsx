@@ -1,7 +1,7 @@
 // Recall: write each answer from memory, grade yourself, optionally let Gemini grade you;
 // plus a 5-question quiz generated from today's pages.
 import { useEffect, useState } from 'preact/hooks';
-import { useStore, touch } from '../sync/store.js';
+import { useStore, touch, setUi } from '../sync/store.js';
 import { act } from '../lib/game.js';
 import { AR, Bx, Icon } from '../lib/ui.jsx';
 import { tr } from '../lib/i18n.js';
@@ -81,19 +81,17 @@ export function RecallStep({ day }) {
         const r = s.recall?.[i] || {};
         return (
           <Card as="article" class={'qcard' + (r.grade ? ' g-' + r.grade : '')} key={i}>
-            <h3><span class="q-n">{AR(i + 1)}</span><Bx t={q} /></h3>
+            <h3><span class="q-n">{AR(i + 1)}</span><span class="q-t"><Bx t={q} /></span></h3>
             <textarea rows={3} dir="auto" placeholder={tr('Write your answer from memory without looking at the book…', 'اكتب إجابتك من دماغك، من غير ما ترجع للكتاب…')} value={r.text || ''} onInput={e => setText(i, e.currentTarget.value)} />
             {r.ai && <div class={'ai-fb ' + r.ai.verdict}><Icon name="mentor" size={15} /><span><b>{VERDICT[r.ai.verdict]?.[0]?.()}</b> — <Bx t={r.ai.feedback} /></span></div>}
             <div class="row grades"><span class="faint">{tr('Rate yourself', 'قيّم نفسك')}</span>{Object.entries(GRADES).map(([k, [en, ar]]) => <Button key={k} size="sm" variant={r.grade === k ? 'filled' : 'tinted'} class={'grade ' + k + (r.grade === k ? ' on' : '')} aria-pressed={r.grade === k} onClick={e => setGrade(i, k, e.currentTarget)}>{tr(en, ar)}</Button>)}</div>
           </Card>
         );
       })}
-      {(day.recall || []).length > 0 && <div class="row"><Button variant="tinted" icon="mentor" disabled={grading || !answered} onClick={aiGrade}>{grading ? tr('Mentor is reading…', 'المرشد بيقرا…') : tr('Grade with Mentor', 'المرشد يصحّحلي')}</Button>{err && <span class="chat-err">{err}</span>}</div>}
-      <AiPromptCard day={day} stepId="recall" title={tr('AI Step 3 · Closed-Book Trap Quiz & Error Log (Copy & Go)', 'خطوة AI 3 · اختبار قفل الجلسة + سجل الأخطاء (انسخ وروح للذكاء)')}
-        tabs={[{ id: 'recall', label: tr('5 Trap Questions', '5 أسئلة فخ'), rule: tr('Answer from memory without looking at notes — get strict grading and a 1–3 line Mistake Log.', 'جاوب من دماغك من غير ما تبص — وخد تقييم صارم وسطرين تلخيص لأخطائك.'), prompt: recallPrompt(day, locStage(PLAN.curriculum.stages.find(s => s.id === day.stageId))) }]} />
+      {(day.recall || []).length > 0 && <div class="row"><Button variant="tinted" icon="mentor" disabled={grading || !answered} onClick={aiGrade}>{grading ? tr('Mentor is reading…', 'المرشد بيقرا…') : tr('Grade with Mentor', 'المرشد يصحّحلي')}</Button><Button variant="plain" size="sm" onClick={() => setUi({ panelOpen: true, panel: 'coach' })}>{tr('5 Closed-Book Trap Questions in AI Coach →', '5 أسئلة فخ بكتاب مقفول في مدرب الـ AI ←')}</Button>{err && <span class="chat-err">{err}</span>}</div>}
       {day.kind === 'lesson' && <Card class="session-close"><b>{tr('Close the session', 'اقفل الجلسة')}</b><p class="faint">{tr('Log your practice proof in your notes, and write down the hardest point and first step for the next session.', 'سجّل دليل التطبيق في نوتسك، واكتب أصعب نقطة وأول خطوة للجلسة الجاية.')}</p><Check day={day} id="close">{tr('Logged proof and next step', 'وثّقت الدليل والخطوة الجاية')}</Check></Card>}
       {day.spaced && <Check day={day} id="sp">{tr('🔁 Old problem from memory:', '🔁 مسألة قديمة من غير ما تبص:')} <a href={pUrl(day.spaced[0], day.spaced[1])} target="_blank" rel="noopener"><Bx t={day.spaced[2]} /> ↗</a></Check>}
-      {(day.checklist || []).length > 0 && <><h3 class="sec">{tr('✅ Checkpoint', '✅ Checkpoint')}</h3>{day.checklist.map((t, i) => <Check key={i} day={day} id={'ck' + i}><Bx t={t} /></Check>)}</>}
+      {(day.checklist || []).length > 0 && <><h3 class="sec">{tr('✅ Stage Gate Checkpoint', '✅ معايير بوابة المرحلة')}</h3>{day.checklist.map((t, i) => <Check key={i} day={day} id={'ck' + i}><Bx t={t} /></Check>)}{day.checklistStageId && <Button variant="tinted" size="sm" onClick={() => setUi({ screen: 'plan', stage: day.checklistStageId, planTab: 'gate', planDay: null })}>{tr('Open full stage mastery gate', 'افتح بوابة إتقان المرحلة كاملة')}</Button>}</>}
       {quiz && <Quiz day={day} onClose={() => setQuiz(false)} />}
     </div>
   );

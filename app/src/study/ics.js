@@ -39,7 +39,7 @@ export const firstOn = (start, wd) => { let d = start; while (dow(d) !== wd) d =
  *   Times are floating local times, so the calendar app shows them in the user's own zone.
  */
 export function weeklyIcs({ start, settings = {}, time = '20:00', now = new Date(), name }) {
-  const calName = name ?? tr('Rehlti', 'رحلتي');
+  const calName = name ?? tr('Senior', 'سنيور');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start || '')) throw Error(tr('Set a start date first.', 'حدد تاريخ البداية أولًا.'));
   const m = /^(\d{1,2}):(\d{2})$/.exec(time); if (!m || +m[1] > 23 || +m[2] > 59) throw Error(tr('Invalid time.', 'الوقت غير صحيح.'));
   const [hh, mm] = [+m[1], +m[2]], blocks = settings.blocks || {}, days = studyWeekdays(settings);

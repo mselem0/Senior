@@ -129,6 +129,14 @@ describe('merge', () => {
     saveStory(st, LONG, 10);
     expect(practiceGates(plan, first, st).behavioral.open).toBe(true);
   });
+  it('the career track dates open stories and mocks even before their stage', () => {
+    const plan = buildPlan({ id: 't', days: [] }), first = plan.curriculum.stages[0].id;
+    const at = now => practiceGates(plan, first, blank(), now);
+    expect(at('2027-01-08').behavioral).toMatchObject({ open: false, fromDate: '2027-01-09' });
+    expect(at('2027-01-09').behavioral.open).toBe(true);
+    expect(at('2027-03-05').mocks).toMatchObject({ open: false, fromDate: '2027-03-06' });
+    expect(at('2027-03-06').mocks.open).toBe(true);
+  });
 });
 
 describe('mocks v2', () => {

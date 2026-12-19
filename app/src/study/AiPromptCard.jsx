@@ -7,7 +7,7 @@ import { tr } from '../lib/i18n.js';
 import { Bx, Icon, toast } from '../lib/ui.jsx';
 import { Button } from '../ui/components.jsx';
 
-async function copyToClipboard(text) {
+export async function copyToClipboard(text) {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);

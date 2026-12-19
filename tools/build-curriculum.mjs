@@ -9,4 +9,4 @@ const archive = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf(
 const plan = buildPlan(archive);
 const target = new URL('tracker/curriculum-v2.json', root);
 await writeFile(target, JSON.stringify(plan, null, 2) + '\n');
-console.log(`Curriculum v${plan.version}: ${plan.days.length} core sessions, ${plan.optionalDays.length} optional → ${fileURLToPath(target)}`);
+console.log(`Curriculum v${plan.version}: ${plan.mainCount} main, ${plan.bufferCount} buffer, ${(plan.careerDays || []).length} career, ${plan.optionalDays.length} optional → ${fileURLToPath(target)}`);

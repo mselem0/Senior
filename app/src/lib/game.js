@@ -6,10 +6,10 @@ import { today } from '../game/dates.js';
 import { getState, update, touch, markActive } from '../sync/store.js';
 import { toast, floatXp, celebrate, play, AR } from './ui.jsx';
 import { tr } from './i18n.js';
-import { buildPlan } from '../data/plan.js';
+import { buildPlan, allCoreDays, allPlanDays } from '../data/plan.js';
 
 export const PLAN = buildPlan(window.STUDY_VOLUME);
-export const BY_NUM = new Map([...PLAN.days, ...PLAN.optionalDays].map(d => [d.day, d]));
+export const BY_NUM = new Map(allPlanDays(PLAN).map(d => [d.day, d]));
 
 // The plan is small (≈50 days), so the game is simply recomputed on every render.
 export const game = (state = getState()) => computeGame(PLAN, state);
@@ -27,7 +27,7 @@ export function act(fn, anchor) {
   update(st => {
     fn(st); markActive();
     // Stamp the calendar date a day was completed (drives "done for today") and close its timer.
-    for (const d of PLAN.days) {
+    for (const d of allCoreDays(PLAN)) {
       const ds = st.days[d.day]; if (!ds) continue;
       const done = dayDone(d, ds, st.settings.blocks);
       if (done && !ds.doneAt) {

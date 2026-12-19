@@ -553,15 +553,10 @@ function PageSurface({
           if (cancelled) return;
           tl.style.width = cssW + 'px';
           tl.style.height = cssH + 'px';
-          const textItems = tc.items.filter(it => it.str !== undefined);
-          const divs = layer.textDivs;
-          for (let i = 0; i < Math.min(textItems.length, divs.length); i++) {
-            const item = textItems[i], div = divs[i];
-            if (!item.str || !item.width || !div.offsetWidth) continue;
-            if (Math.abs(item.transform?.[1] || 0) > 0.01 || Math.abs(item.transform?.[2] || 0) > 0.01) continue;
-            const sx = (item.width * scale) / div.offsetWidth;
-            div.style.transform = `scaleX(${sx.toFixed(5)})`;
-          }
+          // Official PDF.js endOfContent sentinel prevents selection jumps when dragging across gaps/lines
+          const endDiv = document.createElement('div');
+          endDiv.className = 'endOfContent';
+          tl.appendChild(endDiv);
         }
       } catch { /* cancelled or failed */ }
     })();
@@ -644,6 +639,18 @@ function PageSurface({
     if (effTool === 'pan') {
       if (pType === 'touch') return;
       // Let the browser handle native PDF TextLayer selection (drag, double-click, triple-click, Shift+Click).
+      // Toggle official PDF.js `.selecting` class so `.endOfContent` absorbs inter-line gaps smoothly.
+      const tl = textLayerRef.current;
+      if (tl) {
+        tl.classList.add('selecting');
+        const clearSelecting = () => {
+          tl.classList.remove('selecting');
+          window.removeEventListener('pointerup', clearSelecting, true);
+          window.removeEventListener('pointercancel', clearSelecting, true);
+        };
+        window.addEventListener('pointerup', clearSelecting, true);
+        window.addEventListener('pointercancel', clearSelecting, true);
+      }
       if (!e.shiftKey) onClearLookup?.();
       return;
     }
@@ -1281,7 +1288,7 @@ function TranslationPopover({ state, onClose, onQuery, onAddToNote, onPlaceOnPag
   );
 }
 
-export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, onAddToNote, done }) {
+export function Viewer({ pdf, pages: pagesProp, page, onPage, onLastPage, onText, onCrop, onAddToNote, done }) {
   const [toolsOpen, setToolsOpen] = useState(true);
   const state = useStore();
   const stage = useRef(null);
@@ -1306,6 +1313,12 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
   const [selBar, setSelBar] = useState(null);
   const [visibleSet, setVisibleSet] = useState(() => new Set([0, 1, 2]));
 
+  const pages = useMemo(
+    () => (Array.isArray(pagesProp) && pagesProp.length
+      ? pagesProp
+      : doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1) : []),
+    [pagesProp, doc]
+  );
   const n = pages.length;
   const idx = n ? Math.max(0, Math.min(page || 0, n - 1)) : 0;
 
@@ -1503,7 +1516,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     setDoc(null);
     getDoc(fileUrl(pdf)).then(
       setDoc,
-      () => setErr(tr('Could not open volume. Run: python3 tools/study-pdf/build.py vol1_cpp', 'مقدرتش أفتح المجلد. شغّل: python3 tools/study-pdf/build.py vol1_cpp'))
+      () => setErr(tr(`Could not open PDF: ${pdf}`, `مقدرتش أفتح ملف الـ PDF: ${pdf}`))
     );
   }, [pdf]);
 
@@ -1540,13 +1553,20 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
     return () => { ro.disconnect(); clearTimeout(t); };
   }, [zen]);
 
+  const scrollStageToEl = (el, behavior = 'auto') => {
+    const box = stage.current;
+    if (!box || !el) return;
+    const top = box.scrollTop + (el.getBoundingClientRect().top - box.getBoundingClientRect().top) - 12;
+    box.scrollTo({ top: Math.max(0, top), behavior });
+  };
+
   const scrollToPage = (targetIdx, behavior = 'smooth') => {
     const clamped = Math.max(0, Math.min(n - 1, targetIdx));
     onPage(clamped);
     const el = pageRefs.current.get(clamped);
     if (el) {
       programmaticScrollUntil.current = Date.now() + (behavior === 'smooth' ? 550 : 120);
-      el.scrollIntoView({ behavior, block: 'start' });
+      scrollStageToEl(el, behavior);
     }
   };
 
@@ -1556,7 +1576,7 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
       const el = pageRefs.current.get(idx);
       if (el) {
         programmaticScrollUntil.current = Date.now() + 200;
-        el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        scrollStageToEl(el, 'auto');
       }
     });
     return () => cancelAnimationFrame(id);
@@ -1598,7 +1618,6 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
 
   const scrollRaf = useRef(0);
   const handleScroll = () => {
-    setHoverPill(null);
     setSelBar(null);
     if (mode !== 'scroll' || Date.now() < programmaticScrollUntil.current) return;
     if (scrollRaf.current) return;
@@ -1812,24 +1831,16 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
 
         <span class="spacer" />
 
-        <div class="v-group v-desktop-tools">
-          <div class="seg v-tools" role="group" aria-label={tr('Core reading tools', 'أدوات القراءة الأساسية')}>
-            {getTools().filter(([id]) => CORE_TOOLS.has(id)).map(([id, label, icon, keyHint]) => (
-              <button
-                type="button"
-                key={id}
-                class={tool === id ? 'on' : ''}
-                onClick={() => selectTool(id)}
-                title={`${label} (${keyHint})`}
-                aria-label={label}
-                aria-pressed={tool === id}
-              >
-                <Icon name={icon} size={15} />
-                <span class="v-tool-lbl">{label}</span>
-              </button>
-            ))}
-          </div>
-          <AdvancedToolsMenu tool={tool} onSelect={selectTool} />
+        <div class="v-group v-zoom-grp">
+          <button class="btn ghost icon sm" onClick={() => setZoom(z => z - 0.15)} disabled={zoom <= 0.6} aria-label={tr('Zoom out', 'تصغير')}>−</button>
+          <button class="btn ghost sm v-zoom num v-zoom-pct" onClick={() => setZoom(1)} title={tr('Fit page width', 'ملاءمة عرض الصفحة')}>{AR(Math.round(zoom * 100))}%</button>
+          <button class="btn ghost icon sm" onClick={() => setZoom(z => z + 0.15)} disabled={zoom >= 2.6} aria-label={tr('Zoom in', 'تكبير')}>+</button>
+        </div>
+
+        <div class="v-group">
+          <button type="button" class={'btn sm ' + (toolsOpen || tool !== 'pan' ? 'on' : 'ghost')} onClick={() => setToolsOpen(o => !o)} aria-expanded={toolsOpen} title={tr('Annotation tools', 'أدوات التعليم')}>
+            <Icon name="pen" size={15} />
+          </button>
           {tool === 'pan' && canUndo && (
             <button class="btn ghost icon sm" onClick={() => undoPage(activeBookPage)} title={tr('Undo (Ctrl+Z)', 'تراجع (Ctrl+Z)')} aria-label={tr('Undo', 'تراجع')}>
               <Icon name="undo" size={15} />
@@ -1840,17 +1851,6 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
         <span class="spacer" />
 
         <div class="v-group v-actions">
-          <span class="v-wide">
-          <button
-            class={'btn sm ' + (filter !== 'none' ? 'filter-on' : 'ghost')}
-            onClick={cycleFilter}
-            title={filters[filter].title}
-            aria-label={tr('Eye comfort filter', 'فلتر راحة العين')}
-          >
-            <Icon name="sun" size={15} />
-            <span class="v-lbl">{filters[filter].label}</span>
-          </button>
-          </span>
           <ViewMenu>
           <button
             class={'btn sm vm-item ' + (transState?.manual ? 'filter-on' : 'ghost')}
@@ -1936,14 +1936,9 @@ export function Viewer({ pdf, pages, page, onPage, onLastPage, onText, onCrop, o
             <Icon name={zen ? 'close' : 'expand'} size={15} /><span class="vm-t">{zen ? tr('Exit fullscreen', 'اطلع من ملء الشاشة') : tr('Fullscreen', 'ملء الشاشة')}</span>
           </button>
           </ViewMenu>
-          <span class="v-wide">
-          <button class="btn ghost icon v-zoom" onClick={() => setZoom(z => z - 0.15)} disabled={zoom <= 0.6} aria-label={tr('Zoom out', 'تصغير')}>−</button>
-          <button class="btn ghost sm v-zoom num v-zoom-pct" onClick={() => setZoom(1)} title={tr('Fit page width', 'ملاءمة عرض الصفحة')}>{AR(Math.round(zoom * 100))}%</button>
-          <button class="btn ghost icon v-zoom" onClick={() => setZoom(z => z + 0.15)} disabled={zoom >= 2.6} aria-label={tr('Zoom in', 'تكبير')}>+</button>
-          </span>
           {done
-            ? <button class="btn ghost sm v-finish" onClick={e => onLastPage(e.currentTarget)} title={tr('Undo reading completion', 'إلغاء تسجيل القراءة')}><Icon name="close" size={15} /><span class="v-lbl">{tr('Undo reading log', 'إلغاء تسجيل القراءة')}</span></button>
-            : <button class="btn ghost sm v-finish" onClick={e => onLastPage(e.currentTarget)} title={tr("Mark today's reading as done", 'علّم قراءة النهارده خلصانة')}><Icon name="check" size={15} /><span class="v-lbl">{tr('Done', 'خلصت')}</span></button>}
+            ? <button class="btn sm on v-finish" onClick={e => onLastPage(e.currentTarget)} title={tr('Undo reading completion', 'إلغاء تسجيل القراءة')}><Icon name="check" size={14} /><span>{tr('Read ✓', 'قرأت ✓')}</span></button>
+            : <button class="btn sm v-finish" onClick={e => onLastPage(e.currentTarget)} title={tr("Mark today's reading as done", 'علّم قراءة النهارده خلصانة')}><span>{tr('Mark Read', 'خلصت قراءة')}</span><Icon name="check" size={14} /></button>}
         </div>
       </div>
 
