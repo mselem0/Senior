@@ -1,7 +1,7 @@
 import { sess, chain, link, q, ncl } from './_helpers.js';
 
 const ostep = 'https://pages.cs.wisc.edu/~remzi/OSTEP/';
-const cppref = 'https://en.cppreference.com/w/cpp/thread';
+const cppref = 'https://en.cppreference.com/cpp/thread';
 const sdp = 'https://github.com/donnemartin/system-design-primer';
 const refGuru = 'https://refactoring.guru/design-patterns';
 const awsBuilder = 'https://aws.amazon.com/builders-library/';

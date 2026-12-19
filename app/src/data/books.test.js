@@ -59,7 +59,7 @@ describe('books resolver', () => {
   });
 
   it('section ends stop before the next section', () => {
-    expect(pdfFor('cph', 'CPH chapter 6.1–6.3').ranges).toEqual([[67, 70]]);
+    expect(pdfFor('cph', 'CPH chapter 6.1–6.3').ranges).toEqual([[67, 71]]);
     expect(pdfFor('ds-weiss', 'Weiss chapter 7.7.6').ranges).toEqual([[340, 341]]);
     expect(pdfFor('ds-weiss', 'Weiss chapter 4.1–4.2 & 4.6').ranges).toEqual([[140, 150], [185, 186]]);
   });

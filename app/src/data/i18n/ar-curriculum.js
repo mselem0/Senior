@@ -290,13 +290,14 @@ export const AR_CURRICULUM = {
     },
     "cpp.multifile": {
       "goal": "تنظيم declarations/definitions والقراءة والكتابة للملفات دون خلط compile/link.",
-      "learn": "بعد Lafore 13 (Multifile Programs، PDF pp. 659-706)، طبّق header/source/main. استخدم Lafore 12 (Streams and Files، PDF pp. 593-658) فقط إذا اختير تمرين ملفات؛ والفصل 14 (Templates and Exceptions) مرجع عند الحاجة للقوالب والاستثناءات.",
+      "learn": "بعد Lafore 13 (Multifile Programs، PDF pp. 659-706)، طبّق header/source/main. تصفّح Lafore 12 (Streams and Files، PDF pp. 593-658، وبالتحديد قسم Disk File I/O في pp. 609-629) فقط إذا اختير تمرين ملفات؛ والفصل 14 (Templates and Exceptions) مرجع عند الحاجة للقوالب والاستثناءات.",
       "apply": "قسّم CLI صغيرًا إلى header وsource وmain، أضف قراءة ملف اختياري وحالات الملف المفقود/الفارغ/المشوه.",
       "recall": "ما الذي يوضع في header؟ ما الذي يحله linker؟ كيف يبلغ الخطأ للمستخدم؟",
       "evidence": "تشغيل من بناء نظيف واختبارات للملف المفقود والفارغ والمدخل المشوه.",
       "sessionScope": "جلسة واحدة؛ المؤقّت يتبع تقسيم وقتك في الإعدادات. بوابات الإتقان والمخرجات التي تتطلب تكرارًا تمتد عبر جلسات مستقلة.",
       "resources": [
-        "الفصل 12 للملفات، 13 للبرامج متعددة الملفات، و14 للقوالب والاستثناءات."
+        "الـ headers وملفات المصدر والربط وnamespaces. الفصل 14 (القوالب والاستثناءات) مرجع فقط.",
+        "تصفّح اختياري، فقط عند اختيار تمرين قراءة ملف: إدخال وإخراج الملفات المنسق والثنائي ومعالجة الأخطاء."
       ],
       "problems": []
     },
@@ -2145,15 +2146,14 @@ export const AR_CURRICULUM = {
     },
     "eng.tests.integration": {
       "goal": "اختبر مسارًا كاملًا عبر HTTP وقاعدة بيانات اختبار.",
-      "learn": "unit مقابل integration وهرم الاختبارات؛ Clean Code 9 وقواعد F.I.R.S.T. (سريع، مستقل، قابل للتكرار، يتحقق ذاتيًا، في وقته) وبنية Arrange-Act-Assert؛ ثم Laravel: HTTP Tests وDatabase Testing (RefreshDatabase، assertDatabaseHas، assertStatus، assertJson).",
+      "learn": "unit مقابل integration وهرم الاختبارات؛ قواعد F.I.R.S.T. (سريع، مستقل، قابل للتكرار، يتحقق ذاتيًا، في وقته) وبنية Arrange-Act-Assert؛ ثم Laravel: HTTP Tests وDatabase Testing (RefreshDatabase، assertDatabaseHas، assertStatus، assertJson).",
       "apply": "اكتب 4 feature tests لـ endpoint حجز: نجاح، validation، تعارض، غير مصرح، مع قاعدة اختبار معزولة.",
       "recall": "متى يكفي unit ومتى أحتاج integration؟ ما كلفة كل منهما؟",
       "evidence": "اختبارات HTTP تغطي success/validation/conflict/auth وتبقى مستقلة عند تغيير الترتيب.",
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "طلبات واستجابات واختبار JSON.",
-        "إعادة تهيئة القاعدة واختبار الحالة.",
-        "قواعد F.I.R.S.T. ومفهوم واحد لكل اختبار."
+        "إعادة تهيئة القاعدة واختبار الحالة."
       ],
       "problems": [
         "مراجعة تجزئة نصوص وحالات حدّية."
@@ -3648,7 +3648,7 @@ export const AR_CURRICULUM = {
       "sessionScope": "تقدير محتوى الجلسة: 150 دقيقة؛ أوقات المؤقّت تتبع تقسيمك في الإعدادات.",
       "resources": [
         "الفصل كاملًا.",
-        "ربط المفاهيم."
+        "الـ quorums وsloppy quorums واكتشاف الكتابات المتزامنة ودمج النسخ المتعارضة وversion vectors."
       ],
       "problems": [
         "مراجعة BFS على شجرة كاملة"
@@ -4584,7 +4584,7 @@ export const AR_CURRICULUM = {
       "resources": [
         "ملخصات مجانية لتقدير السعة والمفاضلات ومكونات النظام.",
         "إطار الإجابة وما يُتوقع عند مستوى L4.",
-        "فصل اختياري لتعميق تحليل أنماط الفشل: الأعطال والشبكات والساعات والحقيقة."
+        "قراءة اختيارية لتعميق تحليل أنماط الفشل: الأعطال الجزئية وأعطال الشبكة والـ timeouts واكتشاف العقد الفاشلة."
       ],
       "problems": []
     },

@@ -106,7 +106,7 @@ const OVERRIDE_TABLE = {
     construct-binary-tree-from-preorder-and-inorder-traversal binary-tree-maximum-path-sum lowest-common-ancestor-of-a-binary-tree
     serialize-and-deserialize-binary-tree balanced-binary-tree binary-tree-paths count-complete-tree-nodes path-sum path-sum-ii path-sum-iii
     sum-root-to-leaf-numbers sum-of-left-leaves symmetric-tree populating-next-right-pointers-in-each-node
-    populating-next-right-pointers-in-each-node-ii range-sum-of-bst minimum-difference-between-bst-nodes binary-search-tree-iterator
+    populating-next-right-pointers-in-each-node-ii range-sum-of-bst minimum-distance-between-bst-nodes binary-search-tree-iterator
     maximum-width-of-binary-tree flatten-binary-tree-to-linked-list unique-binary-search-trees binary-tree-zigzag-level-order-traversal
     all-nodes-distance-k-in-binary-tree kth-ancestor-of-a-tree-node minimum-height-trees`),
   tries: S(`implement-trie-prefix-tree design-add-and-search-words-data-structure word-search-ii`),
